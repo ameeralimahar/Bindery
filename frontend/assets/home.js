@@ -54,7 +54,7 @@ function picked(files) {
     b.addEventListener("click", async ev => {
       ev.preventDefault(); ev.stopPropagation();
       await handoffPut(files);
-      const a = Object.assign(document.createElement("a"), { href: `/tool.html?id=${b.dataset.id}&handoff=1` });
+      const a = Object.assign(document.createElement("a"), { href: `tool.html?id=${b.dataset.id}&handoff=1` });
       document.body.append(a); a.click();
     });
   });

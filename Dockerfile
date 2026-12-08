@@ -16,9 +16,11 @@ RUN pip install -r requirements.txt
 COPY backend ./backend
 COPY frontend ./frontend
 
-RUN useradd -m app && chown -R app /app
+# Hugging Face Spaces runs containers as user 1000 and expects port 7860.
+# Other hosts (Render, Railway) set PORT themselves, which overrides this default.
+RUN useradd -m -u 1000 app && chown -R app /app
 USER app
+ENV PORT=7860
 
-EXPOSE 8010
-HEALTHCHECK --interval=30s --timeout=5s CMD python -c "import urllib.request,os;urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8010')+'/api/health')" || exit 1
-CMD ["sh", "-c", "uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8010} --proxy-headers"]
+EXPOSE 7860
+CMD ["sh", "-c", "uvicorn backend.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers"]

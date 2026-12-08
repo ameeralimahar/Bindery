@@ -5,7 +5,7 @@ const main = $("#main");
 let tools, caps = {};
 try { tools = await getTools(); }
 catch { main.innerHTML = '<div class="err"><b>The server is not reachable.</b>Start it with run.bat, then open http://127.0.0.1:8010/tool.html.</div>'; return; }
-caps = await fetch("/api/capabilities").then(r => r.json()).catch(() => ({}));
+caps = await Engine.caps();
 
 const NEEDS = {
   ocr: ["ocr", "OCR needs Tesseract and the <code>ocrmypdf</code> package. See the install steps in the guide."],
@@ -47,7 +47,7 @@ function build() {
   main.innerHTML = `
     <div class="ws-head">${ICON(S.id, "big")}<h1>${t.title}</h1></div>
     <p class="ws-desc">${t.desc || ""}${t.multi ? "" : " Add several files to run the same job on each; you get a zip back."}</p>
-    ${missing ? `<div class="banner"><b>Not available on this computer yet.</b> ${need[1]}</div>` : ""}
+    ${missing ? `<div class="banner"><b>${Engine.unavailable(S.id) ? "Not in the browser version." : "Not available on this computer yet."}</b> ${Engine.unavailable(S.id) ? "This tool needs the desktop edition: download Bindery from GitHub and start it with run.bat." : need[1]}</div>` : ""}
     <label class="dz" id="dz" tabindex="0"><b id="dz-t"></b><small id="dz-s"></small>
       <input class="sr" type="file" id="inp" multiple accept="${t.accept || ""}"></label>
     <div class="tray" id="tray"></div>
@@ -122,13 +122,7 @@ async function thumb(file, w) {
   const p = fetchThumbs(file, 0, 1, w).then(r => r && r.thumbs[0]).catch(() => null);
   thumbMemo.set(key, p); return p;
 }
-async function fetchThumbs(file, start, count, width) {
-  const fd = new FormData(); fd.append("file", file); fd.append("start", start); fd.append("count", count); fd.append("width", width);
-  fd.append("password", S.opts.password || "");
-  const r = await fetch("/api/thumbs", { method: "POST", body: fd });
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || "Preview failed");
-  return r.json();
-}
+const fetchThumbs = (file, start, count, width) => Engine.thumbs(file, start, count, width, S.opts.password || "");
 
 /* ---------- page picker ---------- */
 const hasPages = () => tools[S.id].opts.some(o => o.name === "pages");
@@ -267,18 +261,10 @@ function drawInfo() {
 function showErr(e) { $("#err").innerHTML = e ? `<div class="err"><b>${esc(e[0])}</b>${esc(e[1])}</div>` : ""; }
 
 function send() {
-  return new Promise((res, rej) => {
-    const fd = new FormData(); S.files.forEach(f => fd.append("files", f.file, f.file.name)); fd.append("options", JSON.stringify(S.opts));
-    const x = new XMLHttpRequest(); x.open("POST", "/api/run/" + S.id); x.responseType = "blob";
-    const bar = $("#prog");
-    x.upload.onprogress = e => { if (e.lengthComputable) { bar.className = "prog"; bar.style.width = (e.loaded / e.total * 100) + "%"; } };
-    x.upload.onload = () => { bar.className = "prog ind"; };
-    x.onerror = () => rej(new Error("Could not reach the server. Is run.bat still open?"));
-    x.onload = async () => {
-      if (x.status !== 200) { let d = "The job failed"; try { d = JSON.parse(await x.response.text()).detail || d; } catch {} return rej(new Error(d)); }
-      res({ blob: x.response, name: x.getResponseHeader("X-Filename") || "result" });
-    };
-    x.send(fd);
+  const bar = $("#prog");
+  return Engine.run(S.id, S.files.map(f => f.file), S.opts, p => {
+    if (p === "work") { bar.className = "prog ind"; bar.style.width = ""; }
+    else { bar.className = "prog"; bar.style.width = (p * 100) + "%"; }
   });
 }
 async function run() {

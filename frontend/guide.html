@@ -6,8 +6,9 @@
 <title>Guide - Bindery</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/assets/style.css">
-<script src="/assets/app.js" defer></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/engine.js" defer></script>
+<script src="assets/app.js" defer></script>
 <script>addEventListener("DOMContentLoaded",()=>{B.chrome("guide");
 const links=[...document.querySelectorAll(".doc aside a")];
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle("on",a.hash==="#"+e.target.id))}),{rootMargin:"-30% 0px -60% 0px"});
@@ -35,7 +36,7 @@ links.forEach(a=>{const s=document.querySelector(a.hash);if(s)io.observe(s)});})
           <tr><td><code>1,1,2</code></td><td>Page 1 twice, then page 2</td></tr>
           <tr><td><code>3,1,2,4-</code></td><td>Reordered: 3, 1, 2, then 4 to the end</td></tr>
         </table>
-        <p>For Split, separate output files with a semicolon: <code>1-3;4-6;7-</code> makes three PDFs. The <a href="/index.html#lab-in" style="color:var(--blue)">live range tester</a> on the home page shows exactly what a range selects.</p>
+        <p>For Split, separate output files with a semicolon: <code>1-3;4-6;7-</code> makes three PDFs. The <a href="index.html#lab-in" style="color:var(--blue)">live range tester</a> on the home page shows exactly what a range selects.</p>
       </section>
 
       <section id="tools">
@@ -54,7 +55,7 @@ links.forEach(a=>{const s=document.querySelector(a.hash);if(s)io.observe(s)});})
 
       <section id="install">
         <h2>OCR and Office setup</h2>
-        <p>Everything works out of the box except three tools. If one is missing, its page shows a notice.</p>
+        <p>This section is for the desktop edition (run.bat). The website needs no setup; OCR works there automatically, and PDF to Word and Office to PDF are not available. In the desktop edition, three tools need extras and show a notice if one is missing.</p>
         <p><b>OCR</b> needs Tesseract and the <code>ocrmypdf</code> package. In Command Prompt:</p>
         <pre>winget install UB-Mannheim.TesseractOCR
 pip install ocrmypdf</pre>
@@ -66,17 +67,17 @@ pip install ocrmypdf</pre>
 
       <section id="privacy">
         <h2>Privacy</h2>
-        <p>The server runs on your computer and listens only on 127.0.0.1, so other devices cannot reach it. Uploaded files are held in memory or a temporary folder for the length of the job and then dropped. Nothing is logged to a database, and passwords you type are used for that single request.</p>
-        <p>The pages load fonts from Google Fonts. If you are offline, the site falls back to system fonts and works the same.</p>
+        <p>On the website, every tool runs inside your browser using WebAssembly. Your files are read by the page itself and are never uploaded to a server. The one exception is OCR: your browser downloads the OCR engine and language data from a public CDN the first time you use it, but the text and images of your document stay on your device. In the desktop edition (run.bat) a small server listens only on 127.0.0.1 and files never leave your computer.</p>
+        <p>The pages load fonts from Google Fonts. If you are offline, the site falls back to system fonts and works the same.</p><p>Two tools are desktop-only: PDF to Word and Office to PDF. They need software that cannot run in a browser.</p>
       </section>
 
       <section id="faq">
         <h2>Questions</h2>
-        <details><summary>The server says it cannot be reached</summary><p>Keep the run.bat window open while you use the site. If you closed it, start run.bat again and open http://127.0.0.1:8010.</p></details>
+        <details><summary>The server says it cannot be reached</summary><p>If you run Bindery on your own computer, keep the run.bat window open and use http://127.0.0.1:8010.</p></details>
         <details><summary>My PDF asks for a password</summary><p>Every tool has a "This PDF is password protected" section under its options. Enter the password there. Use Unlock to remove the password for good.</p></details>
-        <details><summary>What is the file size limit?</summary><p>100 MB per file by default (the MAX_UPLOAD_MB setting changes it). Large files take longer, and OCR on a long scan can take several minutes.</p></details>
+        <details><summary>What is the file size limit?</summary><p>On the website there is no fixed limit; your device's memory decides. Files up to a few hundred MB usually work on a modern computer. In the desktop edition the limit is 100 MB per file by default.</p></details>
         <details><summary>Why is the compressed file the same size?</summary><p>Text-only PDFs have little to shrink. Try the high level or a custom DPI of 96 on scan-heavy files. If nothing helps, the tool returns your original rather than a bigger file.</p></details>
-        <details><summary>Can I run it for other people on my network?</summary><p>Change <code>--host 127.0.0.1</code> in run.bat to <code>--host 0.0.0.0</code>. Before you do, add a login and HTTPS: the tools have none of their own.</p></details>
+        <details><summary>Why is a tool slow or does the tab freeze?</summary><p>The website runs on your device, so large files and OCR use your own processor. Work happens in a background thread so the page stays usable. If a very large file fails, try the desktop edition.</p></details>
       </section>
     </div>
   </div>

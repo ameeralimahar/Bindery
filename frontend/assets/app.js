@@ -39,11 +39,7 @@ const ICON = (id, cls = "ico") =>
 
 const fmt = n => n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(n < 10240 ? 1 : 0) + " KB" : (n / 1048576).toFixed(n < 10485760 ? 2 : 1) + " MB";
 
-async function getTools() {
-  const r = await fetch("/api/tools");
-  if (!r.ok) throw new Error("tools");
-  return r.json();
-}
+const getTools = () => Engine.tools();
 
 /* page-range grammar: 1-3,5,8-,last,last-1 (reverse). Returns zero-based indexes or {error}. */
 function parsePages(spec, total) {
@@ -102,8 +98,8 @@ function toc(el, tools, { q = "", group = "" } = {}) {
     <div class="toc-group" style="--gc:${GROUPS[g].c}">
       <header><h3>${g}</h3><p>${GROUPS[g].blurb}</p></header>
       <div class="toc-rows">${list.filter(t => t.group === g).map(t => `
-        <a class="toc-row" href="/tool.html?id=${t.id}">${ICON(t.id)}
-          <div><div class="l1"><span class="nm">${t.title}</span><span class="lead"></span><span class="ct">${t.opts.length} option${t.opts.length === 1 ? "" : "s"}</span></div>
+        <a class="toc-row" href="tool.html?id=${t.id}">${ICON(t.id)}
+          <div><div class="l1"><span class="nm">${t.title}</span><span class="lead"></span><span class="ct">${Engine.unavailable(t.id) ? "desktop edition only" : t.opts.length + " option" + (t.opts.length === 1 ? "" : "s")}</span></div>
           <div class="ds">${t.desc || ""}</div></div></a>`).join("")}</div>
     </div>`).join("");
   return list.length;
@@ -115,16 +111,16 @@ function chrome(active) {
   const cur = k => active === k ? ' aria-current="page"' : "";
   const h = $("#site-header");
   if (h) h.outerHTML = `<header class="top"><div class="wrap bar">
-    <a class="logo" href="/index.html">${logo}<span>Bindery</span></a>
-    <nav aria-label="Main"><a href="/tools.html"${cur("tools")}>All tools</a><a href="/tool.html"${cur("work")}>Workspace</a><a href="/guide.html"${cur("guide")}>Guide</a></nav>
-    <a class="btn primary sm" href="/tool.html">Start a job</a></div></header>`;
+    <a class="logo" href="index.html">${logo}<span>Bindery</span></a>
+    <nav aria-label="Main"><a href="tools.html"${cur("tools")}>All tools</a><a href="tool.html"${cur("work")}>Workspace</a><a href="guide.html"${cur("guide")}>Guide</a></nav>
+    <a class="btn primary sm" href="tool.html">Start a job</a></div></header>`;
   const f = $("#site-footer");
   if (f) f.outerHTML = `<footer class="foot"><div class="wrap foot-grid">
-    <div><a class="logo" href="/index.html" style="color:var(--ink)">${logo}<span>Bindery</span></a>
-    <p class="small">PDF tools that run on your own computer. No account, no upload to a third party, no page limits.</p></div>
-    <div><h4>Organize</h4><a href="/tool.html?id=merge">Merge</a><a href="/tool.html?id=split">Split</a><a href="/tool.html?id=organize">Organize pages</a><a href="/tool.html?id=rotate">Rotate</a></div>
-    <div><h4>Convert and secure</h4><a href="/tool.html?id=compress">Compress</a><a href="/tool.html?id=pdf_to_word">PDF to Word</a><a href="/tool.html?id=protect">Protect</a><a href="/tool.html?id=redact">Redact</a></div>
-    <div><h4>Help</h4><a href="/guide.html#ranges">Page ranges</a><a href="/guide.html#install">OCR and Office setup</a><a href="/guide.html#faq">Questions</a></div>
+    <div><a class="logo" href="index.html" style="color:var(--ink)">${logo}<span>Bindery</span></a>
+    <p class="small">PDF tools with every setting exposed. No account, nothing stored, no page limits.</p></div>
+    <div><h4>Organize</h4><a href="tool.html?id=merge">Merge</a><a href="tool.html?id=split">Split</a><a href="tool.html?id=organize">Organize pages</a><a href="tool.html?id=rotate">Rotate</a></div>
+    <div><h4>Convert and secure</h4><a href="tool.html?id=compress">Compress</a><a href="tool.html?id=pdf_to_word">PDF to Word</a><a href="tool.html?id=protect">Protect</a><a href="tool.html?id=redact">Redact</a></div>
+    <div><h4>Help</h4><a href="guide.html#ranges">Page ranges</a><a href="guide.html#install">OCR and Office setup</a><a href="guide.html#faq">Questions</a></div>
     </div></footer>`;
 }
 

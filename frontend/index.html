@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bindery - PDF tools with every setting exposed</title>
-<meta name="description" content="Merge, split, compress, redact, OCR and convert PDFs on your own computer, with the advanced options other sites hide.">
+<meta name="description" content="Merge, split, compress, redact, OCR and convert PDFs with the advanced options other sites hide.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/assets/style.css">
-<script src="/assets/app.js" defer></script>
-<script src="/assets/home.js" defer></script>
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/engine.js" defer></script>
+<script src="assets/app.js" defer></script>
+<script src="assets/home.js" defer></script>
 </head>
 <body>
 <div id="site-header"></div>
@@ -18,10 +19,10 @@
 <section class="wrap hero">
   <div>
     <h1 class="display"><span>Every PDF tool,</span><span>every setting,</span><span>no paywall.</span></h1>
-    <p class="lede">Nineteen tools that run on your own computer. Split by file size, redact with regular expressions, set AES-256 permissions, chain one result into the next tool. Drop a file to start.</p>
+    <p class="lede">Nineteen tools in one place. Split by file size, redact with regular expressions, set AES-256 permissions, chain one result into the next tool. Drop a file to start.</p>
     <div class="actions">
-      <a class="btn blue" href="/tool.html">Open the workspace</a>
-      <a class="btn" href="/tools.html">Browse all tools</a>
+      <a class="btn blue" href="tool.html">Open the workspace</a>
+      <a class="btn" href="tools.html">Browse all tools</a>
     </div>
   </div>
   <div class="stack" id="stack">
@@ -91,10 +92,10 @@
 
 <section class="blue-band">
   <div class="wrap">
-    <h2>Your documents never leave your machine.</h2>
+    <h2>Your files stay on your device.</h2>
     <div class="facts">
-      <div><b>Runs locally</b><p>The server listens on 127.0.0.1. Files go from your browser to your own computer and nowhere else.</p></div>
-      <div><b>Nothing is kept</b><p>Files are processed in memory or in a temporary folder and discarded when the job ends. There is no database and no account.</p></div>
+      <div><b>Nothing is uploaded</b><p>On the website every tool runs inside your browser with WebAssembly. In the desktop edition it runs on a server at 127.0.0.1. Either way, no one else receives your files.</p></div>
+      <div><b>No account, no limits</b><p>Open the site and start. There is nothing to sign up for and no page counts or daily quotas. The only limit is your device's memory.</p></div>
       <div><b>Redaction is real</b><p>Redacted text is removed from the file, not covered by a black box you could select and copy.</p></div>
     </div>
   </div>
