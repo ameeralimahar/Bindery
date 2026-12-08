@@ -1,0 +1,39 @@
+# Bindery
+
+> Bindery is a free, private PDF toolkit that runs entirely in your web browser. It can merge, split, organize, compress, repair, OCR, redact, protect, watermark, number, compare and convert PDF files. Files are processed on your own device with WebAssembly and are never uploaded to a server. There is no account, no page limit and no watermark.
+
+Key facts: free; no account; no file uploads (processing happens in the browser with WebAssembly); works offline after the first visit; desktop edition adds PDF to Word and Office to PDF. Source code: https://github.com/ameeralimahar/Bindery
+
+## PDF tools
+- [Merge PDF files](https://ameeralimahar.github.io/Bindery/merge-pdf.html): Combine several PDFs into one file in your browser. Reorder files, add a bookmark per file. Nothing is uploaded.
+- [Split a PDF](https://ameeralimahar.github.io/Bindery/split-pdf.html): Split a PDF by page ranges, every N pages, bookmarks or maximum file size. Runs in your browser, nothing is uploaded.
+- [Organize PDF pages](https://ameeralimahar.github.io/Bindery/organize-pdf-pages.html): Reorder, delete, duplicate, reverse or extract PDF pages with a visual page picker. Runs in your browser.
+- [Rotate PDF pages](https://ameeralimahar.github.io/Bindery/rotate-pdf.html): Rotate all or selected PDF pages by 90, 180 or 270 degrees. Free, private, in your browser.
+- [Crop PDF margins](https://ameeralimahar.github.io/Bindery/crop-pdf.html): Trim margins from PDF pages by entering the amount to remove from each side. Runs in your browser.
+- [Compress a PDF](https://ameeralimahar.github.io/Bindery/compress-pdf.html): Make a PDF smaller by downsampling and recompressing its images. Choose a preset or set quality yourself. Runs in your browser.
+- [OCR a scanned PDF](https://ameeralimahar.github.io/Bindery/ocr-pdf.html): Make scanned PDFs searchable and selectable with OCR in your browser. Text stays on your device.
+- [Convert PDF to images](https://ameeralimahar.github.io/Bindery/pdf-to-images.html): Convert PDF pages to PNG or JPG images at the resolution you choose. Runs in your browser.
+- [Convert images to PDF](https://ameeralimahar.github.io/Bindery/images-to-pdf.html): Combine JPG, PNG and other images into one PDF. Choose page size, margins and order. Runs in your browser.
+- [Extract text from a PDF](https://ameeralimahar.github.io/Bindery/pdf-to-text.html): Extract the text of a PDF as plain text, HTML or JSON. Runs in your browser, nothing is uploaded.
+- [Add a watermark to a PDF](https://ameeralimahar.github.io/Bindery/watermark-pdf.html): Stamp text such as CONFIDENTIAL or DRAFT on PDF pages. Control angle, opacity, tiling and layer. Runs in your browser.
+- [Add page numbers to a PDF](https://ameeralimahar.github.io/Bindery/add-page-numbers-to-pdf.html): Add page numbers to a PDF with your own format, start number, size and position. Runs in your browser.
+- [Edit PDF metadata](https://ameeralimahar.github.io/Bindery/edit-pdf-metadata.html): Change a PDF's title, author, subject and keywords, or strip all metadata. Runs in your browser.
+- [Password-protect a PDF](https://ameeralimahar.github.io/Bindery/protect-pdf.html): Encrypt a PDF with AES-256 and control printing, copying and editing. Runs in your browser.
+- [Unlock a PDF](https://ameeralimahar.github.io/Bindery/unlock-pdf.html): Remove the password from a PDF you own. Enter the current password and save an unprotected copy. Runs in your browser.
+- [Redact a PDF](https://ameeralimahar.github.io/Bindery/redact-pdf.html): Permanently remove text from a PDF using search terms, regular expressions or presets for emails and phone numbers. Runs in your browser.
+- [Repair a damaged PDF](https://ameeralimahar.github.io/Bindery/repair-pdf.html): Fix PDFs that will not open or show errors by rebuilding their internal structure. Runs in your browser.
+- [Extract images from a PDF](https://ameeralimahar.github.io/Bindery/extract-images-from-pdf.html): Save every picture inside a PDF as its own JPG or PNG file. Runs in your browser.
+- [Remove blank pages from a PDF](https://ameeralimahar.github.io/Bindery/remove-blank-pages-from-pdf.html): Detect and delete empty pages, such as the backs of single-sided scans. Runs in your browser.
+- [Reorder a PDF for booklet printing](https://ameeralimahar.github.io/Bindery/make-pdf-booklet.html): Reorder PDF pages so they print as a folded booklet. Left or right binding. Runs in your browser.
+- [Compare two PDFs](https://ameeralimahar.github.io/Bindery/compare-pdf.html): Compare the text of two PDF files and see added and removed lines side by side. Runs in your browser.
+
+## Guides
+- [How to merge PDFs without uploading them](https://ameeralimahar.github.io/Bindery/how-to-merge-pdfs-without-uploading-them.html): Most online PDF mergers send your files to a server. Here is how to combine PDFs privately in your browser, and how to check nothing is uploaded.
+- [How to redact a PDF properly](https://ameeralimahar.github.io/Bindery/how-to-redact-a-pdf-properly.html): Drawing a black box over text does not remove it. Learn how to permanently redact a PDF, what else to clean up, and how to check the result.
+- [How to compress a PDF for email](https://ameeralimahar.github.io/Bindery/how-to-compress-a-pdf-for-email.html): Make a PDF small enough to email. Learn why PDFs get large, which compression level to choose, and when to split the file instead.
+- [How to print a PDF as a booklet](https://ameeralimahar.github.io/Bindery/how-to-print-a-pdf-as-a-booklet.html): Turn any PDF into a folded booklet. Learn how booklet page order works and the exact printer settings to use for double-sided printing.
+
+## About
+- [About Bindery](https://ameeralimahar.github.io/Bindery/about.html): what it is, why it exists and how it works
+- [Privacy](https://ameeralimahar.github.io/Bindery/privacy.html): exactly what does and does not leave your device
+- [Guide](https://ameeralimahar.github.io/Bindery/guide.html): page-range syntax and option reference

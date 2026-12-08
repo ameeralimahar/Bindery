@@ -28,6 +28,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Stamp the real site address into canonical links and the sitemap
+        env:
+          GOOGLE_VERIFY: ${{ vars.GOOGLE_VERIFY }}
+          BING_VERIFY: ${{ vars.BING_VERIFY }}
         run: python tools/build_pages.py "${{ steps.pages.outputs.base_url }}/"
       - uses: actions/upload-pages-artifact@v3
         with:

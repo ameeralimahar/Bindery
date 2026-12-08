@@ -1,5 +1,5 @@
 (async () => {
-const { $, $$, ICON, ICONS, fmt, getTools, parsePages, toc, chrome, handoffPut } = B;
+const { $, $$, ICON, ICONS, fmt, getTools, toc, chrome, handoffPut } = B;
 chrome("home");
 
 /* chain icons */
@@ -61,24 +61,4 @@ function picked(files) {
 }
 drop.addEventListener("click", e => { if (e.target.closest("#picked")) e.preventDefault(); });
 
-/* page range lab */
-const inp = $("#lab-in"), nr = $("#lab-n"), strip = $("#lab-strip"), out = $("#lab-out");
-function lab() {
-  const total = +nr.value; $("#lab-nv").textContent = total;
-  if (strip.children.length !== total) {
-    strip.innerHTML = Array.from({ length: total }, (_, i) => `<div class="pg" style="--i:${i}">${i + 1}</div>`).join("");
-  }
-  const r = parsePages(inp.value, total), bad = !Array.isArray(r);
-  inp.classList.toggle("bad", bad); out.classList.toggle("err", bad);
-  const pg = [...strip.children];
-  pg.forEach(p => { p.classList.remove("on"); p.removeAttribute("data-n"); });
-  if (bad) { out.textContent = r.error; return; }
-  const seen = new Map();
-  r.forEach((p, k) => { pg[p].classList.add("on"); if (!seen.has(p)) pg[p].dataset.n = k + 1; seen.set(p, 1); });
-  const list = r.map(p => p + 1);
-  out.innerHTML = `Output has <b>${list.length} page${list.length === 1 ? "" : "s"}</b>, in this order: ${list.length > 30 ? list.slice(0, 30).join(", ") + "..." : list.join(", ")}`;
-}
-inp.addEventListener("input", lab); nr.addEventListener("input", lab);
-$("#lab-chips").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { inp.value = b.dataset.v; lab(); } });
-lab();
 })();

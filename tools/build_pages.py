@@ -3,19 +3,26 @@
   python tools/build_pages.py                      # uses the default SITE_URL below
   python tools/build_pages.py https://example.com/ # your real address (needed for sitemap + canonical links)
 
+Optional environment variables:  GOOGLE_VERIFY, BING_VERIFY  (the content value of the site-verification meta tags)
+
 Writes into frontend/:  one landing page per browser tool, sitemap.xml, robots.txt,
 and refreshes the shared <head> tags (icons, manifest, share previews) on the main pages.
 Reads frontend/assets/tools.json, so run it again after changing tools.
 """
+import datetime
 import html
 import json
+import os
 import re
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import seo_content as C
+
 ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "frontend"
-SITE_URL = (sys.argv[1] if len(sys.argv) > 1 else "https://ameeralimahar-bindery.static.hf.space/").rstrip("/") + "/"
+SITE_URL = (sys.argv[1] if len(sys.argv) > 1 else "https://ameeralimahar.github.io/Bindery/").rstrip("/") + "/"
 TOOLS = json.loads((FRONT / "assets" / "tools.json").read_text(encoding="utf-8"))
 E = html.escape
 
@@ -107,6 +114,8 @@ COPY = {
     ("What is right binding for?", "Right-to-left languages, where the spine is on the right.")]),
 }
 SKIP = {"pdf_to_word", "office_to_pdf"}          # desktop-only, no landing page
+TODAY = datetime.date.today().isoformat()
+OG_IMAGE = "assets/og-image.png"
 
 ICON_HEAD = """<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
@@ -115,66 +124,87 @@ ICON_HEAD = """<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#2332FF">"""
 FONTS = """<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">"""
+WARNINGS = []
 
 
-def share_tags(title, desc, path, image="assets/icon-512.png"):
+def verify_tags():
+    out = ""
+    if os.environ.get("GOOGLE_VERIFY"):
+        out += '<meta name="google-site-verification" content="' + E(os.environ["GOOGLE_VERIFY"], quote=True) + '">\n'
+    if os.environ.get("BING_VERIFY"):
+        out += '<meta name="msvalidate.01" content="' + E(os.environ["BING_VERIFY"], quote=True) + '">\n'
+    return out
+
+
+def fit_title(h1, suffix_long=" - free, private, in your browser | Bindery"):
+    for t in (h1 + suffix_long, h1 + " - free and private | Bindery", h1 + " | Bindery"):
+        if len(t) <= 62:
+            return t
+    return h1 + " | Bindery"
+
+
+def share_tags(title, desc, path):
     url = SITE_URL + path
-    return f"""<meta name="description" content="{E(desc, quote=True)}">
-<link rel="canonical" href="{url}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Bindery">
-<meta property="og:title" content="{E(title, quote=True)}"><meta property="og:description" content="{E(desc, quote=True)}">
-<meta property="og:url" content="{url}"><meta property="og:image" content="{SITE_URL}{image}">
-<meta name="twitter:card" content="summary"><meta name="twitter:title" content="{E(title, quote=True)}"><meta name="twitter:description" content="{E(desc, quote=True)}">"""
+    img = SITE_URL + OG_IMAGE
+    if len(desc) > 160 or len(desc) < 70:
+        WARNINGS.append(f"{path}: description is {len(desc)} chars (aim for 70-160)")
+    if len(title) > 65:
+        WARNINGS.append(f"{path}: title is {len(title)} chars (aim for under 65)")
+    q = lambda v: E(v, quote=True)
+    return (f'<meta name="description" content="{q(desc)}">\n'
+            f'<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">\n'
+            f'<link rel="canonical" href="{url}">\n'
+            f'<meta property="og:type" content="website"><meta property="og:site_name" content="Bindery"><meta property="og:locale" content="en_US">\n'
+            f'<meta property="og:title" content="{q(title)}"><meta property="og:description" content="{q(desc)}">\n'
+            f'<meta property="og:url" content="{url}"><meta property="og:image" content="{img}">\n'
+            f'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Bindery: free PDF tools that run in your browser">\n'
+            f'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{q(title)}"><meta name="twitter:description" content="{q(desc)}"><meta name="twitter:image" content="{img}">\n'
+            + verify_tags())
 
 
-def tool_page(tid, t):
-    slug, h1, desc, intro, faq = COPY[tid]
-    title = f"{h1} - free, private, in your browser | Bindery"
-    related = [x for x in TOOLS.values() if x["group"] == t["group"] and x["id"] != tid and x["id"] in COPY][:4]
-    opts = [o for o in t["opts"] if o["name"] != "password"]
-    steps = ["Add your file" + ("s" if t.get("multi") else "") + ": drop " + ("them" if t.get("multi") else "it") + " onto the page or click to choose.",
-             "Choose your options." if opts else "No options to set.",
-             f"Click {t['title']}. It runs on your device, so there is no waiting for an upload.",
-             "Preview the result and download it."]
-    jsonld = {"@context": "https://schema.org", "@graph": [
-        {"@type": "WebApplication", "name": f"Bindery - {h1}", "url": SITE_URL + slug + ".html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any (web browser)", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "description": desc},
-        {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}]}
-    opt_rows = "".join(f"<li><b>{E(o['label'])}</b>{(' - ' + E(o['help'])) if o.get('help') else ''}</li>" for o in opts)
+def ld(data):
+    return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "</script>"
+
+
+def crumbs(items):
+    return {"@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": i + 1, "name": n, "item": SITE_URL + u} for i, (n, u) in enumerate(items)]}
+
+
+ORG = {"@type": "Organization", "@id": SITE_URL + "#org", "name": "Bindery", "url": SITE_URL, "logo": SITE_URL + "assets/icon-512.png",
+       "description": C.ENTITY, "sameAs": [C.REPO]}
+SITE = {"@type": "WebSite", "@id": SITE_URL + "#site", "name": "Bindery", "url": SITE_URL, "description": C.TAGLINE + ".", "publisher": {"@id": SITE_URL + "#org"}, "inLanguage": "en"}
+
+
+def faq_ld(pairs):
+    return {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in pairs]}
+
+
+def faq_html(pairs, cls="lp-faq", title="Questions"):
+    return f'<section class="{cls}" aria-labelledby="faq"><h2 id="faq">{title}</h2>' + "".join(
+        f"<details><summary>{E(q)}</summary><p>{E(a)}</p></details>" for q, a in pairs) + "</section>"
+
+
+def shell(title, desc, path, body, graph, active="tools", main_cls="wrap lp"):
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{E(title)}</title>
-{share_tags(title, desc, slug + '.html')}
+{share_tags(title, desc, path)}
 {ICON_HEAD}
 {FONTS}
 <link rel="stylesheet" href="assets/style.css">
-<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>
+{ld({"@context": "https://schema.org", "@graph": graph})}
 <script src="assets/engine.js" defer></script>
 <script src="assets/app.js" defer></script>
-<script>addEventListener("DOMContentLoaded",()=>B.chrome("tools"))</script>
+<script>addEventListener("DOMContentLoaded",()=>B.chrome("{active}"))</script>
 </head>
 <body>
 <div id="site-header"></div>
-<main class="wrap lp">
-  <div class="page-head">
-    <h1>{E(h1)}</h1>
-    <p>{E(intro)}</p>
-    <p style="margin-top:1.6rem"><a class="btn blue" href="tool.html?id={tid}">{E(t['title'])} now</a></p>
-  </div>
-  <div class="lp-cols">
-    <section aria-labelledby="how"><h2 id="how">How it works</h2>
-      <ol class="steps">{''.join(f'<li>{E(s)}</li>' for s in steps)}</ol></section>
-    <section aria-labelledby="opts"><h2 id="opts">Options you control</h2>
-      {f'<ul class="opt-list">{opt_rows}</ul>' if opt_rows else '<p>This tool needs no settings.</p>'}</section>
-  </div>
-  <section class="lp-faq" aria-labelledby="faq"><h2 id="faq">Questions</h2>
-    {''.join(f'<details><summary>{E(q)}</summary><p>{E(a)}</p></details>' for q, a in faq)}
-    <details><summary>Is it really private?</summary><p>Yes. Every step runs inside your browser using WebAssembly. Your files are not uploaded, and there is no account to create.</p></details>
-  </section>
-  <section class="lp-related" aria-labelledby="more"><h2 id="more">More tools</h2>
-    <p>{' '.join(f'<a class="chip-link" href="{COPY[r["id"]][0]}.html">{E(COPY[r["id"]][1])}</a>' for r in related)} <a class="chip-link" href="tools.html">All tools</a></p></section>
+<main class="{main_cls}">
+{body}
 </main>
 <div id="site-footer"></div>
 </body>
@@ -182,58 +212,216 @@ def tool_page(tid, t):
 """
 
 
-def refresh_head(path, title, desc, noindex=False):
-    """Replace the generated block between <!--head--> markers, inserting it after the viewport tag on first run."""
+def slug_of(tid):
+    return COPY[tid][0]
+
+
+def tool_page(tid, t):
+    slug, h1, desc, intro, faq = COPY[tid]
+    title = fit_title(h1)
+    page = slug + ".html"
+    related = [x for x in TOOLS.values() if x["group"] == t["group"] and x["id"] != tid and x["id"] in COPY][:4]
+    opts = [o for o in t["opts"] if o["name"] != "password"]
+    plural = bool(t.get("multi"))
+    steps = [("Add your file" + ("s" if plural else ""), "Drop " + ("them" if plural else "it") + " onto the page or click to choose."),
+             ("Choose your options", "Set what you need, or keep the defaults." if opts else "This tool needs no settings."),
+             (t["title"], "Click the button. It runs on your device, so there is no upload to wait for."),
+             ("Download the result", "Preview it, then download it.")]
+    all_faq = list(faq) + [
+        (f"Is {h1.lower()} free to use?", "Yes. Bindery is free, with no account, no watermark and no limit on the number of files."),
+        (f"Can I do this on my phone?", "Yes, on a modern phone browser. Very large files can be slow because everything runs on the device itself."),
+    ]
+    tips = C.TIPS.get(tid, "")
+    guides = [(g, C.ARTICLES[g]["title"]) for g in C.TOOL_GUIDES.get(tid, [])]
+    summary = f"{h1} on Bindery: {desc[0].lower() + desc[1:]}" if False else f"{intro.split('. ')[0].rstrip('.')}. It runs entirely in your browser, so your files are not uploaded."
+    graph = [ORG, SITE,
+             {"@type": "WebPage", "@id": SITE_URL + page + "#page", "url": SITE_URL + page, "name": title, "description": desc, "isPartOf": {"@id": SITE_URL + "#site"}, "breadcrumb": {"@id": SITE_URL + page + "#crumbs"}, "inLanguage": "en", "dateModified": TODAY},
+             dict(crumbs([("Bindery", "index.html"), ("All tools", "tools.html"), (h1, page)]), **{"@id": SITE_URL + page + "#crumbs"}),
+             {"@type": "WebApplication", "name": "Bindery - " + h1, "url": SITE_URL + page, "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any (web browser)",
+              "browserRequirements": "Requires JavaScript and WebAssembly", "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+              "description": desc, "publisher": {"@id": SITE_URL + "#org"}, "featureList": [o["label"] for o in opts][:10] or [h1]},
+             {"@type": "HowTo", "name": h1, "step": [{"@type": "HowToStep", "position": i + 1, "name": n, "text": x} for i, (n, x) in enumerate(steps)]},
+             faq_ld(all_faq)]
+    opt_rows = "".join(f"<li><b>{E(o['label'])}</b>{(' - ' + E(o['help'])) if o.get('help') else ''}</li>" for o in opts)
+    body = f"""  <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Bindery</a> <span>/</span> <a href="tools.html">All tools</a> <span>/</span> <span aria-current="page">{E(h1)}</span></nav>
+  <div class="page-head">
+    <h1>{E(h1)}</h1>
+    <p class="answer">{E(summary)}</p>
+    <p>{E(intro)}</p>
+    <p style="margin-top:1.6rem"><a class="btn blue" href="tool.html?id={tid}">{E(t['title'])} now</a></p>
+  </div>
+  <div class="lp-cols">
+    <section aria-labelledby="how"><h2 id="how">How to {E(h1[0].lower() + h1[1:])}</h2>
+      <ol class="steps">{''.join(f'<li><span><b>{E(n)}.</b> {E(x)}</span></li>' for n, x in steps)}</ol></section>
+    <section aria-labelledby="opts"><h2 id="opts">Options you control</h2>
+      {f'<ul class="opt-list">{opt_rows}</ul>' if opt_rows else '<p>This tool needs no settings.</p>'}</section>
+  </div>
+  <section class="lp-facts" aria-labelledby="facts"><h2 id="facts">At a glance</h2>
+    <dl><div><dt>Price</dt><dd>Free, no account</dd></div><div><dt>Where it runs</dt><dd>Your browser, using WebAssembly</dd></div><div><dt>Files uploaded</dt><dd>None</dd></div><div><dt>Works offline</dt><dd>Yes, after your first visit</dd></div><div><dt>Limits</dt><dd>Your device's memory; no page or file-count caps</dd></div></dl>
+    {f'<p class="tip"><b>Tip.</b> {E(tips)}</p>' if tips else ''}
+  </section>
+  {faq_html(all_faq)}
+  {''.join(f'<p class="lp-guide">Read the guide: <a href="{g}.html">{E(tt)}</a></p>' for g, tt in guides)}
+  <section class="lp-related" aria-labelledby="more"><h2 id="more">More tools</h2>
+    <p>{' '.join(f'<a class="chip-link" href="{slug_of(r["id"])}.html">{E(COPY[r["id"]][1])}</a>' for r in related)} <a class="chip-link" href="tools.html">All tools</a></p></section>"""
+    return shell(title, desc, page, body, graph)
+
+
+def article_page(slug, a):
+    page = slug + ".html"
+    graph = [ORG, SITE,
+             dict(crumbs([("Bindery", "index.html"), ("Guides", "guides.html"), (a["title"], page)]), **{"@id": SITE_URL + page + "#crumbs"}),
+             {"@type": "Article", "headline": a["title"], "description": a["desc"], "datePublished": C.PUBLISHED, "dateModified": TODAY, "inLanguage": "en",
+              "mainEntityOfPage": SITE_URL + page, "image": SITE_URL + OG_IMAGE, "author": {"@id": SITE_URL + "#org"}, "publisher": {"@id": SITE_URL + "#org"}}]
+    tools = " ".join(f'<a class="chip-link" href="{slug_of(t)}.html">{E(COPY[t][1])}</a>' for t in a["tools"])
+    body = f"""  <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Bindery</a> <span>/</span> <a href="guides.html">Guides</a> <span>/</span> <span aria-current="page">{E(a['title'])}</span></nav>
+  <article class="prose">
+    <header class="page-head"><h1>{E(a['title'])}</h1><p class="answer">{E(a['summary'])}</p><p class="meta">Updated {TODAY}</p></header>
+    {a['body']}
+    <section class="lp-related"><h2>Tools used in this guide</h2><p>{tools}</p></section>
+  </article>"""
+    return shell(a["title"] + " | Bindery", a["desc"], page, body, graph, active="guides")
+
+
+def simple_page(path, h1, title, desc, content, kind="WebPage", extra=None):
+    graph = [ORG, SITE, dict(crumbs([("Bindery", "index.html"), (h1, path)]), **{"@id": SITE_URL + path + "#crumbs"}),
+             {"@type": kind, "name": h1, "url": SITE_URL + path, "description": desc, "isPartOf": {"@id": SITE_URL + "#site"}, "inLanguage": "en", "dateModified": TODAY}] + (extra or [])
+    body = f"""  <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Bindery</a> <span>/</span> <span aria-current="page">{E(h1)}</span></nav>
+  <article class="prose"><header class="page-head"><h1>{E(h1)}</h1></header>{content}</article>"""
+    return shell(title, desc, path, body, graph, active="")
+
+
+def guides_hub():
+    cards = "".join(f'<li><a href="{s}.html"><b>{E(a["title"])}</b></a><span>{E(a["desc"])}</span></li>' for s, a in C.ARTICLES.items())
+    tools = " ".join(f'<a class="chip-link" href="{COPY[i][0]}.html">{E(COPY[i][1])}</a>' for i in TOOLS if i in COPY)
+    content = f'<p class="answer">Practical, plain-language guides to common PDF jobs, written for people who want to do them privately.</p><ul class="cards">{cards}</ul><h2>Every tool</h2><p>{tools}</p>'
+    items = [{"@type": "ListItem", "position": i + 1, "url": SITE_URL + s + ".html", "name": a["title"]} for i, (s, a) in enumerate(C.ARTICLES.items())]
+    return simple_page("guides.html", "PDF guides", "PDF guides: merge, redact, compress and print | Bindery",
+                       "Plain-language PDF guides: merge without uploading, redact properly, compress for email and print a booklet. Free and private.", content,
+                       kind="CollectionPage", extra=[{"@type": "ItemList", "itemListElement": items}])
+
+
+def home_block():
+    tools = " ".join(f'<a class="chip-link" href="{COPY[i][0]}.html">{E(COPY[i][1])}</a>' for i in TOOLS if i in COPY)
+    arts = " ".join(f'<a class="chip-link" href="{s}.html">{E(a["title"])}</a>' for s, a in C.ARTICLES.items())
+    return (f'<!--seo-home--><section class="wrap seo-home" aria-labelledby="whatis"><h2 id="whatis">What is Bindery?</h2><p class="answer">{E(C.ENTITY)}</p>'
+            f'{faq_html(C.HOME_FAQ, "lp-faq", "Common questions")}'
+            f'<nav class="guides" aria-label="Tool guides"><h2>PDF tools</h2><p>{tools}</p><h2>Guides</h2><p>{arts} <a class="chip-link" href="guides.html">All guides</a> '
+            f'<a class="chip-link" href="about.html">About</a> <a class="chip-link" href="privacy.html">Privacy</a></p></nav></section><!--/seo-home-->')
+
+
+def refresh_head(path, title, desc, graph=None, noindex=False):
     f = FRONT / path
     s = f.read_text(encoding="utf-8")
     if noindex:
         extra = '<meta name="description" content="' + E(desc, quote=True) + '">\n<meta name="robots" content="noindex,follow">'
     else:
         extra = share_tags(title, desc, path)
-    block = "<!--head-->\n<title>" + E(title) + "</title>\n" + extra + "\n" + ICON_HEAD + "\n<!--/head-->"
+    block = "<!--head-->\n<title>" + E(title) + "</title>\n" + extra + "\n" + ICON_HEAD + "\n" + (ld({"@context": "https://schema.org", "@graph": graph}) + "\n" if graph else "") + "<!--/head-->"
     if "<!--head-->" in s:
         s = re.sub(r"<!--head-->.*?<!--/head-->", lambda m: block, s, flags=re.S)
-    else:   # first run: drop the hand-written title/description and insert the generated block after the viewport tag
+    else:
         s = re.sub(r"<title>.*?</title>\s*", "", s, count=1, flags=re.S)
         s = re.sub(r'<meta name="description"[^>]*>\s*', "", s, count=1)
         s = re.sub(r'(<meta name="viewport"[^>]*>)', lambda m: m.group(1) + "\n" + block, s, count=1)
     f.write_text(s, encoding="utf-8")
 
 
-def guides_block(kind):
-    links = " ".join(f'<a class="chip-link" href="{COPY[i][0]}.html">{E(COPY[i][1])}</a>' for i in TOOLS if i in COPY)
-    return f'<!--guides--><nav class="wrap guides" aria-label="Tool guides"><h2>Tool guides</h2><p>{links}</p></nav><!--/guides-->'
+def inject(path, marker, block):
+    f = FRONT / path
+    s = f.read_text(encoding="utf-8")
+    pat = re.compile(r"<!--%s-->.*?<!--/%s-->" % (marker, marker), re.S)
+    if pat.search(s):
+        s = pat.sub(lambda m: block, s)
+    else:
+        s = s.replace('<div id="site-footer"></div>', block + '\n<div id="site-footer"></div>', 1)
+    f.write_text(s, encoding="utf-8")
+
+
+def to_text(h):
+    h = re.sub(r"<(script|style).*?</\1>", "", h, flags=re.S)
+    h = re.sub(r"</(p|li|h\d|div|tr|details|summary)>", "\n", h)
+    h = re.sub(r"<li[^>]*>", "- ", h)
+    h = re.sub(r"<[^>]+>", "", h)
+    return re.sub(r"\n{3,}", "\n\n", html.unescape(h)).strip()
+
+
+def llms_files(tool_ids):
+    lines = ["# Bindery", "", "> " + C.ENTITY, "",
+             "Key facts: free; no account; no file uploads (processing happens in the browser with WebAssembly); works offline after the first visit; "
+             "desktop edition adds PDF to Word and Office to PDF. Source code: " + C.REPO, "", "## PDF tools"]
+    for i in tool_ids:
+        lines.append(f"- [{COPY[i][1]}]({SITE_URL}{COPY[i][0]}.html): {COPY[i][2]}")
+    lines += ["", "## Guides"] + [f"- [{a['title']}]({SITE_URL}{s}.html): {a['desc']}" for s, a in C.ARTICLES.items()]
+    lines += ["", "## About", f"- [About Bindery]({SITE_URL}about.html): what it is, why it exists and how it works",
+              f"- [Privacy]({SITE_URL}privacy.html): exactly what does and does not leave your device",
+              f"- [Guide]({SITE_URL}guide.html): page-range syntax and option reference", ""]
+    (FRONT / "llms.txt").write_text("\n".join(lines), encoding="utf-8")
+    full = ["# Bindery - full content", "", C.ENTITY, ""]
+    for i in tool_ids:
+        slug, h1, desc, intro, faq = COPY[i]
+        full += [f"## {h1}", f"URL: {SITE_URL}{slug}.html", intro, ""]
+        if C.TIPS.get(i):
+            full += ["Tip: " + C.TIPS[i], ""]
+        for q, a in faq:
+            full += [f"Q: {q}", f"A: {a}", ""]
+    for s, a in C.ARTICLES.items():
+        full += [f"## {a['title']}", f"URL: {SITE_URL}{s}.html", a["summary"], "", to_text(a["body"]), ""]
+    full += ["## Frequently asked questions"]
+    for q, a in C.HOME_FAQ:
+        full += [f"Q: {q}", f"A: {a}", ""]
+    (FRONT / "llms-full.txt").write_text("\n".join(full), encoding="utf-8")
+
+
+AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User",
+           "Google-Extended", "Applebot-Extended", "Bingbot", "Googlebot"]
 
 
 def main():
+    tool_ids = [i for i in TOOLS if i not in SKIP]
     made = []
-    for tid, t in TOOLS.items():
-        if tid in SKIP:
-            continue
+    for tid in tool_ids:
         if tid not in COPY:
             raise SystemExit(f"No landing-page copy for tool '{tid}'. Add it to COPY in tools/build_pages.py")
-        (FRONT / f"{COPY[tid][0]}.html").write_text(tool_page(tid, t), encoding="utf-8")
+        (FRONT / f"{COPY[tid][0]}.html").write_text(tool_page(tid, TOOLS[tid]), encoding="utf-8")
         made.append(COPY[tid][0] + ".html")
+    for s, a in C.ARTICLES.items():
+        (FRONT / f"{s}.html").write_text(article_page(s, a), encoding="utf-8"); made.append(s + ".html")
+    (FRONT / "guides.html").write_text(guides_hub(), encoding="utf-8"); made.append("guides.html")
+    (FRONT / "about.html").write_text(simple_page("about.html", "About Bindery", "About Bindery - free private PDF tools",
+        "Bindery is a free PDF toolkit that runs in your browser. Learn why it exists, how it works and how your files stay on your device.", C.ABOUT, "AboutPage"), encoding="utf-8"); made.append("about.html")
+    (FRONT / "privacy.html").write_text(simple_page("privacy.html", "Privacy", "Privacy - Bindery does not upload your PDFs",
+        "Bindery processes PDFs in your browser and never uploads them. See exactly what is stored, which services are contacted and why.", C.PRIVACY), encoding="utf-8"); made.append("privacy.html")
 
-    refresh_head("index.html", "Bindery - free PDF tools in your browser, every setting exposed",
-                 "Merge, split, compress, redact, OCR and convert PDFs in your browser with the advanced options other sites hide. Nothing is uploaded.")
-    refresh_head("tools.html", "All PDF tools - Bindery", "Browse every Bindery PDF tool: merge, split, organize, compress, OCR, redact, protect, convert and more. All run in your browser.")
-    refresh_head("guide.html", "Guide: page ranges, options and privacy - Bindery", "How Bindery's page ranges and options work, plus privacy, offline use and the desktop edition.")
+    home_graph = [ORG, SITE,
+        {"@type": "SoftwareApplication", "name": "Bindery", "url": SITE_URL, "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any (web browser)",
+         "browserRequirements": "Requires JavaScript and WebAssembly", "isAccessibleForFree": True, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+         "description": C.ENTITY, "publisher": {"@id": SITE_URL + "#org"}, "image": SITE_URL + OG_IMAGE, "featureList": [COPY[i][1] for i in tool_ids]},
+        faq_ld(C.HOME_FAQ)]
+    refresh_head("index.html", "Bindery - free PDF tools in your browser", "Merge, split, compress, redact, OCR and convert PDFs in your browser with every setting exposed. Free, private, nothing uploaded.", home_graph)
+    refresh_head("tools.html", "All PDF tools - Bindery", "Browse every Bindery PDF tool: merge, split, organize, compress, OCR, redact, protect, convert and more. All free and private in your browser.",
+                 [ORG, SITE, {"@type": "CollectionPage", "name": "All PDF tools", "url": SITE_URL + "tools.html", "isPartOf": {"@id": SITE_URL + "#site"},
+                              "mainEntity": {"@type": "ItemList", "itemListElement": [{"@type": "ListItem", "position": n + 1, "url": SITE_URL + COPY[i][0] + ".html", "name": COPY[i][1]} for n, i in enumerate(tool_ids)]}}])
+    refresh_head("guide.html", "Guide: page ranges, options and privacy - Bindery", "How Bindery's page ranges and options work, plus privacy, offline use and the desktop edition.", [ORG, SITE])
     refresh_head("tool.html", "Workspace - Bindery", "Run any Bindery PDF tool in your browser.", noindex=True)
     refresh_head("404.html", "Page not found - Bindery", "That page is not in this document.", noindex=True)
+    inject("index.html", "seo-home", home_block())
+    inject("tools.html", "guides", '<!--guides--><nav class="wrap guides" aria-label="Tool guides"><h2>Guides</h2><p>' + " ".join(
+        f'<a class="chip-link" href="{s}.html">{E(a["title"])}</a>' for s, a in C.ARTICLES.items()) + ' <a class="chip-link" href="guides.html">All guides</a></p></nav><!--/guides-->')
 
-    for page in ("index.html", "tools.html"):                # crawlable links to every landing page
-        f = FRONT / page
-        s = f.read_text(encoding="utf-8")
-        blk = guides_block(page)
-        s = re.sub(r"<!--guides-->.*?<!--/guides-->", lambda m: blk, s, flags=re.S) if "<!--guides-->" in s else s.replace('<div id="site-footer"></div>', blk + '\n<div id="site-footer"></div>', 1)
-        f.write_text(s, encoding="utf-8")
-
-    pages = ["index.html", "tools.html", "guide.html"] + made
+    pages = ["index.html", "tools.html", "guides.html", "guide.html", "about.html", "privacy.html"] + [p for p in made if p not in ("guides.html", "about.html", "privacy.html")]
+    prio = lambda p: "1.0" if p == "index.html" else "0.9" if p in ("tools.html",) else "0.8" if p.endswith("-pdf.html") or p.startswith("how-to") else "0.5"
     (FRONT / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-                                       "".join(f"  <url><loc>{SITE_URL}{p}</loc></url>\n" for p in pages) + "</urlset>\n", encoding="utf-8")
-    (FRONT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /tool.html\n\nSitemap: {SITE_URL}sitemap.xml\n", encoding="utf-8")
-    print(f"Built {len(made)} landing pages, sitemap.xml and robots.txt for {SITE_URL}")
+        "".join(f"  <url><loc>{SITE_URL}{p}</loc><lastmod>{TODAY}</lastmod></url>\n" for p in pages) + "</urlset>\n", encoding="utf-8")
+    robots = ["# Bindery welcomes search engines and AI assistants. Remove a block below to opt a crawler out.", "User-agent: *", "Allow: /", ""]
+    for b in AI_BOTS:
+        robots += [f"User-agent: {b}", "Allow: /", ""]
+    robots += [f"Sitemap: {SITE_URL}sitemap.xml", ""]
+    (FRONT / "robots.txt").write_text("\n".join(robots), encoding="utf-8")
+    llms_files(tool_ids)
+    print(f"Built {len(made)} pages (+ sitemap, robots.txt, llms.txt, llms-full.txt) for {SITE_URL}")
+    for w in WARNINGS:
+        print("  warning:", w)
 
 
 if __name__ == "__main__":

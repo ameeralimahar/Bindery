@@ -1,0 +1,418 @@
+# Bindery - full content
+
+Bindery is a free, private PDF toolkit that runs entirely in your web browser. It can merge, split, organize, compress, repair, OCR, redact, protect, watermark, number, compare and convert PDF files. Files are processed on your own device with WebAssembly and are never uploaded to a server. There is no account, no page limit and no watermark.
+
+## Merge PDF files
+URL: https://ameeralimahar.github.io/Bindery/merge-pdf.html
+Join two or more PDFs into a single document. Drag files into the order you want, and Bindery can add a bookmark for each original file so the merged PDF stays easy to navigate.
+
+Tip: Drop the files in the order you want, or sort them by file name. Adding a bookmark per file makes a long merged document much easier to navigate.
+
+Q: Is there a limit on how many files I can merge?
+A: No fixed limit. The merge runs on your own device, so the practical limit is your computer's memory.
+
+Q: Are my files uploaded anywhere?
+A: No. The merge happens inside your browser with WebAssembly, so your documents never leave your device.
+
+## Split a PDF
+URL: https://ameeralimahar.github.io/Bindery/split-pdf.html
+Cut one PDF into several. Choose exact ranges like 1-3;4-6, a fixed number of pages per file, one file per bookmark, or let Bindery keep every part under a size limit.
+
+Tip: To send a long report in parts, use the size mode with a limit just under your email's attachment cap, for example 20 MB.
+
+Q: How do I split by file size?
+A: Choose the size mode and enter a maximum in megabytes. Bindery adds pages to each part until the next page would push it over the limit.
+
+Q: What does the result look like?
+A: Several PDFs bundled in one ZIP file, named after your original with part numbers.
+
+## Organize PDF pages
+URL: https://ameeralimahar.github.io/Bindery/organize-pdf-pages.html
+See every page as a thumbnail, then click to pick pages or drag them into a new order. Extract a few pages, delete the rest, duplicate a page, or reverse the whole document.
+
+Tip: Use the thumbnail grid to see exactly which pages are selected before you run anything, and drag thumbnails to reorder.
+
+Q: Can I rearrange pages by dragging?
+A: Yes. Choose the reorder action and drag thumbnails into the order you want.
+
+Q: How do I remove only some pages?
+A: Pick the delete action, select the pages you want gone, and run it. Bindery will not let you delete every page.
+
+## Rotate PDF pages
+URL: https://ameeralimahar.github.io/Bindery/rotate-pdf.html
+Fix sideways scans by rotating the whole file or only the pages you pick. Rotation is stored in the PDF, so it stays correct in every viewer.
+
+Tip: Select only the sideways pages in the picker instead of rotating the whole file and then fixing the others.
+
+Q: Can I rotate just one page?
+A: Yes. Enter a page list such as 3 or 2-5, or click pages in the picker.
+
+Q: Does rotating reduce quality?
+A: No. The pages are not re-rendered; only their orientation setting changes.
+
+## Crop PDF margins
+URL: https://ameeralimahar.github.io/Bindery/crop-pdf.html
+Cut away white borders or scanner edges. Enter how many points to remove from the top, right, bottom and left (72 points is one inch), and apply it to all pages or a selection.
+
+Tip: Crop a few pages first and check the preview. Scans often have uneven margins, so a safe value is smaller than it looks.
+
+Q: What unit are the margins in?
+A: Points. There are 72 points in an inch, so 36 removes half an inch.
+
+Q: Is the cropped content deleted?
+A: The page is trimmed visually. The original content stays in the file, outside the visible area.
+
+## Compress a PDF
+URL: https://ameeralimahar.github.io/Bindery/compress-pdf.html
+Shrink scanned or image-heavy PDFs for email and uploads. Pick low, medium or high compression, or set a custom image size and JPEG quality. If compression would not help, you get your original file back instead of a bigger one.
+
+Tip: For scans, try the high preset first. If the text becomes hard to read, step back to medium. Text-only PDFs rarely shrink much.
+
+Q: Why did my PDF barely shrink?
+A: Text-only PDFs are already small. Compression mostly helps files full of photos or scans; try the high preset or a lower custom quality.
+
+Q: Will text still be searchable?
+A: Yes. Only images are recompressed; text and fonts are untouched.
+
+## OCR a scanned PDF
+URL: https://ameeralimahar.github.io/Bindery/ocr-pdf.html
+Turn image-only scans into PDFs you can search and copy from. Bindery adds an invisible text layer over each scanned page and leaves pages that already contain text alone.
+
+Tip: OCR works best on clear scans of 200 DPI or more. Tick Force OCR only when a page has bad existing text.
+
+Q: Which languages are supported?
+A: English by default. Enter other Tesseract language codes, such as deu or fra, in the language option.
+
+Q: Is my document sent to an OCR service?
+A: No. Recognition runs in your browser. The first use downloads the OCR engine and language data; your pages are not uploaded.
+
+## Convert PDF to images
+URL: https://ameeralimahar.github.io/Bindery/pdf-to-images.html
+Export pages as pictures. Choose PNG or JPG, set the resolution in DPI, and convert all pages or just the ones you pick. Multiple pages are delivered together in a ZIP.
+
+Tip: Use 150 DPI for slides and screens and 300 DPI for printing. Pick JPG for photos and PNG for text and diagrams.
+
+Q: What resolution should I choose?
+A: 150 DPI suits screens; 300 DPI suits printing. Higher values make larger images.
+
+Q: Which is better, PNG or JPG?
+A: PNG is lossless and suits text and diagrams; JPG is smaller and suits photos.
+
+## Convert images to PDF
+URL: https://ameeralimahar.github.io/Bindery/images-to-pdf.html
+Turn photos or scans into a single PDF. Keep each image at its natural size, or place them on A4 or Letter pages with margins, sorted in upload order or by file name.
+
+Tip: Choose A4 or Letter with a margin for documents you will print, and Fit for photo albums.
+
+Q: Which image formats work?
+A: JPG and PNG directly, and other formats your browser can display, such as WebP, are converted automatically.
+
+Q: Can I change the order?
+A: Yes. Reorder the files in the tray, or choose to sort by file name.
+
+## Extract text from a PDF
+URL: https://ameeralimahar.github.io/Bindery/pdf-to-text.html
+Pull the text out of a PDF for editing or analysis. Choose plain text, HTML with layout, or structured JSON, for all pages or a selection.
+
+Tip: If the text comes out empty, the PDF is a scan. Run OCR first and extract again.
+
+Q: Why is the output empty?
+A: The PDF is probably a scan with no text layer. Run OCR first, then extract the text.
+
+Q: Does it keep the layout?
+A: Plain text keeps line breaks and spacing. HTML and JSON keep more positional detail.
+
+## Add a watermark to a PDF
+URL: https://ameeralimahar.github.io/Bindery/watermark-pdf.html
+Add a diagonal stamp or tile your text across the page. Set colour, size, angle and transparency, and place it over or under the existing content.
+
+Tip: Use the under layer for a background mark that does not cover text, and keep opacity between 0.15 and 0.3 for readability.
+
+Q: Can the watermark go behind the text?
+A: Yes. Choose the under layer so page content draws on top of the watermark.
+
+Q: Can I watermark only some pages?
+A: Yes. Enter a page list such as 1-3,7 in the Pages option.
+
+## Add page numbers to a PDF
+URL: https://ameeralimahar.github.io/Bindery/add-page-numbers-to-pdf.html
+Number every page, or just a selection. Use a format like {n} / {total}, choose any of six positions, and start counting from any number.
+
+Tip: Start at 2 to skip a cover page, then enter 2- in the Pages option to number everything after it.
+
+Q: What can I put in the format?
+A: Use {n} for the page number and {total} for the page count, plus any text, for example Page {n} of {total}.
+
+Q: Does it work on rotated pages?
+A: Yes. Numbers are placed where the page appears after rotation.
+
+## Edit PDF metadata
+URL: https://ameeralimahar.github.io/Bindery/edit-pdf-metadata.html
+Set the document properties that viewers and search engines show, or remove them completely before sharing a file.
+
+Tip: Strip all metadata before sharing a file publicly, since author names and software details can reveal more than you expect.
+
+Q: What does removing metadata do?
+A: It clears the title, author, subject, keywords, creator and producer fields and the embedded XMP block.
+
+Q: Is the content changed?
+A: No. Only the document information is edited.
+
+## Password-protect a PDF
+URL: https://ameeralimahar.github.io/Bindery/protect-pdf.html
+Lock a PDF with an open password and a separate owner password. Choose whether people can print, copy text or edit the document.
+
+Tip: Set a separate owner password to allow opening but block printing or copying. Store both passwords safely; they cannot be recovered.
+
+Q: Which encryption is used?
+A: AES-256, the strongest standard PDF encryption.
+
+Q: What if I forget the password?
+A: It cannot be recovered. Keep a copy of the original and store the password safely.
+
+## Unlock a PDF
+URL: https://ameeralimahar.github.io/Bindery/unlock-pdf.html
+Remove encryption so the file opens without a password. You must know the current password; Bindery does not crack passwords.
+
+Tip: Unlock only files you have the right to open. If you do not know the password, this tool cannot help.
+
+Q: Can you unlock a PDF if I forgot the password?
+A: No. Bindery only removes a password you can supply.
+
+Q: Does unlocking change the content?
+A: No. The pages are copied into a new, unencrypted file.
+
+## Redact a PDF
+URL: https://ameeralimahar.github.io/Bindery/redact-pdf.html
+Black out sensitive information and delete the underlying text, so it cannot be selected or copied. Search for exact words, use regular expressions, or use presets for emails, phone numbers, SSNs and card numbers.
+
+Tip: Check the result by trying to select text where the redaction was, and run OCR first on scanned pages, which have no text to search.
+
+Q: Is redaction permanent?
+A: Yes. The matching text is removed from the file, not just covered by a box.
+
+Q: Does it work on scanned PDFs?
+A: Only after OCR. A scan has no text to search, so run OCR first.
+
+## Repair a damaged PDF
+URL: https://ameeralimahar.github.io/Bindery/repair-pdf.html
+Recover a PDF with a broken cross-reference table or truncated end. Bindery re-reads the file, rebuilds its structure and saves a clean copy. A stronger rebuild mode copies each page into a fresh document.
+
+Tip: Try the standard repair first. Use rebuild mode only if the file still fails, because it drops bookmarks and form fields.
+
+Q: Can every damaged PDF be repaired?
+A: No. If the page data itself is missing, that content cannot be recovered.
+
+Q: What does rebuild mode do?
+A: It copies the pages into a new file. It fixes more problems but drops bookmarks and form fields.
+
+## Extract images from a PDF
+URL: https://ameeralimahar.github.io/Bindery/extract-images-from-pdf.html
+Pull out the original embedded images. JPEGs are saved exactly as stored in the PDF with no quality loss, and other images are saved as PNG.
+
+Tip: Choose Original to keep JPEG quality exactly as embedded, or PNG to get lossless copies of every image.
+
+Q: Will extracted JPEGs lose quality?
+A: No. Original JPEG data is copied byte for byte.
+
+Q: Why are small images missing?
+A: Images under the minimum size, 50 pixels by default, are skipped. Lower the setting to include them.
+
+## Remove blank pages from a PDF
+URL: https://ameeralimahar.github.io/Bindery/remove-blank-pages-from-pdf.html
+Clean up scanned documents by dropping pages with no meaningful content. Choose how sensitive detection is, so faint scanner noise can count as blank or not.
+
+Tip: Scan with a clean background for the best detection. If faint pages remain, raise the sensitivity one step.
+
+Q: What counts as blank?
+A: A page with almost no text and almost no dark pixels. Pages with real text are always kept.
+
+Q: It removed too little. What now?
+A: Raise the sensitivity so faint specks and shadows are ignored.
+
+## Reorder a PDF for booklet printing
+URL: https://ameeralimahar.github.io/Bindery/make-pdf-booklet.html
+Print a booklet from any PDF. Bindery pads the page count to a multiple of four and reorders the pages so that, printed double-sided with two pages per sheet and folded, they read in order.
+
+Tip: Print on both sides, 2 pages per sheet, flipping on the short edge. Test with a four-page file before printing a long one.
+
+Q: How do I print the result?
+A: Print double-sided, two pages per sheet, flipping on the short edge, then fold the stack in half.
+
+Q: What is right binding for?
+A: Right-to-left languages, where the spine is on the right.
+
+## Compare two PDFs
+URL: https://ameeralimahar.github.io/Bindery/compare-pdf.html
+Find what changed between two versions of a document. Bindery extracts the text of both files and shows a side-by-side line comparison.
+
+Tip: Compare works on text, so export both versions from the same program for the cleanest result.
+
+Q: Does it compare layout or images?
+A: No, only text. Formatting and image changes are not detected.
+
+Q: How do I read the result?
+A: Green lines are only in the second file; pink lines are only in the first.
+
+## How to merge PDFs without uploading them
+URL: https://ameeralimahar.github.io/Bindery/how-to-merge-pdfs-without-uploading-them.html
+You can merge PDFs without uploading them by using a tool that runs in your browser. Bindery combines your files on your own device, so contracts, IDs and reports never reach a server.
+
+Why uploads matter
+
+Many free PDF mergers work by sending your files to a company's server, merging them there, and sending the result back. That is convenient, but it means a copy of your document passes through a machine you do not control. For a contract, a scanned ID, a medical record or a tax form, that is often more risk than it is worth.
+
+How to merge PDFs privately
+
+- Open the Merge PDF tool.
+
+- Drop your files onto the page. They are read by your browser; nothing is uploaded.
+
+- Drag the files into the order you want. You can also sort by file name.
+
+- Leave "Add a bookmark per file" on if you want the merged document to have a clickable outline.
+
+- Click Merge PDF, check the preview, and download the result.
+
+How to check that nothing is uploaded
+
+Open your browser's developer tools (press F12), go to the Network tab, and run the merge. You will see requests for the website's own files, but no request that carries your PDF. After the first visit the site also works offline, which is a simple proof that the work happens on your device.
+
+Tips for a clean result
+
+- Merge first, then compress, so the final file is as small as possible. See Compress PDF.
+
+- If pages come out in the wrong order, use Organize PDF pages to drag them into place.
+
+- Password-protected files need their password. Enter it in the "This PDF is password protected" section of the tool.
+
+Limits
+
+Because the work happens on your device, the limit is your computer's memory rather than a fixed file size. Files up to a few hundred megabytes usually merge fine on a modern computer, and very large jobs are slower than on a server.
+
+## How to redact a PDF properly
+URL: https://ameeralimahar.github.io/Bindery/how-to-redact-a-pdf-properly.html
+To redact a PDF properly, the hidden text must be deleted from the file, not just covered. Bindery searches for your terms or patterns and removes the matching text permanently.
+
+Why black boxes are not enough
+
+A common mistake is to draw a black rectangle over sensitive text in a PDF editor. The rectangle is a separate shape sitting on top of the page. The original text is still in the file underneath, and anyone can select it, copy it or search for it. Real redaction removes the underlying text and then marks the area.
+
+How to redact a PDF with Bindery
+
+- If the PDF is a scan, run OCR first. A scan is only a picture, so there is no text to search until OCR adds it.
+
+- Open Redact PDF and add your PDF.
+
+- Type the words or numbers to remove, one per line. Or choose a preset for email addresses, phone numbers, US Social Security numbers or card numbers.
+
+- For patterns, tick "Treat terms as regex" and enter a regular expression.
+
+- Run it and download the result.
+
+Check your work
+
+Open the redacted file and try to select, copy or search for the text you removed. If nothing comes up, the text is gone. Check every page, since a term that appears in a footer or a different spelling can be missed.
+
+Do not forget the rest of the file
+
+- Metadata: the author name, title and software used can identify you. Bindery strips these by default after redacting, and you can also use Edit PDF metadata.
+
+- Bookmarks and comments: these can contain the same sensitive words.
+
+- Images: text inside a picture is not searchable. Blur or remove the image instead.
+
+Limits
+
+Redaction finds text by matching, so spelling variations and text broken across lines can slip through. Always review the final file before you share it.
+
+## How to compress a PDF for email
+URL: https://ameeralimahar.github.io/Bindery/how-to-compress-a-pdf-for-email.html
+To compress a PDF for email, reduce the size of its images, because images are usually most of the file. Bindery downsamples and recompresses them, and gives your original back if it cannot make the file smaller.
+
+Why PDFs get large
+
+A PDF made of text is usually small. A PDF made of photos or scans is large, because each page is a full-size image. Compressing a PDF therefore means shrinking those images: lowering their resolution and recompressing them as JPEG.
+
+How to compress a PDF
+
+- Open Compress PDF and add your file.
+
+- Choose a level. Low keeps images sharp, medium suits most documents, and high gives the smallest file. Custom lets you set the image size and JPEG quality yourself.
+
+- Click Compress PDF. The result page shows the new size and how much you saved.
+
+Which level should I pick?
+
+- Scans of text: start with high. If small print becomes hard to read, use medium.
+
+- Photos you may print: use low or medium.
+
+- Text-only PDFs: there is little to gain. Bindery will return your original rather than a larger file.
+
+If it is still too large
+
+- Delete pages you do not need with Organize PDF pages, or drop empty ones with Remove blank pages.
+
+- Use Split PDF in size mode to cut the file into parts that each stay under your email limit, then send them in separate messages.
+
+- Scan at 150 to 200 DPI in future instead of 600 DPI.
+
+Privacy
+
+Compression runs in your browser, so the document is not uploaded to a server.
+
+## How to print a PDF as a booklet
+URL: https://ameeralimahar.github.io/Bindery/how-to-print-a-pdf-as-a-booklet.html
+To print a PDF as a booklet, the pages must be reordered so that a folded stack reads in sequence. Bindery pads the document to a multiple of four and reorders it, then you print double-sided with two pages per sheet.
+
+How booklet order works
+
+A booklet is made from sheets folded in half. Each sheet holds four pages: two on the front and two on the back. The outer sheet carries the first and last pages, the next sheet carries the second and second-to-last, and so on. Because of this, the number of pages must be a multiple of four, and the pages must be arranged out of order so they read correctly once folded.
+
+Step by step
+
+- Open Booklet order and add your PDF.
+
+- Choose the binding: left for most languages, right for right-to-left languages.
+
+- Run it. If your document does not have a multiple of four pages, Bindery adds blank pages at the end.
+
+- Download the result and open it in your PDF viewer.
+
+Printer settings
+
+- Print double-sided (duplex).
+
+- Choose 2 pages per sheet, landscape.
+
+- Flip on the short edge.
+
+- Print, stack the sheets in order, fold the stack in half, and staple along the fold.
+
+Tips
+
+- Test with a four-page document first to make sure your printer's duplex direction is right.
+
+- Add page numbers before reordering with Add page numbers, so the numbers follow the original order.
+
+- Use a thicker paper for covers, and expect the inner pages to creep outward slightly in thick booklets.
+
+## Frequently asked questions
+Q: What is Bindery?
+A: Bindery is a free PDF toolkit that runs inside your web browser. It merges, splits, compresses, redacts, OCRs, protects and converts PDFs without sending your files to a server.
+
+Q: Is Bindery really free?
+A: Yes. There is no account, no page or file-count limit, no watermark and no paid tier.
+
+Q: Are my files uploaded anywhere?
+A: No. In the browser edition every tool runs on your own device using WebAssembly, so your documents never leave it. The only network use is downloading the website itself and, for OCR, the recognition engine.
+
+Q: Which PDF tools does Bindery have?
+A: Merge, split, organize pages, remove blank pages, booklet order, rotate, crop, compress, repair, OCR, watermark, page numbers, metadata, protect, unlock, redact, PDF to images, extract images, images to PDF, PDF to text and compare.
+
+Q: Does Bindery work offline?
+A: Yes, after your first visit. The site caches itself and can be installed as an app, so the tools keep working without an internet connection. OCR needs a connection the first time to download its language data.
+
+Q: What is the desktop edition?
+A: A version you run on your own computer with a small Python server. It has the same tools plus PDF to Word and Office to PDF, which need software a browser cannot run.

@@ -14,3 +14,10 @@ jobs:
           node-version: 22
       - name: Run browser-engine tests
         run: node tests/run.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Rebuild pages and audit SEO
+        run: |
+          python tools/build_pages.py
+          python tools/check_seo.py

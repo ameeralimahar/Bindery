@@ -124,7 +124,7 @@ function chrome(active) {
     <p class="small">PDF tools with every setting exposed. No account, nothing stored, no page limits.</p></div>
     <div><h4>Organize</h4><a href="tool.html?id=merge">Merge</a><a href="tool.html?id=split">Split</a><a href="tool.html?id=organize">Organize pages</a><a href="tool.html?id=rotate">Rotate</a></div>
     <div><h4>Convert and secure</h4><a href="tool.html?id=compress">Compress</a><a href="tool.html?id=pdf_to_word">PDF to Word</a><a href="tool.html?id=protect">Protect</a><a href="tool.html?id=redact">Redact</a></div>
-    <div><h4>Help</h4><a href="guide.html#ranges">Page ranges</a><a href="guide.html#install">OCR and Office setup</a><a href="guide.html#faq">Questions</a></div>
+    <div><h4>Help</h4><a href="guides.html">PDF guides</a><a href="guide.html#ranges">Page ranges</a><a href="guide.html#faq">Questions</a><a href="about.html">About</a><a href="privacy.html">Privacy</a></div>
     </div></footer>`;
 }
 
