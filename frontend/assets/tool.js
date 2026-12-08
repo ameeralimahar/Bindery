@@ -20,6 +20,9 @@ let uid = 0;
 
 const S = { id: null, files: [], opts: {}, result: null, busy: false, pv: null, order: [] };
 const thumbMemo = new Map();
+const BIG = 150 * 1048576, MAX_BROWSER = 800 * 1048576;
+function dropResult() { if (S.result && S.result.url) URL.revokeObjectURL(S.result.url); S.result = null; }
+function dropPv() { ((S.pv && S.pv.thumbs) || []).forEach(u => { if (String(u).startsWith("blob:")) URL.revokeObjectURL(u); }); S.pv = null; }
 
 /* ---------- sidebar ---------- */
 $("#side").innerHTML = Object.keys(GROUPS).map(g => `<div><h4 style="--gc:${GROUPS[g].c}">${g}</h4>` +
@@ -29,7 +32,7 @@ $("#side").addEventListener("click", e => { const b = e.target.closest("button")
 /* ---------- choose tool ---------- */
 function choose(id, push = true) {
   if (!tools[id]) id = "merge";
-  S.id = id; S.result = null; S.pv = null; S.order = [];
+  S.id = id; dropResult(); dropPv(); S.order = [];
   const t = tools[id];
   S.opts = Object.fromEntries(t.opts.map(o => [o.name, o.default ?? (o.type === "checkbox" ? false : "")]));
   if (!t.multi && false) S.files = S.files.slice(0, 1);
@@ -50,11 +53,12 @@ function build() {
     ${missing ? `<div class="banner"><b>${Engine.unavailable(S.id) ? "Not in the browser version." : "Not available on this computer yet."}</b> ${Engine.unavailable(S.id) ? "This tool needs the desktop edition: download Bindery from GitHub and start it with run.bat." : need[1]}</div>` : ""}
     <label class="dz" id="dz" tabindex="0"><b id="dz-t"></b><small id="dz-s"></small>
       <input class="sr" type="file" id="inp" multiple accept="${t.accept || ""}"></label>
+    <div id="warn"></div>
     <div class="tray" id="tray"></div>
     <div id="picker"></div>
     <div class="panel" id="optp" ${t.opts.length ? "" : "hidden"}><h3>Options</h3><form id="opts" autocomplete="off"></form><div id="moreWrap"></div></div>
-    <div class="runbar"><div class="info" id="info"></div><button class="btn" id="run"></button><div class="prog" id="prog"></div></div>
-    <div id="err"></div><div id="result"></div>`;
+    <div class="runbar"><div class="info" id="info"></div><button class="btn ghost" id="cancel" hidden>Cancel</button><button class="btn" id="run"></button><div class="prog" id="prog"></div></div>
+    <div id="err" role="alert"></div><div id="result" role="status" aria-live="polite"></div>`;
   const dz = $("#dz"), inp = $("#inp");
   dz.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } });
   inp.addEventListener("change", () => { addFiles([...inp.files]); inp.value = ""; });
@@ -62,6 +66,7 @@ function build() {
   ["dragleave", "drop"].forEach(n => dz.addEventListener(n, e => { e.preventDefault(); dz.classList.remove("over"); }));
   dz.addEventListener("drop", e => addFiles([...e.dataTransfer.files]));
   $("#run").addEventListener("click", run);
+  $("#cancel").addEventListener("click", () => Engine.cancel());
   buildOptions(); refresh();
 }
 
@@ -72,15 +77,17 @@ function acceptsFile(f) {
   return acc.some(a => a === "image/*" ? f.type.startsWith("image/") : a.startsWith(".") ? f.name.toLowerCase().endsWith(a) : f.type === a);
 }
 function addFiles(list) {
-  const t = tools[S.id], rejected = [];
+  const t = tools[S.id], rejected = [], tooBig = [];
   let max = t.max || (t.multi ? 1e9 : 1e9);
   for (const f of list) {
     if (!acceptsFile(f)) { rejected.push(f.name); continue; }
     if (S.files.length >= max) { rejected.push(f.name + " (limit " + max + ")"); continue; }
+    if (Engine.mode === "browser" && S.files.reduce((a, x) => a + x.file.size, f.size) > MAX_BROWSER) { tooBig.push(f.name); continue; }
     S.files.push({ id: ++uid, file: f });
   }
-  showErr(rejected.length ? ["Some files were skipped", "This tool accepts " + (t.accept || "any file") + ". Skipped: " + rejected.join(", ")] : null);
-  S.result = null; S.pv = null; S.order = [];
+  showErr(tooBig.length ? ["Too large for the browser version", fmt(MAX_BROWSER) + " is the most the browser can handle in one job. Skipped: " + tooBig.join(", ") + ". The desktop edition (run.bat) handles bigger files."]
+    : rejected.length ? ["Some files were skipped", "This tool accepts " + (t.accept || "any file") + ". Skipped: " + rejected.join(", ")] : null);
+  dropResult(); dropPv(); S.order = [];
   refresh();
 }
 function refresh() { drawDz(); drawTray(); drawPicker(); drawInfo(); drawResult(); }
@@ -107,7 +114,7 @@ function drawTray() {
   let from = null;
   $$(".fc", tray).forEach(card => {
     const id = +card.dataset.id;
-    $(".x", card).onclick = () => { S.files = S.files.filter(f => f.id !== id); S.result = null; S.pv = null; refresh(); };
+    $(".x", card).onclick = () => { S.files = S.files.filter(f => f.id !== id); dropResult(); dropPv(); refresh(); };
     $$(".mv button", card).forEach(b => b.onclick = () => { const i = S.files.findIndex(f => f.id === id), j = i + +b.dataset.d; [S.files[i], S.files[j]] = [S.files[j], S.files[i]]; refresh(); });
     card.ondragstart = () => { from = id; card.classList.add("drag"); };
     card.ondragend = () => card.classList.remove("drag");
@@ -131,7 +138,7 @@ function selected(total) { const r = parsePages(S.opts.pages, total); return Arr
 
 async function drawPicker() {
   const box = $("#picker");
-  if (!hasPages() || S.files.length !== 1 || !isPdf(S.files[0].file)) { box.innerHTML = ""; S.pv = null; return; }
+  if (!hasPages() || S.files.length !== 1 || !isPdf(S.files[0].file)) { box.innerHTML = ""; dropPv(); return; }
   const it = S.files[0];
   if (!S.pv || S.pv.id !== it.id) {
     S.pv = { id: it.id, total: 0, thumbs: [], err: "", loading: true };
@@ -236,7 +243,7 @@ function opt(o) {
   applyShow();
   if (o.name === "pages") { S.order = []; paintPicker(); }
   if (o.name === "action") setPages(S.opts.action === "reorder" ? "" : (S.opts.pages || "1"));
-  if (o.name === "action" || o.name === "password") { S.order = []; if (o.name === "password") { S.pv = null; thumbMemo.clear(); } drawPicker(); }
+  if (o.name === "action" || o.name === "password") { S.order = []; if (o.name === "password") { dropPv(); thumbMemo.clear(); } drawPicker(); }
 }
 function applyShow() {
   $$("[data-show]").forEach(w => {
@@ -256,6 +263,7 @@ function ready() {
 function drawInfo() {
   const t = tools[S.id], why = ready(), n = S.files.length, total = S.files.reduce((a, f) => a + f.file.size, 0);
   $("#run").textContent = t.title; $("#run").disabled = !!why || S.busy;
+  $("#warn").innerHTML = Engine.mode === "browser" && total > BIG ? `<div class="banner"><b>Large files are slow in the browser.</b> ${fmt(total)} will use a lot of memory on this device. If the tab freezes or crashes, use the desktop edition (run.bat).</div>` : "";
   $("#info").textContent = why || (n + (n === 1 ? " file" : " files") + ", " + fmt(total) + (!t.multi && n > 1 ? " - batch: one result per file, zipped" : ""));
 }
 function showErr(e) { $("#err").innerHTML = e ? `<div class="err"><b>${esc(e[0])}</b>${esc(e[1])}</div>` : ""; }
@@ -269,14 +277,14 @@ function send() {
 }
 async function run() {
   if (ready() || S.busy) return;
-  S.busy = true; S.result = null; showErr(null); drawInfo(); drawResult();
-  $("#run").textContent = "Working..."; $("#prog").style.width = "0";
+  S.busy = true; dropResult(); showErr(null); drawInfo(); drawResult();
+  $("#cancel").hidden = false; $("#run").textContent = "Working..."; $("#prog").style.width = "0";
   const inBytes = S.files.reduce((a, f) => a + f.file.size, 0);
   try {
     const r = await send();
     S.result = { ...r, url: URL.createObjectURL(r.blob), inBytes, tool: S.id };
-  } catch (e) { showErr([tools[S.id].title + " failed", e.message]); }
-  S.busy = false; $("#prog").className = "prog"; $("#prog").style.width = "0";
+  } catch (e) { if (e.message !== "Cancelled") showErr([tools[S.id].title + " failed", e.message]); }
+  S.busy = false; $("#cancel").hidden = true; $("#prog").className = "prog"; $("#prog").style.width = "0";
   drawInfo(); drawResult();
   if (S.result) $("#result").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -305,6 +313,7 @@ addEventListener("dragover", e => e.preventDefault());
 addEventListener("drop", e => { if (!e.target.closest?.("#dz")) { e.preventDefault(); if (e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]); } });
 const qs = new URLSearchParams(location.search);
 choose(qs.get("id") || "merge", false);
+(window.requestIdleCallback || (f => setTimeout(f, 300)))(() => Engine.warm());
 $$("#side button").forEach(b => b.setAttribute("aria-current", b.dataset.id === S.id));
 if (qs.get("handoff")) {
   const files = await handoffTake();

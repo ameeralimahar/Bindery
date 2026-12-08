@@ -22,8 +22,8 @@ p{margin:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
 /* page transition: one blue sheet wipes across between pages */
-body::before{content:"";position:fixed;inset:0;z-index:1000;background:var(--blue);transform:translateY(-101%);pointer-events:none;animation:curtainOut .75s var(--ease) both}
-body.leaving::before{animation:curtainIn .42s var(--ease) both}
+body::before{content:"";position:fixed;inset:0;z-index:1000;background:var(--blue);transform:translateY(-101%);pointer-events:none;animation:curtainOut .5s var(--ease) both}
+body.leaving::before{animation:curtainIn .32s var(--ease) both}
 @keyframes curtainOut{from{transform:translateY(0)}to{transform:translateY(-101%)}}
 @keyframes curtainIn{from{transform:translateY(101%)}to{transform:translateY(0)}}
 
@@ -262,6 +262,9 @@ details.more .opts{padding-top:.2rem}
 .runbar .info{flex:1;min-width:200px;font-size:.93rem;color:#BFC6EC}
 .runbar .btn{background:var(--hi);border-color:var(--hi);color:var(--ink);font-weight:700;font-size:1.05rem;padding:.95rem 2rem}
 .runbar .btn:hover:not(:disabled){background:#fff;border-color:#fff}
+.runbar .btn.ghost{background:transparent;border-color:#6A73B5;color:var(--paper);font-weight:600;padding:.9rem 1.3rem}
+.runbar .btn.ghost:hover{border-color:var(--paper)}
+.runbar [hidden]{display:none}
 .prog{position:absolute;left:0;bottom:0;height:5px;background:var(--hi);width:0;border-radius:0 0 6px 6px;transition:width .25s}
 .prog.ind{width:100%;background:repeating-linear-gradient(90deg,var(--hi) 0 22px,transparent 22px 44px);background-size:44px 100%;animation:slide .7s linear infinite}
 @keyframes slide{to{background-position:44px 0}}
@@ -303,6 +306,26 @@ details.more .opts{padding-top:.2rem}
 .doc details[open] summary::after{transform:rotate(45deg)}
 .doc details p{padding-bottom:1.1rem}
 
+/* landing pages */
+.lp .page-head{padding-bottom:1rem}
+.lp-cols{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1.5rem,4vw,4rem);padding:2rem 0}
+.lp h2{font-size:1.7rem;margin-bottom:1rem}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:.9rem}
+.steps li{counter-increment:s;display:grid;grid-template-columns:2.2rem 1fr;gap:.8rem;align-items:start}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:50%;background:var(--ink);color:var(--paper);font:700 .95rem var(--display)}
+.opt-list{margin:0;padding-left:1.1rem;display:grid;gap:.5rem}
+.opt-list b{font-weight:700}
+.lp-faq,.lp-related{padding:1.5rem 0;max-width:46rem}
+.lp-faq details{border-bottom:1px solid var(--line)}
+.lp-faq summary{cursor:pointer;font-weight:700;padding:1rem 0;list-style:none;display:flex;justify-content:space-between;gap:1rem}
+.lp-faq summary::after{content:"+";font:700 1.3rem var(--display);transition:transform .3s var(--ease)}
+.lp-faq details[open] summary::after{transform:rotate(45deg)}
+.lp-faq details p{padding-bottom:1.1rem;color:#262C52}
+.chip-link{display:inline-block;margin:.25rem .3rem .25rem 0;padding:.45rem .95rem;border:1.5px solid var(--ink);border-radius:999px;text-decoration:none;font-weight:600;font-size:.92rem;transition:background .2s}
+.chip-link:hover{background:var(--hi)}
+.guides{padding-top:1rem;padding-bottom:3rem}
+.guides h2{font-size:1.3rem;margin-bottom:.8rem}
+
 /* responsive */
 @media (max-width:980px){
   .hero{grid-template-columns:1fr}
@@ -316,6 +339,7 @@ details.more .opts{padding-top:.2rem}
   .side button{white-space:nowrap;width:auto;border:1.5px solid var(--ink)}
   .side>div{display:contents}
   .doc aside{display:none}
+  .lp-cols{grid-template-columns:1fr}
   .join{display:none}
 }
 @media (max-width:620px){.bar nav{display:none}.bar .btn{margin-left:auto}.foot-grid{grid-template-columns:1fr}}

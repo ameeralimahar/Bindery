@@ -1,5 +1,5 @@
 /* Engine: one interface for two back ends.
-   server  - the Python app from run.bat (all 19 tools, including Word and Office)
+   server  - the Python app from run.bat (all 23 tools, including Word and Office)
    browser - WebAssembly, used automatically on static hosting (no server needed) */
 (() => {
   const Engine = { mode: null };
@@ -12,6 +12,9 @@
   const HIDE = { ocr: ["deskew", "rotate", "clean"] };   // options only the desktop OCR supports
   const NEEDS_SERVER = ["pdf_to_word", "office_to_pdf"];
   let toolsP;
+
+  let xhr = null;
+  Engine.cancel = () => { if (Engine.mode === "browser") import("./browser-engine.js").then(m => m.cancel()).catch(() => {}); else if (xhr) xhr.abort(); };
 
   Engine.tools = async () => {
     await Engine.ready;
@@ -28,6 +31,7 @@
     if (Engine.mode === "server") return fetch("api/capabilities").then(r => r.json()).catch(() => ({}));
     return { ocr: true, office: false, word: false };
   };
+  Engine.warm = async () => { try { await Engine.ready; if (Engine.mode === "browser") await (await browser()).warm(); } catch { /* warming is optional */ } };
   Engine.unavailable = id => Engine.mode === "browser" && NEEDS_SERVER.includes(id);
 
   Engine.thumbs = async (file, start, count, width, password) => {
@@ -48,7 +52,8 @@
     }
     return new Promise((res, rej) => {
       const fd = new FormData(); files.forEach(f => fd.append("files", f, f.name)); fd.append("options", JSON.stringify(opts));
-      const x = new XMLHttpRequest(); x.open("POST", "api/run/" + id); x.responseType = "blob";
+      const x = xhr = new XMLHttpRequest(); x.open("POST", "api/run/" + id); x.responseType = "blob";
+      x.onabort = () => rej(new Error("Cancelled"));
       x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
       x.upload.onload = () => onProgress("work");
       x.onerror = () => rej(new Error("Could not reach the server. Is run.bat still open?"));

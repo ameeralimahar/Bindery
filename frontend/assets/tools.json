@@ -914,6 +914,142 @@
   ],
   "id": "redact"
  },
+ "repair": {
+  "title": "Repair PDF",
+  "group": "Optimize",
+  "accept": ".pdf",
+  "desc": "Fix files that will not open or show errors by rebuilding their internal structure.",
+  "opts": [
+   {
+    "name": "rebuild",
+    "label": "Rebuild from pages",
+    "type": "checkbox",
+    "default": false,
+    "help": "Slower and drops bookmarks and forms, but fixes more damage.",
+    "options": [],
+    "show": null
+   },
+   {
+    "name": "password",
+    "label": "Document password",
+    "type": "password",
+    "default": null,
+    "help": "Only if the input PDF is encrypted",
+    "options": [],
+    "show": null
+   }
+  ],
+  "id": "repair"
+ },
+ "extract_images": {
+  "title": "Extract images",
+  "group": "Convert",
+  "accept": ".pdf",
+  "desc": "Save every picture inside a PDF as its own file.",
+  "opts": [
+   {
+    "name": "format",
+    "label": "Format",
+    "type": "select",
+    "default": "original",
+    "help": "Original keeps JPEGs exactly as embedded.",
+    "options": [
+     "original",
+     "png"
+    ],
+    "show": null
+   },
+   {
+    "name": "min_size",
+    "label": "Skip images smaller than (px)",
+    "type": "number",
+    "default": 50,
+    "help": "",
+    "options": [],
+    "show": null
+   },
+   {
+    "name": "pages",
+    "label": "Pages",
+    "type": "text",
+    "default": "",
+    "help": "e.g. 1-3,5,8-  (blank = all, 'last' allowed)",
+    "options": [],
+    "show": null
+   },
+   {
+    "name": "password",
+    "label": "Document password",
+    "type": "password",
+    "default": null,
+    "help": "Only if the input PDF is encrypted",
+    "options": [],
+    "show": null
+   }
+  ],
+  "id": "extract_images"
+ },
+ "remove_blank": {
+  "title": "Remove blank pages",
+  "group": "Organize",
+  "accept": ".pdf",
+  "desc": "Detect and delete empty pages, such as the back of single-sided scans.",
+  "opts": [
+   {
+    "name": "sensitivity",
+    "label": "Sensitivity",
+    "type": "select",
+    "default": "medium",
+    "help": "Higher also removes pages with faint specks or scanner noise.",
+    "options": [
+     "low",
+     "medium",
+     "high"
+    ],
+    "show": null
+   },
+   {
+    "name": "password",
+    "label": "Document password",
+    "type": "password",
+    "default": null,
+    "help": "Only if the input PDF is encrypted",
+    "options": [],
+    "show": null
+   }
+  ],
+  "id": "remove_blank"
+ },
+ "booklet": {
+  "title": "Booklet order",
+  "group": "Organize",
+  "accept": ".pdf",
+  "desc": "Reorder pages for printing a folded booklet. Print double-sided, 2 pages per sheet, flip on short edge.",
+  "opts": [
+   {
+    "name": "binding",
+    "label": "Binding",
+    "type": "select",
+    "default": "left",
+    "help": "Right is for right-to-left languages.",
+    "options": [
+     "left",
+     "right"
+    ],
+    "show": null
+   },
+   {
+    "name": "password",
+    "label": "Document password",
+    "type": "password",
+    "default": null,
+    "help": "Only if the input PDF is encrypted",
+    "options": [],
+    "show": null
+   }
+  ],
+  "id": "booklet"
+ },
  "compare": {
   "title": "Compare PDFs",
   "group": "Advanced",

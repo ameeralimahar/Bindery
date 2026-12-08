@@ -3,7 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Guide - Bindery</title>
+<!--head-->
+<title>Guide: page ranges, options and privacy - Bindery</title>
+<meta name="description" content="How Bindery&#x27;s page ranges and options work, plus privacy, offline use and the desktop edition.">
+<link rel="canonical" href="https://ameeralimahar-bindery.static.hf.space/guide.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Bindery">
+<meta property="og:title" content="Guide: page ranges, options and privacy - Bindery"><meta property="og:description" content="How Bindery&#x27;s page ranges and options work, plus privacy, offline use and the desktop edition.">
+<meta property="og:url" content="https://ameeralimahar-bindery.static.hf.space/guide.html"><meta property="og:image" content="https://ameeralimahar-bindery.static.hf.space/assets/icon-512.png">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="Guide: page ranges, options and privacy - Bindery"><meta name="twitter:description" content="How Bindery&#x27;s page ranges and options work, plus privacy, offline use and the desktop edition.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2332FF">
+<!--/head-->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="assets/style.css">
@@ -44,11 +57,14 @@ links.forEach(a=>{const s=document.querySelector(a.hash);if(s)io.observe(s)});})
         <table>
           <tr><th>Tool</th><th>What the options do</th></tr>
           <tr><td>Split</td><td>Ranges, every N pages, one file per page, one file per top-level bookmark, or as many parts as needed to keep each under a size limit.</td></tr>
-          <tr><td>Compress</td><td>Low keeps images near 200 DPI, medium 144, high 96. Custom lets you set the DPI and JPEG quality yourself. The result is never larger than the original: if compression does not help, you get the original back.</td></tr>
+          <tr><td>Compress</td><td>Low, medium and high downsample images progressively harder (roughly 200, 144 and 96 DPI). Custom lets you set the DPI and JPEG quality yourself. The result is never larger than the original: if compression does not help, you get the original back.</td></tr>
           <tr><td>Organize pages</td><td>Extract, delete, duplicate, reverse, or drag pages into a new order using the thumbnails.</td></tr>
           <tr><td>Watermark</td><td>Any angle and opacity, a single stamp or tiled across the page, drawn over or under the existing content.</td></tr>
           <tr><td>Protect</td><td>AES-256 encryption. The open password is needed to view the file; the owner password controls printing, copying and editing.</td></tr>
           <tr><td>Redact</td><td>Searches the text layer and deletes the matches from the file. Use presets for email, phone, SSN and card numbers, or tick "Treat terms as regex" for your own patterns. Scanned pages have no text layer, so run OCR first.</td></tr>
+          <tr><td>Remove blank pages</td><td>Pages with almost no text and almost no dark pixels count as blank. Raise the sensitivity to also catch faint scanner noise; pages with real text are never removed.</td></tr>
+          <tr><td>Booklet order</td><td>Pads the page count to a multiple of four and reorders the pages. Print double-sided, two pages per sheet, flipping on the short edge, then fold. Right binding is for right-to-left languages.</td></tr>
+          <tr><td>Repair</td><td>Rebuilds a damaged file's internal structure. The stronger rebuild option copies each page into a fresh file, which fixes more problems but drops bookmarks and form fields.</td></tr>
           <tr><td>Compare</td><td>Extracts the text of two PDFs and shows a side-by-side diff. It compares words, not layout or images.</td></tr>
         </table>
       </section>

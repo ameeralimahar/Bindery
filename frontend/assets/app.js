@@ -32,6 +32,10 @@ const ICONS = {
   protect: '<rect x="10" y="21" width="28" height="22" rx="3"/><path d="M16 21v-6a8 8 0 0 1 16 0v6"/><circle cx="24" cy="32" r="2.5"/>',
   unlock: '<rect x="10" y="21" width="28" height="22" rx="3"/><path d="M16 21v-6a8 8 0 0 1 15-4"/><circle cx="24" cy="32" r="2.5"/>',
   redact: '<rect x="8" y="5" width="32" height="38" rx="2"/><path d="M14 14h20M14 35h14"/><rect x="12" y="21" width="24" height="8" fill="currentColor"/>',
+  repair: '<rect x="10" y="5" width="28" height="38" rx="2"/><path d="M24 17v14M17 24h14"/>',
+  extract_images: '<rect x="6" y="6" width="22" height="30" rx="2"/><path d="M12 30l5-7 4 5 3-3 4 5"/><path d="M34 16h8m-3-3l3 3-3 3"/>',
+  remove_blank: '<rect x="10" y="5" width="28" height="38" rx="2" stroke-dasharray="4 3"/><path d="M18 18l12 12M30 18L18 30"/>',
+  booklet: '<path d="M24 9v31"/><path d="M24 9c-5-3-12-3-18-1v31c6-2 13-2 18 1 5-3 12-3 18-1V8c-6-2-13-2-18 1z"/>',
   compare: '<rect x="4" y="7" width="18" height="30" rx="2"/><rect x="26" y="11" width="18" height="30" rx="2"/><path d="M9 16h8M9 22h8M31 20h8M31 26h4"/>',
 };
 const ICON = (id, cls = "ico") =>
@@ -136,6 +140,10 @@ document.addEventListener("click", e => {
   setTimeout(() => (location.href = u.href), 400);
 });
 addEventListener("pageshow", e => { if (e.persisted) document.body.classList.remove("leaving"); });
+
+/* offline support and installability (skipped on localhost so development never serves stale files) */
+if ("serviceWorker" in navigator && location.protocol.startsWith("http") && !["localhost", "127.0.0.1"].includes(location.hostname))
+  addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
 window.B = { $, $$, GROUPS, ICON, ICONS, fmt, getTools, parsePages, collapse, handoffPut, handoffTake, toc, chrome };
 })();

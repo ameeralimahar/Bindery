@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /tool.html
+
+Sitemap: https://ameeralimahar-bindery.static.hf.space/sitemap.xml

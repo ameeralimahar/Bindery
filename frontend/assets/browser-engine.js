@@ -1,7 +1,7 @@
 /* Browser edition: runs every tool locally with WebAssembly. Files never leave the device. */
 import { zipStore } from "./pdf-core.js";
 
-let worker, seq = 0;
+let worker, seq = 0, token = 0, ocrWorker = null;
 const pending = new Map();
 function getWorker() {
   if (worker) return worker;
@@ -20,6 +20,9 @@ const bytesOf = async f => new Uint8Array(await f.arrayBuffer());
 const MIME = { pdf: "application/pdf", html: "text/html", zip: "application/zip", png: "image/png", jpg: "image/jpeg", txt: "text/plain", json: "application/json" };
 const mimeOf = n => MIME[n.split(".").pop().toLowerCase()] || "application/octet-stream";
 
+/* start downloading and compiling the engine before the first job, so the first click is fast */
+export function warm() { return call("ping", {}).catch(() => {}); }
+
 export async function thumbs(file, start, count, width, password) {
   const data = await bytesOf(file);
   const r = await call("thumbs", { file: { name: file.name, data }, start, count, width, password }, [data.buffer]);
@@ -35,7 +38,15 @@ async function toPng(file) {   // browsers decode WebP/BMP/GIF/TIFF-less formats
 function loadScript(src) {
   return new Promise((res, rej) => { if (window.Tesseract) return res(); const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = () => rej(new Error("Could not load the OCR engine. Check your internet connection.")); document.head.append(s); });
 }
-async function ocr(file, opts, progress) {
+export function cancel() {
+  token++;
+  if (worker) { worker.terminate(); worker = null; }
+  if (ocrWorker) { ocrWorker.terminate().catch(() => {}); ocrWorker = null; }
+  for (const p of pending.values()) p.rej(new Error("Cancelled"));
+  pending.clear();
+}
+
+async function ocr(file, opts, progress, my) {
   const data = await bytesOf(file), password = opts.password || "";
   progress("work");
   const pages = await call("render", { file: { name: file.name, data: data.slice() }, dpi: 200, password, only: opts.force ? "all" : "empty" });
@@ -44,13 +55,15 @@ async function ocr(file, opts, progress) {
   await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js");
   let done = 0;
   const worker = await Tesseract.createWorker(opts.lang || "eng", 1, { logger: m => { if (m.status === "recognizing text") progress((done + m.progress) / todo.length); } });
+  ocrWorker = worker;
   const replacements = {};
   try {
     for (const p of todo) {
+      if (my !== token) throw new Error("Cancelled");
       const { data: d } = await worker.recognize(new Blob([p.png], { type: "image/png" }), {}, { pdf: true });
       replacements[p.page] = new Uint8Array(d.pdf); done++; progress(done / todo.length);
     }
-  } finally { await worker.terminate(); }
+  } catch (e) { throw my !== token ? new Error("Cancelled") : e; } finally { ocrWorker = null; await worker.terminate().catch(() => {}); }
   progress("work");
   const out = await call("assemble", { data, password, replacements });
   return [{ name: file.name.replace(/\.[^.]*$/, "") + "_ocr.pdf", data: out }];
@@ -58,8 +71,9 @@ async function ocr(file, opts, progress) {
 
 export async function run(tool, files, opts, progress) {
   progress("work");
+  const my = token;
   let results;
-  if (tool === "ocr") results = await ocr(files[0], opts, progress);
+  if (tool === "ocr") results = await ocr(files[0], opts, progress, my);
   else {
     const list = [];
     for (const f of files) {

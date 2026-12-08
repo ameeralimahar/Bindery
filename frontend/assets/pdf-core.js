@@ -405,6 +405,75 @@ export function createCore(mupdf) {
     return save(out);
   }
 
+
+  /* ---------- repair, extract images, remove blank pages, booklet order ---------- */
+  function repair(files, o) {
+    const { name, data } = files[0], doc = openPdf(data, o.password);   // MuPDF rebuilds a broken xref table while opening
+    const outb = o.rebuild
+      ? save(pagesToDoc(doc, Array.from({ length: doc.countPages() }, (_, i) => i)), "clean=yes")
+      : bytes(doc.saveToBuffer("garbage=4,clean=yes,compress=yes"));
+    return out1(`${stem(name)}_repaired.pdf`, outb);
+  }
+
+  function extractImages(files, o) {
+    const { name, data } = files[0], doc = openPdf(data, o.password), minPx = int(o.min_size, 50), seen = new Set(), out = [];
+    const asPng = o.format === "png";
+    for (const p of parsePages(o.pages, doc.countPages())) {
+      const pg = doc.loadPage(p);
+      const res = pg.getObject().getInheritable("Resources"), xo = res && !res.isNull() ? res.get("XObject") : null;
+      if (!xo || xo.isNull()) continue;
+      let k = 0;
+      xo.forEach(val => {
+        try {
+          if (!val.isIndirect() || seen.has(val.asIndirect())) return;
+          const st = val.get("Subtype"); if (!st || !st.isName() || st.asName() !== "Image") return;
+          seen.add(val.asIndirect());
+          const img = doc.loadImage(val); if (img.getWidth() < minPx && img.getHeight() < minPx) return;
+          k++;
+          const filter = val.get("Filter"), isJpeg = filter && !filter.isNull() && (filter.isName() ? filter.asName() === "DCTDecode" : filter.isArray() && filter.length === 1 && filter.get(0).asName() === "DCTDecode");
+          if (isJpeg && !asPng) out.push({ name: `${stem(name)}_p${p + 1}_img${k}.jpg`, data: bytes(val.readRawStream()) });
+          else { let pix = img.toPixmap(); const t = pix.getColorSpace()?.getType(); if (t && t !== "Gray" && t !== "RGB") pix = pix.convertToColorSpace(ColorSpace.DeviceRGB, false); out.push({ name: `${stem(name)}_p${p + 1}_img${k}.png`, data: new Uint8Array(pix.asPNG()) }); }
+        } catch { /* skip images that cannot be decoded */ }
+      });
+    }
+    if (!out.length) throw new UserError("No images found on those pages (images smaller than the minimum size are skipped)");
+    return out;
+  }
+
+  function removeBlank(files, o) {
+    const { name, data } = files[0], doc = openPdf(data, o.password), n = doc.countPages();
+    const thr = { low: 0.0002, medium: 0.001, high: 0.004 }[o.sensitivity || "medium"] ?? 0.001;
+    const keep = [];
+    for (let p = 0; p < n; p++) {
+      const pg = doc.loadPage(p);
+      const text = pg.toStructuredText("preserve-whitespace").asText().replace(/\s/g, "");
+      let blank = false;
+      if (text.length <= 20) {
+        const pix = pg.toPixmap(Matrix.scale(0.45, 0.45), ColorSpace.DeviceGray, false), px = pix.getPixels(), w = pix.getWidth(), h = pix.getHeight(), st = pix.getStride();
+        let ink = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[y * st + x] < 200) ink++;
+        blank = ink / (w * h) < thr;
+      }
+      if (!blank) keep.push(p);
+    }
+    if (keep.length === n) throw new UserError("No blank pages found - your file is unchanged. Try a higher sensitivity.");
+    if (!keep.length) throw new UserError("Every page looks blank. Try a lower sensitivity.");
+    return out1(`${stem(name)}_no_blanks.pdf`, save(pagesToDoc(doc, keep)));
+  }
+
+  function booklet(files, o) {
+    const { name, data } = files[0], doc = openPdf(data, o.password), n = doc.countPages(), n4 = Math.ceil(n / 4) * 4, order = [];
+    for (let k = 0; k < n4 / 4; k++) {
+      const a = n4 - 1 - 2 * k, b = 2 * k, c = 2 * k + 1, d = n4 - 2 - 2 * k;
+      order.push(...(o.binding === "right" ? [b, a, d, c] : [a, b, c, d]));
+    }
+    const first = doc.loadPage(0).getBounds(), out = new PDFDocument(), map = out.newGraftMap();
+    for (const i of order) {
+      if (i < n) map.graftPage(-1, doc, i);
+      else out.insertPage(-1, out.addPage([0, 0, first[2] - first[0], first[3] - first[1]], 0, out.newDictionary(), ""));
+    }
+    return out1(`${stem(name)}_booklet.pdf`, save(out));
+  }
+
   /* ---------- thumbnails ---------- */
   function thumbs(file, start, count, width, password) {
     const doc = openPdf(file.data, password), total = doc.countPages(), out = [];
@@ -417,7 +486,8 @@ export function createCore(mupdf) {
 
   const unavailable = () => { throw new UserError("This tool needs the desktop edition (run.bat). It is not available in the browser version."); };
   const TOOLS = { merge, split, organize, rotate, crop, compress, watermark, page_numbers: pageNumbers, metadata, protect, unlock, redact,
-    pdf_to_images: pdfToImages, images_to_pdf: imagesToPdf, pdf_to_text: pdfToText, compare, pdf_to_word: unavailable, office_to_pdf: unavailable };
+    pdf_to_images: pdfToImages, images_to_pdf: imagesToPdf, pdf_to_text: pdfToText, compare, repair, extract_images: extractImages,
+    remove_blank: removeBlank, booklet, pdf_to_word: unavailable, office_to_pdf: unavailable };
 
   function run(tool, files, opts) {
     const fn = TOOLS[tool];

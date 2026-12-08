@@ -413,6 +413,86 @@ def metadata(files, o):
     return [(f"{stem(name)}_meta.pdf", to_bytes(doc))]
 
 
+def repair(files, o):
+    name, data = files[0]
+    doc = open_pdf(data, o.get("password"))  # MuPDF rebuilds a damaged xref table on open
+    if o.get("rebuild"):
+        fresh = fitz.open()
+        fresh.insert_pdf(doc)
+        doc = fresh
+    return [(f"{stem(name)}_repaired.pdf", doc.tobytes(garbage=4, clean=True, deflate=True))]
+
+
+def extract_images(files, o):
+    name, data = files[0]
+    doc = open_pdf(data, o.get("password"))
+    min_px = int(o.get("min_size") or 50)
+    want_png = o.get("format") == "png"
+    seen, res = set(), []
+    for p in parse_pages(o.get("pages"), doc.page_count):
+        k = 0
+        for img in doc[p].get_images(full=True):
+            xref = img[0]
+            if xref in seen:
+                continue
+            seen.add(xref)
+            info = doc.extract_image(xref)
+            if info["width"] < min_px and info["height"] < min_px:
+                continue
+            k += 1
+            if info["ext"] in ("jpeg", "jpg") and not want_png:
+                res.append((f"{stem(name)}_p{p + 1}_img{k}.jpg", info["image"]))
+            else:
+                pix = fitz.Pixmap(doc, xref)
+                if pix.n - pix.alpha > 3:
+                    pix = fitz.Pixmap(fitz.csRGB, pix)
+                res.append((f"{stem(name)}_p{p + 1}_img{k}.png", pix.tobytes("png")))
+    if not res:
+        raise ValueError("No images found on those pages (images smaller than the minimum size are skipped)")
+    return res
+
+
+def remove_blank(files, o):
+    name, data = files[0]
+    doc = open_pdf(data, o.get("password"))
+    thr = {"low": 0.0002, "medium": 0.001, "high": 0.004}.get(o.get("sensitivity") or "medium", 0.001)
+    keep = []
+    for i, pg in enumerate(doc):
+        blank = False
+        if len("".join(pg.get_text().split())) <= 20:
+            pix = pg.get_pixmap(matrix=fitz.Matrix(0.45, 0.45), colorspace=fitz.csGRAY, alpha=False)
+            px = pix.samples
+            ink = sum(1 for v in px if v < 200)
+            blank = ink / max(1, len(px)) < thr
+        if not blank:
+            keep.append(i)
+    if len(keep) == doc.page_count:
+        raise ValueError("No blank pages found - your file is unchanged. Try a higher sensitivity.")
+    if not keep:
+        raise ValueError("Every page looks blank. Try a lower sensitivity.")
+    doc.select(keep)
+    return [(f"{stem(name)}_no_blanks.pdf", to_bytes(doc))]
+
+
+def booklet(files, o):
+    name, data = files[0]
+    src = open_pdf(data, o.get("password"))
+    n = src.page_count
+    n4 = -(-n // 4) * 4
+    order = []
+    for k in range(n4 // 4):
+        a, b, c, d = n4 - 1 - 2 * k, 2 * k, 2 * k + 1, n4 - 2 - 2 * k
+        order += [b, a, d, c] if o.get("binding") == "right" else [a, b, c, d]
+    first = src[0].rect
+    out = fitz.open()
+    for i in order:
+        if i < n:
+            out.insert_pdf(src, from_page=i, to_page=i)
+        else:
+            out.new_page(width=first.width, height=first.height)
+    return [(f"{stem(name)}_booklet.pdf", to_bytes(out))]
+
+
 def S(name, label, type="text", default=None, help="", options=None, show=None):
     return dict(name=name, label=label, type=type, default=default, help=help, options=options or [], show=show)
 
@@ -484,6 +564,19 @@ TOOLS = {
                    opts=[S("terms", "Terms (one per line)", "textarea"), S("regex", "Treat terms as regex", "checkbox", False),
                          S("patterns_preset", "Presets", "select", "", options=["", "email", "phone", "ssn", "card", "email+phone"]),
                          S("fill", "Box color", "color", "#000000"), S("strip_meta", "Strip metadata", "checkbox", True), PWD]),
+    "repair": dict(title="Repair PDF", group="Optimize", fn=repair, accept=".pdf",
+                   desc="Fix files that will not open or show errors by rebuilding their internal structure.",
+                   opts=[S("rebuild", "Rebuild from pages", "checkbox", False, help="Slower and drops bookmarks and forms, but fixes more damage."), PWD]),
+    "extract_images": dict(title="Extract images", group="Convert", fn=extract_images, accept=".pdf",
+                           desc="Save every picture inside a PDF as its own file.",
+                           opts=[S("format", "Format", "select", "original", options=["original", "png"], help="Original keeps JPEGs exactly as embedded."),
+                                 S("min_size", "Skip images smaller than (px)", "number", 50), PAGES, PWD]),
+    "remove_blank": dict(title="Remove blank pages", group="Organize", fn=remove_blank, accept=".pdf",
+                         desc="Detect and delete empty pages, such as the back of single-sided scans.",
+                         opts=[S("sensitivity", "Sensitivity", "select", "medium", options=["low", "medium", "high"], help="Higher also removes pages with faint specks or scanner noise."), PWD]),
+    "booklet": dict(title="Booklet order", group="Organize", fn=booklet, accept=".pdf",
+                    desc="Reorder pages for printing a folded booklet. Print double-sided, 2 pages per sheet, flip on short edge.",
+                    opts=[S("binding", "Binding", "select", "left", options=["left", "right"], help="Right is for right-to-left languages."), PWD]),
     "compare": dict(title="Compare PDFs", group="Advanced", fn=compare, accept=".pdf", multi=True, min=2, max=2,
                     desc="Side-by-side HTML text diff of two PDFs.",
                     opts=[S("full", "Show full text (not just changes)", "checkbox", False), S("show_pages", "Prefix lines with page", "checkbox", True), PWD]),
