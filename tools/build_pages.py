@@ -22,7 +22,7 @@ import seo_content as C
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "frontend"
-SITE_URL = (sys.argv[1] if len(sys.argv) > 1 else "https://ameeralimahar.github.io/Bindery/").rstrip("/") + "/"
+SITE_URL = (sys.argv[1] if len(sys.argv) > 1 else "https://ameeralimahar.github.io/Bindery/").replace("http://", "https://", 1).rstrip("/") + "/"
 # Search engines treat http:// and https:// as different pages, so always publish the https address (GitHub reports
 # http:// until "Enforce HTTPS" is switched on).
 if SITE_URL.startswith("http://") and not re.match(r"http://(localhost|127\.0\.0\.1)", SITE_URL):
