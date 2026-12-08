@@ -1,0 +1,594 @@
+"""PDF Toolkit - FastAPI backend.
+
+Every tool is declared once in TOOLS (metadata + option schema) and implemented
+as a function (files, opts) -> list[(filename, bytes)]. The React frontend builds
+its forms from GET /api/tools, so adding a tool only requires editing this file.
+"""
+import difflib
+import html
+import io
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import zipfile
+from pathlib import Path
+
+import fitz  # PyMuPDF
+import pikepdf
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
+from PIL import Image
+
+import asyncio
+
+MAX_BYTES = int(os.environ.get("MAX_UPLOAD_MB", "100")) * 1024 * 1024  # per file
+JOBS = asyncio.Semaphore(int(os.environ.get("MAX_CONCURRENT_JOBS", "3")))
+app = FastAPI(title="PDF Toolkit")
+
+
+# ----------------------------------------------------------------- helpers
+def parse_pages(spec: str, total: int) -> list[int]:
+    """'1-3,5,8-,last' -> zero-based page indexes. Empty spec = all pages."""
+    spec = (spec or "").strip().lower()
+    if not spec or spec == "all":
+        return list(range(total))
+    out: list[int] = []
+    for part in spec.replace(" ", "").split(","):
+        if not part:
+            continue
+        part = part.replace("last", str(total))
+        if "-" in part:
+            a, b = part.split("-", 1)
+            a = int(a) if a else 1
+            b = int(b) if b else total
+            step = 1 if a <= b else -1
+            out.extend(range(a - 1, b - 1 + step, step))
+        else:
+            out.append(int(part) - 1)
+    bad = [p for p in out if p < 0 or p >= total]
+    if bad:
+        raise ValueError(f"Page out of range (document has {total} pages)")
+    return out
+
+
+def hex_rgb(h: str):
+    h = (h or "#000000").lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def open_pdf(data: bytes, password: str = "") -> fitz.Document:
+    doc = fitz.open(stream=data, filetype="pdf")
+    if doc.needs_pass and not doc.authenticate(password or ""):
+        raise ValueError("PDF is password protected - wrong or missing password")
+    return doc
+
+
+def to_bytes(doc: fitz.Document, **kw) -> bytes:
+    return doc.tobytes(garbage=3, deflate=True, **kw)
+
+
+def stem(name: str) -> str:
+    return Path(name).stem
+
+
+# ------------------------------------------------------------------- tools
+def merge(files, o):
+    items = list(files)
+    if o.get("sort") == "name":
+        items.sort(key=lambda f: f[0].lower())
+    out = fitz.open()
+    toc = []
+    for name, data in items:
+        src = open_pdf(data, o.get("password"))
+        start = out.page_count
+        out.insert_pdf(src)
+        toc.append([1, stem(name), start + 1])
+    if o.get("bookmarks"):
+        out.set_toc(toc)
+    return [("merged.pdf", to_bytes(out))]
+
+
+def split(files, o):
+    name, data = files[0]
+    doc = open_pdf(data, o.get("password"))
+    n = doc.page_count
+    groups: list[list[int]] = []
+    mode = o.get("mode", "ranges")
+    if mode == "ranges":
+        for rng in (o.get("ranges") or "").split(";"):
+            if rng.strip():
+                groups.append(parse_pages(rng, n))
+        if not groups:
+            raise ValueError("Enter ranges like 1-3;4-6;7-")
+    elif mode == "every_n":
+        k = max(1, int(o.get("n") or 1))
+        groups = [list(range(i, min(i + k, n))) for i in range(0, n, k)]
+    elif mode == "each":
+        groups = [[i] for i in range(n)]
+    elif mode == "bookmarks":
+        toc = [t for t in doc.get_toc() if t[0] == 1]
+        if not toc:
+            raise ValueError("No top-level bookmarks found")
+        starts = [t[2] - 1 for t in toc] + [n]
+        groups = [list(range(starts[i], starts[i + 1])) for i in range(len(toc))]
+    elif mode == "size":
+        limit = float(o.get("max_mb") or 5) * 1024 * 1024
+        cur: list[int] = []
+        for i in range(n):
+            trial = fitz.open()
+            trial.insert_pdf(doc, from_page=cur[0] if cur else i, to_page=i)
+            if cur and len(trial.tobytes(garbage=3, deflate=True)) > limit:
+                groups.append(cur)
+                cur = [i]
+            else:
+                cur.append(i)
+        if cur:
+            groups.append(cur)
+    res = []
+    for idx, g in enumerate(groups, 1):
+        part = fitz.open()
+        for p in g:
+            part.insert_pdf(doc, from_page=p, to_page=p)
+        res.append((f"{stem(name)}_part{idx}.pdf", to_bytes(part)))
+    return res
+
+
+def organize(files, o):
+    name, data = files[0]
+    doc = open_pdf(data, o.get("password"))
+    action = o.get("action", "extract")
+    pages = parse_pages(o.get("pages"), doc.page_count)
+    if action == "extract" or action == "reorder":
+        doc.select(pages)
+    elif action == "delete":
+        keep = [i for i in range(doc.page_count) if i not in set(pages)]
+        if not keep:
+            raise ValueError("That would remove every page - keep at least one")
+        doc.select(keep)
+    elif action == "duplicate":
+        doc.select([i for p in range(doc.page_count) for i in ([p, p] if p in pages else [p])])
+    elif action == "reverse":
+        doc.select(list(range(doc.page_count))[::-1])
+    if doc.page_count == 0:
+        raise ValueError("That would remove every page - keep at least one")
+    return [(f"{stem(name)}_organized.pdf", to_bytes(doc))]
+
+
+def rotate(files, o):
+    name, data = files[0]
+    doc = open_pdf(data, o.get("password"))
+    ang = int(o.get("angle", 90))
+    for p in parse_pages(o.get("pages"), doc.page_count):
+        doc[p].set_rotation((doc[p].rotation + ang) % 360)
+    return [(f"{stem(name)}_rotated.pdf", to_bytes(doc))]
+
+
+def crop(files, o):
+    name, data = files[0]
+    doc = open_pdf(data, o.get("password"))
+    t, r, b, l = (float(o.get(k) or 0) for k in ("top", "right", "bottom", "left"))
+    for p in parse_pages(o.get("pages"), doc.page_count):
+        pg = doc[p]
+        rc = pg.rect
+        pg.set_cropbox(fitz.Rect(rc.x0 + l, rc.y0 + t, rc.x1 - r, rc.y1 - b))
+    return [(f"{stem(name)}_cropped.pdf", to_bytes(doc))]
+
+
+def compress(files, o):
+    name, data = files[0]
+    doc = open_pdf(data, o.get("password"))
+    preset = {"low": (200, 85), "medium": (144, 70), "high": (96, 50), "custom": None}[o.get("level", "medium")]
+    dpi, q = preset or (int(o.get("dpi") or 120), int(o.get("quality") or 60))
+    try:
+        doc.rewrite_images(dpi_threshold=dpi + 20, dpi_target=dpi, quality=q)
+    except Exception:
+        pass  # older PyMuPDF: fall back to structural compression only
+    if o.get("strip_meta"):
+        doc.set_metadata({})
+        doc.del_xml_metadata()
+    if o.get("subset_fonts", True):
+        try:
+            doc.subset_fonts()
+        except Exception:
+            pass
+    out = doc.tobytes(garbage=4, deflate=True, deflate_images=True, deflate_fonts=True, clean=True, use_objstms=1)
+    if len(out) >= len(data):  # never return something bigger
+        out = data
+    return [(f"{stem(name)}_compressed.pdf", out)]
+
+
+def watermark(files, o):
+    name, data = files[0]
+    doc = open_pdf(data, o.get("password"))
+    text = o.get("text") or "CONFIDENTIAL"
+    size = float(o.get("size") or 60)
+    ang = float(o.get("angle") or 45)
+    op = float(o.get("opacity") or 0.25)
+    col = hex_rgb(o.get("color") or "#ff0000")
+    tile = bool(o.get("tile"))
+    over = o.get("layer", "over") == "over"
+    for p in parse_pages(o.get("pages"), doc.page_count):
+        pg = doc[p]
+        w = fitz.get_text_length(text, fontname="helv", fontsize=size)
+        pts = [fitz.Point(pg.rect.width / 2 - w / 2, pg.rect.height / 2 + size / 3)]
+        if tile:
+            pts = [fitz.Point(x, y) for x in range(40, int(pg.rect.width), int(w + 120))
+                   for y in range(int(size) + 40, int(pg.rect.height), int(size * 4))]
+        for pt in pts:
+            c = fitz.Point(pt.x + w / 2, pt.y - size / 3)
+            pg.insert_text(pt, text, fontsize=size, fontname="helv", color=col, fill_opacity=op,
+                           morph=(c, fitz.Matrix(ang)), overlay=over)
+    return [(f"{stem(name)}_watermarked.pdf", to_bytes(doc))]
+
+
+def page_numbers(files, o):
+    name, data = files[0]
+    doc = open_pdf(data, o.get("password"))
+    fmt = o.get("format") or "{n} / {total}"
+    start = int(o.get("start") or 1)
+    size = float(o.get("size") or 10)
+    pos = o.get("position", "bottom-center")
+    margin = 28
+    for p in parse_pages(o.get("pages"), doc.page_count):
+        pg = doc[p]
+        label = fmt.replace("{n}", str(p + start)).replace("{total}", str(doc.page_count))
+        w = fitz.get_text_length(label, fontname="helv", fontsize=size)
+        vert, horiz = pos.split("-")
+        y = pg.rect.height - margin if vert == "bottom" else margin + size
+        x = {"left": margin, "center": (pg.rect.width - w) / 2, "right": pg.rect.width - margin - w}[horiz]
+        pg.insert_text((x, y), label, fontsize=size, fontname="helv")
+    return [(f"{stem(name)}_numbered.pdf", to_bytes(doc))]
+
+
+def protect(files, o):
+    name, data = files[0]
+    doc = open_pdf(data, o.get("password"))
+    perm = fitz.PDF_PERM_ACCESSIBILITY | fitz.PDF_PERM_PRINT | fitz.PDF_PERM_COPY | fitz.PDF_PERM_ANNOTATE | fitz.PDF_PERM_MODIFY
+    if o.get("no_print"): perm &= ~(fitz.PDF_PERM_PRINT)
+    if o.get("no_copy"): perm &= ~fitz.PDF_PERM_COPY
+    if o.get("no_modify"): perm &= ~(fitz.PDF_PERM_MODIFY | fitz.PDF_PERM_ANNOTATE)
+    if not o.get("user_pw") and not o.get("owner_pw"):
+        raise ValueError("Set a user password and/or an owner password")
+    out = doc.tobytes(encryption=fitz.PDF_ENCRYPT_AES_256, user_pw=o.get("user_pw") or "",
+                      owner_pw=o.get("owner_pw") or o.get("user_pw"), permissions=perm, garbage=3, deflate=True)
+    return [(f"{stem(name)}_protected.pdf", out)]
+
+
+def unlock(files, o):
+    name, data = files[0]
+    try:
+        with pikepdf.open(io.BytesIO(data), password=o.get("password") or "") as pdf:
+            buf = io.BytesIO()
+            pdf.save(buf)
+    except pikepdf.PasswordError:
+        raise ValueError("Wrong password")
+    return [(f"{stem(name)}_unlocked.pdf", buf.getvalue())]
+
+
+def redact(files, o):
+    name, data = files[0]
+    doc = open_pdf(data, o.get("password"))
+    terms = [t.strip() for t in re.split(r"[\n,;]", o.get("terms") or "") if t.strip()]
+    patterns = [t for t in (o.get("patterns_preset") or "").split("+") if t]
+    presets = {"email": r"[\w.+-]+@[\w-]+\.[\w.-]+", "phone": r"\+?\d[\d\s().-]{7,}\d",
+               "ssn": r"\b\d{3}-\d{2}-\d{4}\b", "card": r"\b(?:\d[ -]*?){13,16}\b"}
+    rx = [re.compile(presets[p]) for p in patterns if p in presets]
+    if o.get("regex"):
+        rx += [re.compile(t) for t in terms]
+        terms = []
+    if not terms and not rx:
+        raise ValueError("Provide terms to redact")
+    fill = hex_rgb(o.get("fill") or "#000000")
+    count = 0
+    for pg in doc:
+        hits = []
+        for t in terms:
+            hits += pg.search_for(t)
+        if rx:
+            text = pg.get_text()
+            for r in rx:
+                for m in r.finditer(text):
+                    hits += pg.search_for(m.group(0).strip())
+        for h in hits:
+            pg.add_redact_annot(h, fill=fill)
+            count += 1
+        pg.apply_redactions()  # permanently removes the underlying text
+    if o.get("strip_meta", True):
+        doc.set_metadata({})
+    return [(f"{stem(name)}_redacted.pdf", to_bytes(doc))]
+
+
+def ocr(files, o):
+    if not shutil.which("tesseract"):
+        raise ValueError("Tesseract is not installed on the server (needed for OCR)")
+    name, data = files[0]
+    with tempfile.TemporaryDirectory() as d:
+        src, dst = Path(d, "in.pdf"), Path(d, "out.pdf")
+        src.write_bytes(data)
+        cmd = ["ocrmypdf", "-l", o.get("lang") or "eng", "--output-type", "pdf"]
+        cmd.append("--force-ocr" if o.get("force") else "--skip-text")
+        if o.get("deskew"): cmd.append("--deskew")
+        if o.get("rotate"): cmd.append("--rotate-pages")
+        if o.get("clean"): cmd.append("--clean")
+        subprocess.run(cmd + [str(src), str(dst)], check=True, capture_output=True, timeout=1800)
+        return [(f"{stem(name)}_ocr.pdf", dst.read_bytes())]
+
+
+def pdf_to_images(files, o):
+    name, data = files[0]
+    doc = open_pdf(data, o.get("password"))
+    fmt = o.get("format", "png")
+    dpi = int(o.get("dpi") or 150)
+    res = []
+    for p in parse_pages(o.get("pages"), doc.page_count):
+        pix = doc[p].get_pixmap(dpi=dpi, alpha=False)
+        if fmt == "jpg":
+            res.append((f"{stem(name)}_p{p + 1}.jpg", pix.tobytes("jpeg", jpg_quality=int(o.get("quality") or 85))))
+        else:
+            res.append((f"{stem(name)}_p{p + 1}.png", pix.tobytes("png")))
+    return res
+
+
+def images_to_pdf(files, o):
+    sizes = {"a4": (595, 842), "letter": (612, 792)}
+    size = o.get("page_size", "fit")
+    margin = float(o.get("margin") or 0)
+    out = fitz.open()
+    for name, data in sorted(files, key=lambda f: f[0].lower()) if o.get("sort") == "name" else files:
+        img = Image.open(io.BytesIO(data))
+        if img.mode not in ("RGB", "L"):
+            img = img.convert("RGB")
+        buf = io.BytesIO(); img.save(buf, "JPEG", quality=92)
+        w, h = img.size
+        if size == "fit":
+            pw, ph = w * 0.75, h * 0.75
+        else:
+            pw, ph = sizes[size]
+            if o.get("landscape") or (w > h and o.get("auto_orient", True)):
+                pw, ph = ph, pw
+        pg = out.new_page(width=pw, height=ph)
+        pg.insert_image(fitz.Rect(margin, margin, pw - margin, ph - margin), stream=buf.getvalue(), keep_proportion=True)
+    return [("images.pdf", to_bytes(out))]
+
+
+def pdf_to_word(files, o):
+    from pdf2docx import Converter
+    name, data = files[0]
+    with tempfile.TemporaryDirectory() as d:
+        src, dst = Path(d, "in.pdf"), Path(d, "out.docx")
+        src.write_bytes(data)
+        cv = Converter(str(src))
+        cv.convert(str(dst))
+        cv.close()
+        return [(f"{stem(name)}.docx", dst.read_bytes())]
+
+
+def office_to_pdf(files, o):
+    exe = shutil.which("soffice") or shutil.which("libreoffice")
+    if not exe:
+        raise ValueError("LibreOffice is not installed on the server")
+    res = []
+    for name, data in files:
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d, Path(name).name)
+            src.write_bytes(data)
+            subprocess.run([exe, "--headless", "--convert-to", "pdf", "--outdir", d, str(src)],
+                           check=True, capture_output=True, timeout=600)
+            res.append((stem(name) + ".pdf", Path(d, src.stem + ".pdf").read_bytes()))
+    return res
+
+
+def pdf_to_text(files, o):
+    name, data = files[0]
+    doc = open_pdf(data, o.get("password"))
+    mode = o.get("mode", "text")
+    parts = [doc[p].get_text(mode) for p in parse_pages(o.get("pages"), doc.page_count)]
+    ext = {"text": "txt", "html": "html", "json": "json", "markdown": "md"}.get(mode, "txt")
+    return [(f"{stem(name)}.{ext}", "\n\n".join(parts).encode())]
+
+
+def compare(files, o):
+    (n1, d1), (n2, d2) = files[:2]
+    a = [p.get_text() for p in open_pdf(d1, o.get("password"))]
+    b = [p.get_text() for p in open_pdf(d2, o.get("password"))]
+    lines = lambda pages: [f"[p{i + 1}] {l}" if o.get("show_pages") else l for i, t in enumerate(pages) for l in t.splitlines()]
+    diff = difflib.HtmlDiff(wrapcolumn=90).make_file(lines(a), lines(b), html.escape(n1), html.escape(n2), context=not o.get("full"))
+    return [("comparison.html", diff.encode())]
+
+
+def metadata(files, o):
+    name, data = files[0]
+    doc = open_pdf(data, o.get("password"))
+    if o.get("strip_all"):
+        doc.set_metadata({}); doc.del_xml_metadata()
+    else:
+        m = doc.metadata or {}
+        for k in ("title", "author", "subject", "keywords"):
+            if o.get(k) is not None and o.get(k) != "":
+                m[k] = o[k]
+        doc.set_metadata(m)
+    return [(f"{stem(name)}_meta.pdf", to_bytes(doc))]
+
+
+def S(name, label, type="text", default=None, help="", options=None, show=None):
+    return dict(name=name, label=label, type=type, default=default, help=help, options=options or [], show=show)
+
+
+PAGES = S("pages", "Pages", default="", help="e.g. 1-3,5,8-  (blank = all, 'last' allowed)")
+PWD = S("password", "Document password", "password", help="Only if the input PDF is encrypted")
+
+TOOLS = {
+    "merge": dict(title="Merge PDF", group="Organize", fn=merge, accept=".pdf", multi=True, min=2,
+                  desc="Combine PDFs in order.", opts=[S("sort", "Order", "select", "upload", options=["upload", "name"]),
+                  S("bookmarks", "Add a bookmark per file", "checkbox", True), PWD]),
+    "split": dict(title="Split PDF", group="Organize", fn=split, accept=".pdf",
+                  desc="Split by ranges, every N pages, bookmarks or max file size.",
+                  opts=[S("mode", "Mode", "select", "ranges", options=["ranges", "every_n", "each", "bookmarks", "size"]),
+                        S("ranges", "Ranges", default="1-3;4-", help="Separate output files with ;", show={"mode": "ranges"}),
+                        S("n", "Pages per file", "number", 5, show={"mode": "every_n"}),
+                        S("max_mb", "Max MB per file", "number", 5, show={"mode": "size"}), PWD]),
+    "organize": dict(title="Organize pages", group="Organize", fn=organize, accept=".pdf",
+                     desc="Extract, delete, reorder, duplicate or reverse pages.",
+                     opts=[S("action", "Action", "select", "extract", options=["extract", "delete", "reorder", "duplicate", "reverse"]),
+                           S("pages", "Pages", default="1", help="For reorder: the new order, e.g. 3,1,2,4-"), PWD]),
+    "rotate": dict(title="Rotate PDF", group="Organize", fn=rotate, accept=".pdf",
+                   opts=[S("angle", "Angle", "select", "90", options=["90", "180", "270"]), PAGES, PWD]),
+    "crop": dict(title="Crop PDF", group="Organize", fn=crop, accept=".pdf", desc="Trim margins in points (72 = 1 inch).",
+                 opts=[S("top", "Top", "number", 0), S("right", "Right", "number", 0), S("bottom", "Bottom", "number", 0),
+                       S("left", "Left", "number", 0), PAGES, PWD]),
+    "compress": dict(title="Compress PDF", group="Optimize", fn=compress, accept=".pdf",
+                     desc="Downsample images, drop unused objects, subset fonts.",
+                     opts=[S("level", "Level", "select", "medium", options=["low", "medium", "high", "custom"]),
+                           S("dpi", "Image DPI", "number", 120, show={"level": "custom"}), S("quality", "JPEG quality", "number", 60, show={"level": "custom"}),
+                           S("strip_meta", "Strip metadata", "checkbox", False), S("subset_fonts", "Subset fonts", "checkbox", True), PWD]),
+    "ocr": dict(title="OCR PDF", group="Optimize", fn=ocr, accept=".pdf", desc="Make scanned PDFs searchable (needs Tesseract).",
+                opts=[S("lang", "Language(s)", default="eng", help="e.g. eng+deu"), S("deskew", "Deskew", "checkbox", True),
+                      S("rotate", "Auto-rotate pages", "checkbox", True), S("clean", "Clean background", "checkbox", False),
+                      S("force", "Force OCR on pages with text", "checkbox", False)]),
+    "pdf_to_images": dict(title="PDF to images", group="Convert", fn=pdf_to_images, accept=".pdf",
+                          opts=[S("format", "Format", "select", "png", options=["png", "jpg"]), S("dpi", "DPI", "number", 150),
+                                S("quality", "JPEG quality", "number", 85, show={"format": "jpg"}), PAGES, PWD]),
+    "images_to_pdf": dict(title="Images to PDF", group="Convert", fn=images_to_pdf, accept="image/*", multi=True,
+                          opts=[S("page_size", "Page size", "select", "fit", options=["fit", "a4", "letter"]),
+                                S("margin", "Margin (pt)", "number", 0), S("sort", "Order", "select", "upload", options=["upload", "name"]),
+                                S("landscape", "Force landscape", "checkbox", False)]),
+    "pdf_to_word": dict(title="PDF to Word", group="Convert", fn=pdf_to_word, accept=".pdf", opts=[]),
+    "office_to_pdf": dict(title="Office to PDF", group="Convert", fn=office_to_pdf, accept=".doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.rtf,.txt",
+                          desc="Word/Excel/PowerPoint to PDF (needs LibreOffice).", opts=[]),
+    "pdf_to_text": dict(title="PDF to text", group="Convert", fn=pdf_to_text, accept=".pdf",
+                        opts=[S("mode", "Format", "select", "text", options=["text", "html", "json"]), PAGES, PWD]),
+    "watermark": dict(title="Watermark", group="Edit", fn=watermark, accept=".pdf",
+                      opts=[S("text", "Text", default="CONFIDENTIAL"), S("size", "Font size", "number", 60),
+                            S("angle", "Angle", "number", 45), S("opacity", "Opacity (0-1)", "number", 0.25),
+                            S("color", "Color", "color", "#ff0000"), S("tile", "Tile across page", "checkbox", False),
+                            S("layer", "Layer", "select", "over", options=["over", "under"]), PAGES, PWD]),
+    "page_numbers": dict(title="Page numbers", group="Edit", fn=page_numbers, accept=".pdf",
+                         opts=[S("format", "Format", default="{n} / {total}"), S("start", "Start at", "number", 1),
+                               S("size", "Font size", "number", 10),
+                               S("position", "Position", "select", "bottom-center",
+                                 options=[f"{v}-{h}" for v in ("bottom", "top") for h in ("left", "center", "right")]), PAGES, PWD]),
+    "metadata": dict(title="Edit metadata", group="Edit", fn=metadata, accept=".pdf",
+                     opts=[S("title", "Title"), S("author", "Author"), S("subject", "Subject"), S("keywords", "Keywords"),
+                           S("strip_all", "Remove ALL metadata", "checkbox", False), PWD]),
+    "protect": dict(title="Protect PDF", group="Security", fn=protect, accept=".pdf", desc="AES-256 encryption with permissions.",
+                    opts=[S("user_pw", "Open password", "password"), S("owner_pw", "Owner password", "password"),
+                          S("no_print", "Disallow printing", "checkbox", False), S("no_copy", "Disallow copying", "checkbox", False),
+                          S("no_modify", "Disallow editing", "checkbox", False), PWD]),
+    "unlock": dict(title="Unlock PDF", group="Security", fn=unlock, accept=".pdf", desc="Remove encryption (you must know the password).",
+                   opts=[S("password", "Current password", "password")]),
+    "redact": dict(title="Redact PDF", group="Security", fn=redact, accept=".pdf",
+                   desc="Permanently removes matching text (not just a black box).",
+                   opts=[S("terms", "Terms (one per line)", "textarea"), S("regex", "Treat terms as regex", "checkbox", False),
+                         S("patterns_preset", "Presets", "select", "", options=["", "email", "phone", "ssn", "card", "email+phone"]),
+                         S("fill", "Box color", "color", "#000000"), S("strip_meta", "Strip metadata", "checkbox", True), PWD]),
+    "compare": dict(title="Compare PDFs", group="Advanced", fn=compare, accept=".pdf", multi=True, min=2, max=2,
+                    desc="Side-by-side HTML text diff of two PDFs.",
+                    opts=[S("full", "Show full text (not just changes)", "checkbox", False), S("show_pages", "Prefix lines with page", "checkbox", True), PWD]),
+}
+
+
+# --------------------------------------------------------------------- API
+@app.get("/api/tools")
+def list_tools():
+    return {k: {kk: vv for kk, vv in v.items() if kk != "fn"} | {"id": k} for k, v in TOOLS.items()}
+
+
+@app.post("/api/run/{tool}")
+async def run(tool: str, files: list[UploadFile] = File(...), options: str = Form("{}")):
+    import json
+    t = TOOLS.get(tool)
+    if not t:
+        raise HTTPException(404, "Unknown tool")
+    try:
+        opts = json.loads(options)
+    except Exception:
+        raise HTTPException(400, "Bad options")
+    loaded = []
+    for f in files:
+        b = await f.read()
+        if len(b) > MAX_BYTES:
+            raise HTTPException(413, f"{f.filename} too large")
+        loaded.append((os.path.basename(f.filename or "file"), b))
+    multi, lo, hi = t.get("multi", False), t.get("min", 1), t.get("max", 10 ** 6)
+    if len(loaded) < lo or len(loaded) > hi:
+        raise HTTPException(400, f"This tool needs {lo}-{hi if hi < 10**6 else 'many'} file(s)")
+    def work():
+        if multi:
+            return t["fn"](loaded, opts)
+        # batch mode: run the tool on each file independently
+        return [r for item in loaded for r in t["fn"]([item], opts)]
+    try:
+        # run in a worker thread so one long job never freezes other visitors;
+        # the semaphore caps how many heavy jobs run at once
+        async with JOBS:
+            results = await asyncio.to_thread(work)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except (pikepdf.PdfError, fitz.FileDataError, fitz.EmptyFileError):
+        raise HTTPException(400, "One of the files is not a valid PDF, or is damaged")
+    except subprocess.CalledProcessError as e:
+        raise HTTPException(500, (e.stderr or b"").decode(errors="ignore")[-500:] or "Conversion failed")
+    except Exception as e:
+        raise HTTPException(500, f"{type(e).__name__}: {e}")
+    if len(results) == 1:
+        name, data = results[0]
+        return Response(data, media_type="application/octet-stream",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"', "X-Filename": name,
+                                 "Access-Control-Expose-Headers": "X-Filename, Content-Disposition"})
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        seen = {}
+        for name, data in results:
+            seen[name] = seen.get(name, 0) + 1
+            z.writestr(name if seen[name] == 1 else f"{seen[name]}_{name}", data)
+    return Response(buf.getvalue(), media_type="application/zip",
+                    headers={"Content-Disposition": 'attachment; filename="result.zip"', "X-Filename": "result.zip",
+                             "Access-Control-Expose-Headers": "X-Filename, Content-Disposition"})
+
+
+@app.post("/api/thumbs")
+async def thumbs(file: UploadFile = File(...), password: str = Form(""), start: int = Form(0),
+                 count: int = Form(48), width: int = Form(200)):
+    import base64
+    data = await file.read()
+    try:
+        doc = open_pdf(data, password)
+    except ValueError as e:
+        raise HTTPException(401, str(e))
+    except Exception:
+        raise HTTPException(400, "This file could not be read as a PDF")
+    out = []
+    for i in range(max(0, start), min(doc.page_count, start + max(1, min(count, 120)))):
+        pg = doc[i]
+        sc = max(0.05, width / max(pg.rect.width, 1))
+        pix = pg.get_pixmap(matrix=fitz.Matrix(sc, sc), alpha=False)
+        out.append("data:image/jpeg;base64," + base64.b64encode(pix.tobytes("jpeg", jpg_quality=62)).decode())
+    return {"pages": doc.page_count, "start": start, "thumbs": out}
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True}
+
+
+@app.get("/api/capabilities")
+def capabilities():
+    import importlib.util
+    return {"ocr": bool(shutil.which("tesseract") and shutil.which("ocrmypdf")),
+            "office": bool(shutil.which("soffice") or shutil.which("libreoffice")),
+            "word": importlib.util.find_spec("pdf2docx") is not None}
+
+
+@app.middleware("http")
+async def no_cache(request, call_next):
+    resp = await call_next(request)
+    if not request.url.path.startswith("/api"):
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+FRONT = Path(__file__).resolve().parent.parent / "frontend"
+app.mount("/", StaticFiles(directory=FRONT, html=True), name="site")

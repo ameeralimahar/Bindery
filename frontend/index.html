@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bindery - PDF tools with every setting exposed</title>
+<meta name="description" content="Merge, split, compress, redact, OCR and convert PDFs on your own computer, with the advanced options other sites hide.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/app.js" defer></script>
+<script src="/assets/home.js" defer></script>
+</head>
+<body>
+<div id="site-header"></div>
+
+<main>
+<section class="wrap hero">
+  <div>
+    <h1 class="display"><span>Every PDF tool,</span><span>every setting,</span><span>no paywall.</span></h1>
+    <p class="lede">Nineteen tools that run on your own computer. Split by file size, redact with regular expressions, set AES-256 permissions, chain one result into the next tool. Drop a file to start.</p>
+    <div class="actions">
+      <a class="btn blue" href="/tool.html">Open the workspace</a>
+      <a class="btn" href="/tools.html">Browse all tools</a>
+    </div>
+  </div>
+  <div class="stack" id="stack">
+    <div class="sh s3"></div><div class="sh s2"></div>
+    <label class="sh s1" id="drop" tabindex="0">
+      <div id="drop-idle" style="display:contents">
+        <span class="plus"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M13 4v18M4 13h18"/></svg></span>
+        <b>Drop a file here</b>
+        <small>PDF, image, Word, Excel or PowerPoint.<br>Or click to choose.</small>
+      </div>
+      <div class="picked" id="picked" hidden></div>
+      <input type="file" id="file" class="sr" accept=".pdf,.jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.rtf,.txt">
+    </label>
+  </div>
+</section>
+
+<section class="section" style="padding-top:1rem">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>Contents</h2>
+      <p>Pick the job, not the product category. Each tool lists how many options it exposes, and every one of them is on the page, not behind an upgrade.</p>
+    </div>
+    <div id="toc"></div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="lab">
+      <h2>Page ranges, run live</h2>
+      <p class="sub">Most tools take a page list. Type one and see exactly which pages it picks, in which order, before you run anything.</p>
+      <div class="lab-ctl">
+        <input type="text" id="lab-in" value="1-3,5,8-" aria-label="Page range" spellcheck="false" autocomplete="off">
+        <label>Pages in document <input type="range" id="lab-n" min="4" max="24" value="14"> <b id="lab-nv">14</b></label>
+      </div>
+      <div class="chips" id="lab-chips">
+        <button class="chip" data-v="2-4">2-4</button>
+        <button class="chip" data-v="8-">8-</button>
+        <button class="chip" data-v="1,3,5,7">1,3,5,7</button>
+        <button class="chip" data-v="last-1">last-1 (reverse)</button>
+        <button class="chip" data-v="1,1,2">1,1,2 (repeat)</button>
+        <button class="chip" data-v="3,1,2,4-">3,1,2,4- (reorder)</button>
+      </div>
+      <div class="strip" id="lab-strip" aria-hidden="true"></div>
+      <p class="lab-out" id="lab-out" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2>One result flows into the next tool</h2>
+      <p>Every finished job shows a "Continue with" row. The file stays in your browser, so you do not download and re-pick it between steps.</p>
+    </div>
+    <div class="chain" id="chain">
+      <div class="step"><svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><b>Merge</b><small>6 scanned pages into one file</small></div>
+      <div class="join"></div>
+      <div class="step"><svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><b>OCR</b><small>Make the text searchable, straighten pages</small></div>
+      <div class="join"></div>
+      <div class="step"><svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><b>Redact</b><small>Remove emails and phone numbers</small></div>
+      <div class="join"></div>
+      <div class="step end"><svg class="ico" viewBox="0 0 48 48" fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><b>Protect</b><small>AES-256, printing allowed, copying blocked</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="blue-band">
+  <div class="wrap">
+    <h2>Your documents never leave your machine.</h2>
+    <div class="facts">
+      <div><b>Runs locally</b><p>The server listens on 127.0.0.1. Files go from your browser to your own computer and nowhere else.</p></div>
+      <div><b>Nothing is kept</b><p>Files are processed in memory or in a temporary folder and discarded when the job ends. There is no database and no account.</p></div>
+      <div><b>Redaction is real</b><p>Redacted text is removed from the file, not covered by a black box you could select and copy.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<div id="site-footer"></div>
+</body>
+</html>

@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pymupdf
+pikepdf
+pillow
+pdf2docx
+ocrmypdf

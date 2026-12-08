@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: bindery
+    runtime: docker
+    plan: starter        # LibreOffice and OCR need more than the 512 MB free tier
+    healthCheckPath: /api/health
+    envVars:
+      - key: MAX_UPLOAD_MB
+        value: "100"
+      - key: MAX_CONCURRENT_JOBS
+        value: "3"
