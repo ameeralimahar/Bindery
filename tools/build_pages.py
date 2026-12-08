@@ -23,6 +23,10 @@ import seo_content as C
 ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "frontend"
 SITE_URL = (sys.argv[1] if len(sys.argv) > 1 else "https://ameeralimahar.github.io/Bindery/").rstrip("/") + "/"
+# Search engines treat http:// and https:// as different pages, so always publish the https address (GitHub reports
+# http:// until "Enforce HTTPS" is switched on).
+if SITE_URL.startswith("http://") and not re.match(r"http://(localhost|127\.0\.0\.1)", SITE_URL):
+    SITE_URL = "https://" + SITE_URL[len("http://"):]
 TOOLS = json.loads((FRONT / "assets" / "tools.json").read_text(encoding="utf-8"))
 E = html.escape
 
