@@ -1,7 +1,7 @@
 // Bindery browser-engine test suite. Run:  node tests/run.mjs
 // Builds its own PDFs with MuPDF, so it needs no Python and no network.
 import * as mupdf from "../frontend/assets/vendor/mupdf/mupdf.js";
-import { createCore, zipStore } from "../frontend/assets/pdf-core.js";
+import { createCore, zipStore } from "../site/public/assets/pdf-core.js";
 
 const core = createCore(mupdf);
 const { PDFDocument, Document, Font, Image, Pixmap, ColorSpace, Matrix } = mupdf;
@@ -181,19 +181,60 @@ await test("zip writer produces a readable archive", async () => {
 });
 
 console.log("Consistency");
-await test("every tool in tools.json is known to the browser engine", async () => {
+
+/* The catalogue now covers two engines. PDF tools are implemented in
+   pdf-core.js (MuPDF); image tools, whose ids are prefixed img_, are
+   implemented in image-worker.js using the browser's own codecs. The real
+   behaviour of the image engine is tested in a browser by
+   site/scripts/test-image-tools.mjs - here we only assert that every tool in
+   the catalogue is implemented *somewhere*, which is the check that catches
+   a tool being declared in TOOLS and then forgotten. */
+const CATALOGUE = new URL("../site/public/assets/tools.json", import.meta.url);
+
+await test("every tool in tools.json is known to one of the engines", async () => {
   const { readFileSync } = await import("node:fs");
-  const defs = JSON.parse(readFileSync(new URL("../frontend/assets/tools.json", import.meta.url), "utf8"));
+  const defs = JSON.parse(readFileSync(CATALOGUE, "utf8"));
+  const imageWorker = readFileSync(new URL("../site/public/assets/image-worker.js", import.meta.url), "utf8");
+
   for (const id of Object.keys(defs)) {
+    if (id.startsWith("img_")) {
+      // Must appear in the image worker's dispatch table.
+      if (!new RegExp(`\\n  ${id}: `).test(imageWorker)) {
+        throw new Error(`${id} is in tools.json but missing from image-worker.js`);
+      }
+      continue;
+    }
     if (id === "ocr") continue;   // OCR runs in browser-engine.js (needs Tesseract), not in the core module
     try { run(id, [F("x.pdf", new Uint8Array([1, 2, 3])), F("y.pdf", new Uint8Array([1, 2, 3]))], {}); } catch (e) { if (/Unknown tool/.test(e.message)) throw new Error(`${id} is in tools.json but missing from pdf-core.js`); }
   }
-  ok(Object.keys(defs).length >= 23, "expected at least 23 tools");
+  ok(Object.keys(defs).length >= 30, `expected at least 30 tools, found ${Object.keys(defs).length}`);
 });
-await test("every tool has an icon", async () => {
+
+await test("every tool has an icon in both icon sets", async () => {
   const { readFileSync } = await import("node:fs");
-  const defs = JSON.parse(readFileSync(new URL("../frontend/assets/tools.json", import.meta.url), "utf8")), app = readFileSync(new URL("../frontend/assets/app.js", import.meta.url), "utf8");
-  for (const id of Object.keys(defs)) if (!new RegExp(`\\n  ${id}: '<`).test(app)) throw new Error(`no icon for ${id}`);
+  const defs = JSON.parse(readFileSync(CATALOGUE, "utf8"));
+  // app.js draws the workspace sidebar; Icon.astro draws the website. A tool
+  // missing from either falls back to the merge icon, which looks like a bug.
+  const app = readFileSync(new URL("../site/public/assets/app.js", import.meta.url), "utf8");
+  const astro = readFileSync(new URL("../site/src/components/Icon.astro", import.meta.url), "utf8");
+
+  for (const id of Object.keys(defs)) {
+    if (!new RegExp(`\\n  ${id}: '<`).test(app)) throw new Error(`no icon for ${id} in app.js`);
+    if (!new RegExp(`\\n  ${id}:`).test(astro)) throw new Error(`no icon for ${id} in Icon.astro`);
+  }
+});
+
+await test("every group used by a tool is declared in app.js GROUPS", async () => {
+  const { readFileSync } = await import("node:fs");
+  const defs = JSON.parse(readFileSync(CATALOGUE, "utf8"));
+  const app = readFileSync(new URL("../site/public/assets/app.js", import.meta.url), "utf8");
+  // tool.js builds the sidebar from Object.keys(GROUPS) and reads
+  // GROUPS[t.group].c, so an undeclared group hides its tools and throws.
+  for (const group of new Set(Object.values(defs).map(t => t.group))) {
+    if (!new RegExp(`\\n  ${group}:\\s*\\{`).test(app)) {
+      throw new Error(`group "${group}" is used by a tool but missing from GROUPS in app.js`);
+    }
+  }
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

@@ -24,16 +24,49 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
         id: pages
-      - uses: actions/setup-python@v5
+
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.12"
-      - name: Stamp the real site address into canonical links and the sitemap
-        env:
-          GOOGLE_VERIFY: ${{ vars.GOOGLE_VERIFY }}
-          BING_VERIFY: ${{ vars.BING_VERIFY }}
-        run: python tools/build_pages.py "${{ steps.pages.outputs.base_url }}/"
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install
+        working-directory: site
+        run: npm ci
+
+      # The canonical address is baked into astro.config.mjs rather than
+      # stamped in here. v1 passed the Pages base_url to build_pages.py, but
+      # the site now lives at its own domain and github.io redirects to it,
+      # so there is one source of truth for the URL.
+      - name: Build
+        working-directory: site
+        run: npm run build
+
+      - name: Check the build looks right
+        working-directory: site
+        run: |
+          set -e
+          test -f dist/index.html
+          test -f dist/tool.html
+          test -f dist/sitemap.xml
+          test -f dist/robots.txt
+          test -f dist/CNAME
+          # The WebAssembly engine must survive the build, or every tool breaks.
+          test -f dist/assets/vendor/mupdf/mupdf-wasm.wasm.gz
+          test -f dist/assets/image-worker.js
+          pages=$(ls dist/*.html | wc -l)
+          echo "Built $pages HTML pages"
+          # v1 published 36 HTML pages; v2 adds the image tools. A sudden drop
+          # means a route stopped generating, which would 404 indexed URLs.
+          if [ "$pages" -lt 36 ]; then
+            echo "::error::Only $pages pages built, expected at least 36"
+            exit 1
+          fi
+
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: frontend
+          path: site/dist
+
       - id: deployment
         uses: actions/deploy-pages@v4

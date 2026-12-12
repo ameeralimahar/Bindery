@@ -1088,5 +1088,462 @@
    }
   ],
   "id": "compare"
+ },
+ "img_compress": {
+  "title": "Compress image",
+  "group": "Optimize",
+  "accept": "image/*,.heic,.heif",
+  "desc": "Shrink JPEG, PNG and WebP with a quality slider or a target file size.",
+  "opts": [
+   {
+    "name": "mode",
+    "label": "Mode",
+    "type": "select",
+    "default": "quality",
+    "help": "Quality sets a level; target searches for the best quality that fits a size",
+    "options": [
+     "quality",
+     "target"
+    ],
+    "show": null
+   },
+   {
+    "name": "quality",
+    "label": "Quality (1-100)",
+    "type": "number",
+    "default": 80,
+    "help": "",
+    "options": [],
+    "show": {
+     "mode": "quality"
+    }
+   },
+   {
+    "name": "target_kb",
+    "label": "Target size (KB)",
+    "type": "number",
+    "default": 500,
+    "help": "",
+    "options": [],
+    "show": {
+     "mode": "target"
+    }
+   },
+   {
+    "name": "format",
+    "label": "Output format",
+    "type": "select",
+    "default": "keep",
+    "help": "",
+    "options": [
+     "keep",
+     "jpeg",
+     "webp",
+     "png",
+     "avif"
+    ],
+    "show": null
+   },
+   {
+    "name": "max_px",
+    "label": "Also cap longest edge (px)",
+    "type": "number",
+    "default": 0,
+    "help": "0 keeps the original size",
+    "options": [],
+    "show": null
+   },
+   {
+    "name": "background",
+    "label": "Background where transparent",
+    "type": "color",
+    "default": "#ffffff",
+    "help": "Used only when the output format has no transparency, such as JPEG",
+    "options": [],
+    "show": null
+   }
+  ],
+  "id": "img_compress"
+ },
+ "img_convert": {
+  "title": "Convert image",
+  "group": "Convert",
+  "accept": "image/*,.heic,.heif",
+  "desc": "Change between JPEG, PNG, WebP and AVIF.",
+  "opts": [
+   {
+    "name": "format",
+    "label": "Convert to",
+    "type": "select",
+    "default": "jpeg",
+    "help": "",
+    "options": [
+     "jpeg",
+     "png",
+     "webp",
+     "avif"
+    ],
+    "show": null
+   },
+   {
+    "name": "quality",
+    "label": "Quality (1-100)",
+    "type": "number",
+    "default": 90,
+    "help": "",
+    "options": [],
+    "show": null
+   },
+   {
+    "name": "max_px",
+    "label": "Cap longest edge (px)",
+    "type": "number",
+    "default": 0,
+    "help": "0 keeps the original size",
+    "options": [],
+    "show": null
+   },
+   {
+    "name": "background",
+    "label": "Background where transparent",
+    "type": "color",
+    "default": "#ffffff",
+    "help": "",
+    "options": [],
+    "show": null
+   }
+  ],
+  "id": "img_convert"
+ },
+ "img_resize": {
+  "title": "Resize image",
+  "group": "Transform",
+  "accept": "image/*,.heic,.heif",
+  "desc": "Scale by percent, by longest edge, or to exact pixels.",
+  "opts": [
+   {
+    "name": "mode",
+    "label": "Resize by",
+    "type": "select",
+    "default": "max",
+    "help": "",
+    "options": [
+     "max",
+     "percent",
+     "exact"
+    ],
+    "show": null
+   },
+   {
+    "name": "max_px",
+    "label": "Longest edge (px)",
+    "type": "number",
+    "default": 1600,
+    "help": "",
+    "options": [],
+    "show": {
+     "mode": "max"
+    }
+   },
+   {
+    "name": "enlarge",
+    "label": "Enlarge smaller images too",
+    "type": "checkbox",
+    "default": false,
+    "help": "",
+    "options": [],
+    "show": {
+     "mode": "max"
+    }
+   },
+   {
+    "name": "percent",
+    "label": "Percent of original",
+    "type": "number",
+    "default": 50,
+    "help": "",
+    "options": [],
+    "show": {
+     "mode": "percent"
+    }
+   },
+   {
+    "name": "width",
+    "label": "Width (px)",
+    "type": "number",
+    "default": 0,
+    "help": "",
+    "options": [],
+    "show": {
+     "mode": "exact"
+    }
+   },
+   {
+    "name": "height",
+    "label": "Height (px)",
+    "type": "number",
+    "default": 0,
+    "help": "",
+    "options": [],
+    "show": {
+     "mode": "exact"
+    }
+   },
+   {
+    "name": "keep_ratio",
+    "label": "Keep aspect ratio",
+    "type": "checkbox",
+    "default": true,
+    "help": "",
+    "options": [],
+    "show": {
+     "mode": "exact"
+    }
+   },
+   {
+    "name": "format",
+    "label": "Output format",
+    "type": "select",
+    "default": "keep",
+    "help": "",
+    "options": [
+     "keep",
+     "jpeg",
+     "png",
+     "webp",
+     "avif"
+    ],
+    "show": null
+   },
+   {
+    "name": "quality",
+    "label": "Quality (1-100)",
+    "type": "number",
+    "default": 90,
+    "help": "",
+    "options": [],
+    "show": null
+   }
+  ],
+  "id": "img_resize"
+ },
+ "img_crop": {
+  "title": "Crop image",
+  "group": "Transform",
+  "accept": "image/*,.heic,.heif",
+  "desc": "Crop to exact pixels, or to a preset aspect ratio.",
+  "opts": [
+   {
+    "name": "x",
+    "label": "Left edge (px)",
+    "type": "number",
+    "default": 0,
+    "help": "",
+    "options": [],
+    "show": null
+   },
+   {
+    "name": "y",
+    "label": "Top edge (px)",
+    "type": "number",
+    "default": 0,
+    "help": "",
+    "options": [],
+    "show": null
+   },
+   {
+    "name": "width",
+    "label": "Width (px)",
+    "type": "number",
+    "default": 0,
+    "help": "0 crops to the right edge",
+    "options": [],
+    "show": null
+   },
+   {
+    "name": "height",
+    "label": "Height (px)",
+    "type": "number",
+    "default": 0,
+    "help": "0 crops to the bottom edge",
+    "options": [],
+    "show": null
+   },
+   {
+    "name": "ratio",
+    "label": "Aspect ratio",
+    "type": "select",
+    "default": "free",
+    "help": "Overrides the height so the result is exactly this ratio",
+    "options": [
+     "free",
+     "1:1",
+     "4:3",
+     "3:2",
+     "16:9"
+    ],
+    "show": null
+   },
+   {
+    "name": "format",
+    "label": "Output format",
+    "type": "select",
+    "default": "keep",
+    "help": "",
+    "options": [
+     "keep",
+     "jpeg",
+     "png",
+     "webp"
+    ],
+    "show": null
+   }
+  ],
+  "id": "img_crop"
+ },
+ "img_rotate": {
+  "title": "Rotate image",
+  "group": "Transform",
+  "accept": "image/*,.heic,.heif",
+  "desc": "Rotate by 90 degree steps or a precise angle, and flip.",
+  "opts": [
+   {
+    "name": "angle",
+    "label": "Rotate clockwise",
+    "type": "select",
+    "default": "90",
+    "help": "",
+    "options": [
+     "90",
+     "180",
+     "270",
+     "custom"
+    ],
+    "show": null
+   },
+   {
+    "name": "custom_angle",
+    "label": "Angle (degrees)",
+    "type": "number",
+    "default": 0,
+    "help": "",
+    "options": [],
+    "show": {
+     "angle": "custom"
+    }
+   },
+   {
+    "name": "flip",
+    "label": "Flip",
+    "type": "select",
+    "default": "none",
+    "help": "",
+    "options": [
+     "none",
+     "horizontal",
+     "vertical"
+    ],
+    "show": null
+   },
+   {
+    "name": "background",
+    "label": "Corner fill",
+    "type": "color",
+    "default": "#ffffff",
+    "help": "Shows at the corners when the angle is not a multiple of 90",
+    "options": [],
+    "show": null
+   },
+   {
+    "name": "format",
+    "label": "Output format",
+    "type": "select",
+    "default": "keep",
+    "help": "",
+    "options": [
+     "keep",
+     "jpeg",
+     "png",
+     "webp"
+    ],
+    "show": null
+   }
+  ],
+  "id": "img_rotate"
+ },
+ "img_exif": {
+  "title": "View and strip EXIF",
+  "group": "Privacy",
+  "accept": "image/*",
+  "desc": "Read every embedded tag, including GPS, and remove it.",
+  "opts": [
+   {
+    "name": "mode",
+    "label": "What to do",
+    "type": "select",
+    "default": "report",
+    "help": "Report lists what is in the file; strip removes it",
+    "options": [
+     "report",
+     "strip"
+    ],
+    "show": null
+   },
+   {
+    "name": "output",
+    "label": "Report format",
+    "type": "select",
+    "default": "txt",
+    "help": "",
+    "options": [
+     "txt",
+     "json"
+    ],
+    "show": {
+     "mode": "report"
+    }
+   }
+  ],
+  "id": "img_exif"
+ },
+ "img_heic": {
+  "title": "HEIC to JPEG",
+  "group": "Convert",
+  "accept": ".heic,.heif",
+  "desc": "Convert iPhone HEIC photos to JPEG, PNG or WebP.",
+  "opts": [
+   {
+    "name": "format",
+    "label": "Convert to",
+    "type": "select",
+    "default": "jpeg",
+    "help": "",
+    "options": [
+     "jpeg",
+     "png",
+     "webp"
+    ],
+    "show": null
+   },
+   {
+    "name": "quality",
+    "label": "Quality (1-100)",
+    "type": "number",
+    "default": 92,
+    "help": "",
+    "options": [],
+    "show": null
+   },
+   {
+    "name": "background",
+    "label": "Background where transparent",
+    "type": "color",
+    "default": "#ffffff",
+    "help": "",
+    "options": [],
+    "show": null
+   }
+  ],
+  "id": "img_heic"
  }
 }

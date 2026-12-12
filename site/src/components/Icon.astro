@@ -1,0 +1,89 @@
+---
+/* 48x48 line pictograms. The PDF set is carried over from v1 so returning
+   visitors recognise the tools; the image set is drawn to match. */
+export interface Props {
+  id: string;
+  class?: string;
+  size?: number | string;
+}
+
+const { id, class: cls = 'ico', size } = Astro.props;
+
+const ICONS: Record<string, string> = {
+  merge:
+    '<rect x="6" y="6" width="22" height="28" rx="2"/><rect x="16" y="14" width="22" height="28" rx="2"/><path d="M22 24h10M22 30h10"/>',
+  split:
+    '<rect x="10" y="5" width="28" height="38" rx="2"/><path d="M10 24h28" stroke-dasharray="4 3"/><path d="M24 12v6m-3-3l3-3 3 3M24 36v-6m-3 3l3 3 3-3"/>',
+  organize:
+    '<rect x="5" y="6" width="16" height="20" rx="2"/><rect x="27" y="6" width="16" height="20" rx="2"/><rect x="5" y="31" width="16" height="12" rx="2"/><path d="M27 37h16m-4-4l4 4-4 4"/>',
+  rotate:
+    '<rect x="13" y="14" width="22" height="26" rx="2"/><path d="M40 16a18 18 0 0 0-30-6M10 4v7h7"/>',
+  crop: '<path d="M13 4v31h31M4 13h31v31"/>',
+  compress:
+    '<rect x="12" y="5" width="24" height="38" rx="2"/><path d="M19 15l5 5 5-5M19 33l5-5 5 5"/>',
+  ocr: '<path d="M6 16V8a2 2 0 0 1 2-2h8M32 6h8a2 2 0 0 1 2 2v8M42 32v8a2 2 0 0 1-2 2h-8M16 42H8a2 2 0 0 1-2-2v-8"/><path d="M15 17h18M15 24h18M15 31h11"/>',
+  pdf_to_images:
+    '<rect x="5" y="8" width="20" height="30" rx="2"/><rect x="24" y="14" width="20" height="26" rx="2"/><circle cx="32" cy="22" r="2.5"/><path d="M26 38l7-9 5 6 3-3 3 6"/>',
+  images_to_pdf:
+    '<rect x="4" y="12" width="20" height="26" rx="2"/><circle cx="12" cy="20" r="2.5"/><path d="M6 36l7-9 5 6 3-3"/><rect x="28" y="6" width="16" height="34" rx="2"/><path d="M32 16h8M32 22h8"/>',
+  pdf_to_word:
+    '<rect x="8" y="5" width="32" height="38" rx="2"/><path d="M14 17l3 14 5-11 5 11 3-14"/>',
+  office_to_pdf:
+    '<rect x="8" y="5" width="32" height="38" rx="2"/><path d="M18 33V15h7a5 5 0 0 1 0 10h-7"/>',
+  pdf_to_text:
+    '<rect x="8" y="5" width="32" height="38" rx="2"/><path d="M14 14h20M14 21h20M14 28h20M14 35h11"/>',
+  watermark:
+    '<rect x="8" y="5" width="32" height="38" rx="2"/><path d="M14 34L34 14" stroke-width="5" opacity=".5"/><path d="M14 14h8M26 34h8"/>',
+  page_numbers:
+    '<rect x="8" y="5" width="32" height="38" rx="2"/><path d="M21 22l-2 12M29 22l-2 12M16 26h16M15 31h16"/>',
+  metadata: '<path d="M6 6h18l18 18-16 16L6 24z"/><circle cx="15" cy="15" r="2.5"/>',
+  protect:
+    '<rect x="10" y="21" width="28" height="22" rx="3"/><path d="M16 21v-6a8 8 0 0 1 16 0v6"/><circle cx="24" cy="32" r="2.5"/>',
+  unlock:
+    '<rect x="10" y="21" width="28" height="22" rx="3"/><path d="M16 21v-6a8 8 0 0 1 15-4"/><circle cx="24" cy="32" r="2.5"/>',
+  redact:
+    '<rect x="8" y="5" width="32" height="38" rx="2"/><path d="M14 14h20M14 35h14"/><rect x="12" y="21" width="24" height="8" fill="currentColor"/>',
+  repair:
+    '<rect x="10" y="5" width="28" height="38" rx="2"/><path d="M24 17v14M17 24h14"/>',
+  extract_images:
+    '<rect x="6" y="6" width="22" height="30" rx="2"/><path d="M12 30l5-7 4 5 3-3 4 5"/><path d="M34 16h8m-3-3l3 3-3 3"/>',
+  remove_blank:
+    '<rect x="10" y="5" width="28" height="38" rx="2" stroke-dasharray="4 3"/><path d="M18 18l12 12M30 18L18 30"/>',
+  booklet:
+    '<path d="M24 9v31"/><path d="M24 9c-5-3-12-3-18-1v31c6-2 13-2 18 1 5-3 12-3 18-1V8c-6-2-13-2-18 1z"/>',
+  compare:
+    '<rect x="4" y="7" width="18" height="30" rx="2"/><rect x="26" y="11" width="18" height="30" rx="2"/><path d="M9 16h8M9 22h8M31 20h8M31 26h4"/>',
+
+  /* ---- image tools ---- */
+  img_compress:
+    '<rect x="5" y="9" width="38" height="30" rx="2"/><circle cx="15" cy="19" r="3"/><path d="M8 34l8-9 5 5 4-4 7 8"/><path d="M34 14l5 5-5 5" stroke-width="2.8"/>',
+  img_convert:
+    '<rect x="4" y="8" width="20" height="20" rx="2"/><circle cx="11" cy="15" r="2.3"/><path d="M6 25l5-5 3 3 2-2 4 4"/><rect x="24" y="20" width="20" height="20" rx="2"/><path d="M28 14h10m-3-3l3 3-3 3" stroke-width="2.8"/>',
+  img_resize:
+    '<rect x="5" y="9" width="24" height="20" rx="2"/><path d="M33 23h10v16H23v-7" stroke-dasharray="4 3"/><path d="M36 32l7 7m0-7v7h-7" stroke-width="2.6"/>',
+  img_crop:
+    '<path d="M13 4v31h31M4 13h31v31"/><circle cx="24" cy="24" r="3" fill="currentColor" stroke="none"/>',
+  img_rotate:
+    '<rect x="6" y="16" width="22" height="22" rx="2"/><path d="M34 32a14 14 0 0 0-10-24M22 4l4 4-4 4"/><path d="M38 24l4 4-4 4" stroke-width="2.6"/>',
+  img_exif:
+    '<rect x="5" y="9" width="38" height="30" rx="2"/><circle cx="15" cy="19" r="3"/><path d="M8 34l8-9 5 5"/><circle cx="33" cy="29" r="7"/><path d="M33 26v3.5l2.5 2"/>',
+  img_heic:
+    '<rect x="5" y="7" width="22" height="34" rx="3"/><path d="M13 11h6"/><path d="M11 30l5-6 4 4"/><path d="M31 24h12m-4-4l4 4-4 4" stroke-width="2.8"/><path d="M34 34h9v7h-9z" stroke-dasharray="3 2"/>',
+};
+
+const body = ICONS[id] ?? ICONS.merge;
+const dim = size ? `width:${typeof size === 'number' ? size + 'px' : size};height:${typeof size === 'number' ? size + 'px' : size}` : undefined;
+---
+
+<svg
+  class={cls}
+  style={dim}
+  viewBox="0 0 48 48"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2.4"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  set:html={body}
+/>

@@ -1,0 +1,212 @@
+---
+import Base from '../layouts/Base.astro';
+import ToolGrid from '../components/ToolGrid.astro';
+import { pdfTools, pdfGroupOrder } from '../data/tools';
+import '../styles/content.css';
+
+const site = 'https://bindery.work.gd';
+const totalOptions = pdfTools.reduce((n, t) => n + t.optCount, 0);
+
+const schema = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${site}/` },
+      { '@type': 'ListItem', position: 2, name: 'PDF tools', item: `${site}/tools.html` },
+    ],
+  },
+  {
+    '@type': 'ItemList',
+    name: 'Bindery PDF tools',
+    numberOfItems: pdfTools.length,
+    itemListElement: pdfTools
+      .filter((t) => t.slug)
+      .map((t, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: t.h1 ?? t.title,
+        url: `${site}/${t.slug}.html`,
+      })),
+  },
+];
+---
+
+<Base
+  title="All PDF tools - Bindery"
+  description={`Every Bindery PDF tool: ${pdfTools.length} tools and ${totalOptions} settings, all running in your browser with nothing uploaded.`}
+  path="tools.html"
+  schema={schema}
+>
+  <div class="wrap page-head">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Home</a></li>
+        <li aria-current="page">PDF tools</li>
+      </ol>
+    </nav>
+
+    <p class="eyebrow">
+      {pdfTools.length} tools &middot; {totalOptions} settings
+    </p>
+    <h1>PDF tools</h1>
+    <p class="lede">
+      Every tool runs on your own device. Two of them need the desktop
+      edition, because converting to and from Office formats requires
+      software a browser cannot run &mdash; those are marked.
+    </p>
+
+    <div class="finder">
+      <label class="sr" for="q">Search tools</label>
+      <input
+        id="q"
+        type="search"
+        placeholder="Search tools, for example: split, redact, compress"
+        autocomplete="off"
+      />
+      <p class="count" id="count" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="wrap tools-body">
+    <div id="grid">
+      <ToolGrid tools={pdfTools} groupOrder={pdfGroupOrder} />
+    </div>
+    <p class="no-match" id="no-match" hidden></p>
+
+    <aside class="cross">
+      <h2>Looking for image tools?</h2>
+      <p>
+        Compressing, converting, resizing and HEIC conversion live on their
+        own page.
+      </p>
+      <a class="btn ghost" href="/image-tools.html">Image tools</a>
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .finder {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 1.8rem;
+  }
+
+  .finder input {
+    flex: 1;
+    min-width: 260px;
+    max-width: 480px;
+    font: 500 1.05rem var(--body);
+    padding: 0.9rem 1.2rem;
+    border: 1px solid var(--border);
+    border-radius: var(--r-full);
+    background: var(--surface);
+    color: var(--fg);
+    outline: 0;
+    transition:
+      border-color var(--d-fast) linear,
+      box-shadow var(--d-fast) linear;
+  }
+
+  .finder input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 22%, transparent);
+  }
+
+  .count {
+    font-size: var(--t-sm);
+    color: var(--fg-soft);
+  }
+
+  .tools-body {
+    padding-bottom: clamp(3rem, 7vw, 6rem);
+  }
+
+  .no-match {
+    padding: 3rem 0;
+    color: var(--fg-soft);
+    font-size: var(--t-md);
+  }
+
+  .cross {
+    margin-top: var(--s-8);
+    padding: clamp(1.4rem, 3vw, 2.2rem);
+    border: 1px dashed var(--border);
+    border-radius: var(--r-lg);
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 0.6rem;
+  }
+
+  .cross h2 {
+    font-size: var(--t-lg);
+  }
+
+  .cross p {
+    color: var(--fg-soft);
+    font-size: var(--t-sm);
+  }
+
+  .cross .btn {
+    margin-top: 0.5rem;
+  }
+</style>
+
+<script>
+  /* Client-side filter over the already-rendered grid. The list is small
+     and fully present in the HTML, so filtering is a matter of hiding
+     rows - no fetch, no re-render, and it still works for anyone who
+     arrives with JavaScript disabled (they just see the full list). */
+  const input = document.querySelector<HTMLInputElement>('#q');
+  const count = document.querySelector<HTMLElement>('#count');
+  const noMatch = document.querySelector<HTMLElement>('#no-match');
+  const rows = [...document.querySelectorAll<HTMLElement>('.toc-row')];
+  const groups = [...document.querySelectorAll<HTMLElement>('.toc-group')];
+
+  const haystack = new Map(
+    rows.map((r) => [r, (r.textContent ?? '').toLowerCase()])
+  );
+
+  function apply(q: string) {
+    const needle = q.trim().toLowerCase();
+    let shown = 0;
+
+    for (const row of rows) {
+      const hit = !needle || haystack.get(row)!.includes(needle);
+      row.hidden = !hit;
+      if (hit) shown++;
+    }
+
+    // Hide a category heading once every tool under it is filtered out.
+    for (const g of groups) {
+      const any = [...g.querySelectorAll<HTMLElement>('.toc-row')].some(
+        (r) => !r.hidden
+      );
+      g.hidden = !any;
+    }
+
+    if (count) {
+      count.textContent = needle
+        ? `${shown} of ${rows.length} tools`
+        : '';
+    }
+
+    if (noMatch) {
+      noMatch.hidden = shown > 0;
+      noMatch.textContent = shown
+        ? ''
+        : `No tool matches “${q.trim()}”. Try “split”, “redact” or “compress”.`;
+    }
+  }
+
+  input?.addEventListener('input', () => apply(input.value));
+
+  // Support arriving with ?q= from elsewhere.
+  const initial = new URLSearchParams(location.search).get('q');
+  if (initial && input) {
+    input.value = initial;
+    apply(initial);
+  }
+</script>

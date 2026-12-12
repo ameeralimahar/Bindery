@@ -5,6 +5,7 @@ on:
   pull_request:
 
 jobs:
+  # The existing jsdom-based checks of the PDF engine helpers.
   engine:
     runs-on: ubuntu-latest
     steps:
@@ -14,10 +15,55 @@ jobs:
           node-version: 22
       - name: Run browser-engine tests
         run: node tests/run.mjs
+
+  # The tool catalogue is generated from backend/main.py. If someone edits
+  # TOOLS and forgets to re-export, the site silently advertises the wrong
+  # options, so this fails the build instead.
+  catalogue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Rebuild pages and audit SEO
+      - name: Install backend dependencies
+        run: pip install fastapi pymupdf pikepdf pillow python-multipart
+      - name: Check tools.json is up to date
         run: |
-          python tools/build_pages.py
-          python tools/check_seo.py
+          python tools/export_tools.py
+          if ! git diff --exit-code -- frontend/assets/tools.json site/public/assets/tools.json; then
+            echo "::error::tools.json is stale. Run: python tools/export_tools.py"
+            exit 1
+          fi
+      - name: Test the desktop image handlers
+        run: |
+          pip install pillow-heif
+          python tests/test_image_tools.py
+
+  # Build the Astro site and drive it in a real browser. The image engine is
+  # built entirely on OffscreenCanvas and the browser's own codecs, so there
+  # is no meaningful way to test it outside a browser.
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Install
+        working-directory: site
+        run: npm ci
+      - name: Build
+        working-directory: site
+        run: npm run build
+      - name: Install Chromium
+        working-directory: site
+        run: npx playwright install --with-deps chromium
+      - name: Every page renders with no errors or broken links
+        working-directory: site
+        run: npm run test:pages
+      - name: Image tools behave correctly
+        working-directory: site
+        run: npm run test:images

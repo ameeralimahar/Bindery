@@ -1,0 +1,283 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { landingTools, seoContent, byId, type Tool } from '../data/tools';
+import '../styles/content.css';
+
+/* One dynamic route for every flat page generated from written content:
+   the tool landing pages and the how-to articles.
+
+   Deliberately a single route. Two routes (`[tool].astro` and
+   `[article].astro`) would both match `/:slug` and Astro would reject the
+   ambiguity, so the branch happens here on `kind` instead. */
+
+interface Article {
+  title: string;
+  desc: string;
+  summary: string;
+  tools: string[];
+  body: string;
+}
+
+export async function getStaticPaths() {
+  const { landingTools, seoContent } = await import('../data/tools');
+  const articles = seoContent.articles as Record<string, Article>;
+
+  return [
+    ...landingTools.map((tool) => ({
+      params: { slug: tool.slug! },
+      props: { kind: 'tool' as const, toolId: tool.id },
+    })),
+    ...Object.keys(articles).map((slug) => ({
+      params: { slug },
+      props: { kind: 'article' as const, articleSlug: slug },
+    })),
+  ];
+}
+
+type Props =
+  | { kind: 'tool'; toolId: string }
+  | { kind: 'article'; articleSlug: string };
+
+const props = Astro.props as Props;
+const site = 'https://bindery.work.gd';
+const { slug } = Astro.params;
+
+const articles = seoContent.articles as Record<string, Article>;
+const toolGuides = seoContent.toolGuides as Record<string, string[]>;
+
+/* ---------- tool landing page ---------- */
+let tool: Tool | undefined;
+let article: Article | undefined;
+let related: Tool[] = [];
+let relatedGuides: { slug: string; title: string }[] = [];
+
+if (props.kind === 'tool') {
+  tool = byId(props.toolId)!;
+
+  // Related tools: same group first, then the rest of the same family.
+  related = landingTools
+    .filter((t) => t.id !== tool!.id && t.family === tool!.family)
+    .sort((a, b) => {
+      const ag = a.group === tool!.group ? 0 : 1;
+      const bg = b.group === tool!.group ? 0 : 1;
+      return ag - bg;
+    })
+    .slice(0, 6);
+
+  relatedGuides = (toolGuides[tool.id] ?? []).map((s) => ({
+    slug: s,
+    title: articles[s]?.title ?? s,
+  }));
+} else {
+  article = articles[props.articleSlug];
+  related = article.tools
+    .map((id) => byId(id))
+    .filter((t): t is Tool => Boolean(t?.slug));
+}
+
+const title =
+  props.kind === 'tool'
+    ? `${tool!.h1} - free, in your browser | Bindery`
+    : `${article!.title} | Bindery`;
+
+const description =
+  props.kind === 'tool' ? tool!.metaDesc! : article!.desc;
+
+/* ---------- structured data ---------- */
+const crumbSchema = {
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${site}/` },
+    ...(props.kind === 'tool'
+      ? [
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: tool!.family === 'image' ? 'Image tools' : 'PDF tools',
+            item: `${site}/${tool!.family === 'image' ? 'image-tools' : 'tools'}.html`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: tool!.h1,
+            item: `${site}/${slug}.html`,
+          },
+        ]
+      : [
+          { '@type': 'ListItem', position: 2, name: 'Guides', item: `${site}/guides.html` },
+          { '@type': 'ListItem', position: 3, name: article!.title, item: `${site}/${slug}.html` },
+        ]),
+  ],
+};
+
+const schema: Record<string, unknown>[] = [crumbSchema];
+
+if (props.kind === 'tool') {
+  schema.push({
+    '@type': 'SoftwareApplication',
+    name: `Bindery - ${tool!.h1}`,
+    url: `${site}/${slug}.html`,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any browser',
+    description: tool!.metaDesc,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  });
+  if (tool!.faq.length) {
+    schema.push({
+      '@type': 'FAQPage',
+      mainEntity: tool!.faq.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    });
+  }
+} else {
+  schema.push({
+    '@type': 'Article',
+    headline: article!.title,
+    description: article!.desc,
+    datePublished: seoContent.published,
+    author: { '@id': `${site}/#org` },
+    publisher: { '@id': `${site}/#org` },
+    mainEntityOfPage: `${site}/${slug}.html`,
+  });
+}
+
+const workspaceHref =
+  props.kind === 'tool' ? `/tool.html?id=${tool!.id}` : '/tool.html';
+---
+
+<Base title={title} description={description} path={`${slug}.html`} schema={schema}>
+  <div class="wrap-narrow page-head">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Home</a></li>
+        {
+          props.kind === 'tool' ? (
+            <li>
+              <a href={tool!.family === 'image' ? '/image-tools.html' : '/tools.html'}>
+                {tool!.family === 'image' ? 'Image tools' : 'PDF tools'}
+              </a>
+            </li>
+          ) : (
+            <li>
+              <a href="/guides.html">Guides</a>
+            </li>
+          )
+        }
+        <li aria-current="page">{props.kind === 'tool' ? tool!.h1 : article!.title}</li>
+      </ol>
+    </nav>
+
+    {
+      props.kind === 'tool' && (
+        <p class="eyebrow">
+          {tool!.optCount} settings &middot; nothing uploaded
+        </p>
+      )
+    }
+
+    <h1>{props.kind === 'tool' ? tool!.h1 : article!.title}</h1>
+
+    <p class="lede">
+      {props.kind === 'tool' ? tool!.intro : article!.summary}
+    </p>
+
+    <p class="head-actions">
+      <a class="btn blue" href={workspaceHref}>
+        {props.kind === 'tool' ? `Open ${tool!.title}` : 'Open the workspace'}
+      </a>
+      {
+        props.kind === 'tool' && (
+          <a class="btn ghost" href={tool!.family === 'image' ? '/image-tools.html' : '/tools.html'}>
+            All {tool!.family === 'image' ? 'image' : 'PDF'} tools
+          </a>
+        )
+      }
+    </p>
+  </div>
+
+  <div class="wrap-narrow section-tight">
+    {
+      props.kind === 'tool' ? (
+        <>
+          {tool!.tip && (
+            <aside class="tip">
+              <span class="tip-label">Tip</span>
+              <p>{tool!.tip}</p>
+            </aside>
+          )}
+
+          {tool!.faq.length > 0 && (
+            <section class="content">
+              <h2 id="questions">Questions</h2>
+              <div class="faq-list">
+                {tool!.faq.map((f) => (
+                  <details name="tool-faq">
+                    <summary>
+                      <span>{f.q}</span>
+                    </summary>
+                    <div class="answer-body">
+                      <p>{f.a}</p>
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {relatedGuides.length > 0 && (
+            <section class="related">
+              <h2>Guides</h2>
+              <div class="row">
+                {relatedGuides.map((g) => (
+                  <a class="chip-link" href={`/${g.slug}.html`}>
+                    {g.title}
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      ) : (
+        <article class="content" set:html={article!.body} />
+      )
+    }
+
+    <section class="related">
+      <h2>{props.kind === 'tool' ? 'Related tools' : 'Tools used in this guide'}</h2>
+      <div class="row">
+        {
+          related.map((t) => (
+            <a class="chip-link" href={`/${t.slug}.html`}>
+              <Icon id={t.id} />
+              {t.h1 ?? t.title}
+            </a>
+          ))
+        }
+        <a class="chip-link" href="/tools.html">All tools</a>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .head-actions {
+    display: flex;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+    margin-top: 1.8rem;
+  }
+
+  .section-tight {
+    padding-bottom: clamp(3rem, 7vw, 6rem);
+  }
+
+  .chip-link :global(svg) {
+    width: 18px;
+    height: 18px;
+    color: var(--fg-soft);
+  }
+</style>

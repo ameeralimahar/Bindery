@@ -493,6 +493,277 @@ def booklet(files, o):
     return [(f"{stem(name)}_booklet.pdf", to_bytes(out))]
 
 
+# ------------------------------------------------------------ image tools
+# The browser edition implements these with the browser's own codecs
+# (frontend assets/image-worker.js). These are the desktop equivalents, via
+# Pillow, so both editions expose the same tools with the same option names.
+# Any change to an option name here must be mirrored there, and vice versa.
+
+IMG_EXT = {"jpeg": "jpg", "png": "png", "webp": "webp", "avif": "avif"}
+IMG_SAVE = {"jpeg": "JPEG", "png": "PNG", "webp": "WEBP", "avif": "AVIF"}
+
+
+def _img_open(name, data):
+    """Decode to a Pillow image with the EXIF orientation applied."""
+    if name.lower().endswith((".heic", ".heif")):
+        try:
+            import pillow_heif  # noqa: F401
+            pillow_heif.register_heif_opener()
+        except ImportError:
+            raise ValueError(
+                "Reading HEIC files needs the pillow-heif package. Install it with: pip install pillow-heif"
+            )
+    try:
+        img = Image.open(io.BytesIO(data))
+        img.load()
+    except Exception:
+        raise ValueError(f"{name} could not be read as an image.")
+    # Bake in the orientation flag so the result is correct everywhere.
+    from PIL import ImageOps
+    return ImageOps.exif_transpose(img)
+
+
+def _img_target_format(requested, name):
+    """'keep' means match the input, falling back to JPEG for formats we
+    cannot write back out."""
+    if requested and requested != "keep":
+        if requested not in IMG_SAVE:
+            raise ValueError(f'Unknown output format "{requested}".')
+        return requested
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    ext = {"jpg": "jpeg"}.get(ext, ext)
+    return ext if ext in IMG_SAVE else "jpeg"
+
+
+def _img_flatten(img, background):
+    """Compose onto a solid colour: JPEG has no alpha channel, so without
+    this transparent areas come out black."""
+    if img.mode in ("RGBA", "LA", "P"):
+        img = img.convert("RGBA")
+        bg = Image.new("RGB", img.size, background or "#ffffff")
+        bg.paste(img, mask=img.split()[-1])
+        return bg
+    return img.convert("RGB") if img.mode != "RGB" else img
+
+
+def _img_encode(img, fmt, quality, background):
+    if fmt == "jpeg":
+        img = _img_flatten(img, background)
+    elif fmt == "avif":
+        try:
+            import pillow_heif
+            pillow_heif.register_avif_opener()
+        except ImportError:
+            raise ValueError(
+                "Writing AVIF needs the pillow-heif package. Install it with: pip install pillow-heif, or choose WebP."
+            )
+    buf = io.BytesIO()
+    params = {}
+    if fmt in ("jpeg", "webp", "avif"):
+        params["quality"] = int(quality)
+    if fmt == "jpeg":
+        params["optimize"] = True
+        params["progressive"] = True
+    if fmt == "png":
+        params["optimize"] = True
+    img.save(buf, IMG_SAVE[fmt], **params)
+    return buf.getvalue()
+
+
+def _img_resize_rule(img, o):
+    w, h = img.size
+    mode = o.get("mode", "max")
+    if mode == "percent":
+        p = max(1.0, float(o.get("percent") or 100)) / 100.0
+        return img.resize((max(1, int(w * p)), max(1, int(h * p))), Image.LANCZOS)
+    if mode == "max":
+        cap = int(o.get("max_px") or 0)
+        if cap <= 0:
+            return img
+        longest = max(w, h)
+        if longest <= cap and not o.get("enlarge"):
+            return img
+        f = cap / longest
+        return img.resize((max(1, int(w * f)), max(1, int(h * f))), Image.LANCZOS)
+    if mode == "exact":
+        tw, th = int(o.get("width") or 0), int(o.get("height") or 0)
+        if not tw and not th:
+            return img
+        if o.get("keep_ratio", True):
+            f = min(tw / w if tw else float("inf"), th / h if th else float("inf"))
+            return img.resize((max(1, int(w * f)), max(1, int(h * f))), Image.LANCZOS)
+        return img.resize((tw or w, th or h), Image.LANCZOS)
+    return img
+
+
+def _fmt_bytes(n):
+    if n < 1024:
+        return f"{n} B"
+    if n < 1048576:
+        return f"{n / 1024:.1f} KB"
+    return f"{n / 1048576:.2f} MB"
+
+
+def img_compress(files, o):
+    name, data = files[0]
+    img = _img_open(name, data)
+    cap = int(o.get("max_px") or 0)
+    if cap > 0:
+        img = _img_resize_rule(img, {"mode": "max", "max_px": cap})
+    fmt = _img_target_format(o.get("format", "keep"), name)
+    bg = o.get("background") or "#ffffff"
+
+    if o.get("mode") == "target":
+        budget = max(1, int(o.get("target_kb") or 500)) * 1024
+        lo, hi, best = 5, 98, None
+        # Binary search the highest quality that still fits the budget.
+        for _ in range(7):
+            q = (lo + hi) // 2
+            out = _img_encode(img, fmt, q, bg)
+            if len(out) <= budget:
+                best = out
+                lo = q
+            else:
+                hi = q
+        out = best if best is not None else _img_encode(img, fmt, lo, bg)
+    else:
+        q = min(100, max(1, int(o.get("quality") or 80)))
+        out = _img_encode(img, fmt, q, bg)
+
+    # Never return something bigger than the original for no reason.
+    if o.get("format", "keep") == "keep" and o.get("mode") != "target" and len(out) >= len(data):
+        return [(name, data)]
+    return [(f"{stem(name)}_small.{IMG_EXT[fmt]}", out)]
+
+
+def img_convert(files, o):
+    name, data = files[0]
+    img = _img_open(name, data)
+    cap = int(o.get("max_px") or 0)
+    if cap > 0:
+        img = _img_resize_rule(img, {"mode": "max", "max_px": cap})
+    fmt = _img_target_format(o.get("format", "jpeg"), name)
+    out = _img_encode(img, fmt, min(100, max(1, int(o.get("quality") or 90))), o.get("background"))
+    return [(f"{stem(name)}.{IMG_EXT[fmt]}", out)]
+
+
+def img_resize(files, o):
+    name, data = files[0]
+    img = _img_resize_rule(_img_open(name, data), o)
+    fmt = _img_target_format(o.get("format", "keep"), name)
+    out = _img_encode(img, fmt, min(100, max(1, int(o.get("quality") or 90))), o.get("background"))
+    return [(f"{stem(name)}_resized.{IMG_EXT[fmt]}", out)]
+
+
+def img_crop(files, o):
+    name, data = files[0]
+    img = _img_open(name, data)
+    w, h = img.size
+    x = max(0, min(w - 1, int(o.get("x") or 0)))
+    y = max(0, min(h - 1, int(o.get("y") or 0)))
+    cw = int(o.get("width") or 0) or (w - x)
+    ch = int(o.get("height") or 0) or (h - y)
+    ratio = {"1:1": 1.0, "4:3": 4 / 3, "3:2": 3 / 2, "16:9": 16 / 9}.get(o.get("ratio"))
+    if ratio:
+        ch = int(round(cw / ratio))
+    cw = max(1, min(cw, w - x))
+    ch = max(1, min(ch, h - y))
+    img = img.crop((x, y, x + cw, y + ch))
+    fmt = _img_target_format(o.get("format", "keep"), name)
+    out = _img_encode(img, fmt, 92, o.get("background"))
+    return [(f"{stem(name)}_cropped.{IMG_EXT[fmt]}", out)]
+
+
+def img_rotate(files, o):
+    name, data = files[0]
+    img = _img_open(name, data)
+    angle = float(o.get("custom_angle") or 0) if o.get("angle") == "custom" else float(o.get("angle") or 0)
+    bg = o.get("background") or "#ffffff"
+    # Pillow rotates anticlockwise; the option means clockwise.
+    img = img.rotate(-angle, expand=True, resample=Image.BICUBIC, fillcolor=bg)
+    if o.get("flip") == "horizontal":
+        img = img.transpose(Image.FLIP_LEFT_RIGHT)
+    elif o.get("flip") == "vertical":
+        img = img.transpose(Image.FLIP_TOP_BOTTOM)
+    fmt = _img_target_format(o.get("format", "keep"), name)
+    out = _img_encode(img, fmt, 92, bg)
+    return [(f"{stem(name)}_rotated.{IMG_EXT[fmt]}", out)]
+
+
+def img_heic(files, o):
+    name, data = files[0]
+    if not name.lower().endswith((".heic", ".heif")):
+        raise ValueError(f"{name} is not a HEIC or HEIF file. Use Convert image for other formats.")
+    img = _img_open(name, data)
+    fmt = _img_target_format(o.get("format", "jpeg"), "x.jpg")
+    out = _img_encode(img, fmt, min(100, max(1, int(o.get("quality") or 92))), o.get("background"))
+    return [(f"{stem(name)}.{IMG_EXT[fmt]}", out)]
+
+
+def img_exif(files, o):
+    from PIL import ExifTags
+    name, data = files[0]
+
+    if o.get("mode") == "strip":
+        img = _img_open(name, data)
+        fmt = _img_target_format("keep", name)
+        # Saving through Pillow without passing exif drops the metadata.
+        out = _img_encode(img, fmt, 95, o.get("background"))
+        return [(f"{stem(name)}_clean.{IMG_EXT[fmt]}", out)]
+
+    img = Image.open(io.BytesIO(data))
+    exif = img.getexif()
+    rows, gps = [], None
+
+    for tag_id, value in exif.items():
+        rows.append((ExifTags.TAGS.get(tag_id, f"Tag 0x{tag_id:04x}"), str(value)[:120]))
+
+    gps_ifd = exif.get_ifd(0x8825) if hasattr(exif, "get_ifd") else {}
+    if gps_ifd:
+        def _deg(v, ref):
+            try:
+                d, m, s = (float(x) for x in v)
+            except Exception:
+                return None
+            dec = d + m / 60 + s / 3600
+            return -dec if str(ref).upper().startswith(("S", "W")) else dec
+
+        lat = _deg(gps_ifd.get(2), gps_ifd.get(1))
+        lon = _deg(gps_ifd.get(4), gps_ifd.get(3))
+        if lat is not None and lon is not None:
+            gps = (round(lat, 6), round(lon, 6))
+        for tag_id, value in gps_ifd.items():
+            rows.append(("GPS " + ExifTags.GPSTAGS.get(tag_id, str(tag_id)), str(value)[:120]))
+
+    lines = [f"Metadata report for {name}", f"File size: {_fmt_bytes(len(data))}", ""]
+    if not rows:
+        lines.append("No EXIF metadata found.")
+    else:
+        if gps:
+            lines += [
+                "*** THIS PHOTO CONTAINS GPS COORDINATES ***",
+                f"Latitude:  {gps[0]}",
+                f"Longitude: {gps[1]}",
+                f"Map:       https://www.openstreetmap.org/?mlat={gps[0]}&mlon={gps[1]}#map=16/{gps[0]}/{gps[1]}",
+                "",
+                "If this photo was taken at home, that is your home address.",
+                'Run this tool again in "strip" mode before sharing it.',
+                "",
+            ]
+        width = max(len(r[0]) for r in rows)
+        lines += [f"{len(rows)} tags found:", ""]
+        lines += [f"  {k.ljust(width)}  {v}" for k, v in rows]
+
+    if o.get("output") == "json":
+        import json as _json
+        payload = {"file": name, "bytes": len(data), "exifFound": bool(rows),
+                   "gps": {"lat": gps[0], "lon": gps[1]} if gps else None,
+                   "tags": [{"name": k, "value": v} for k, v in rows]}
+        return [(f"{stem(name)}_metadata.json", _json.dumps(payload, indent=2).encode())]
+
+    return [(f"{stem(name)}_metadata.txt", "\n".join(lines).encode())]
+
+
 def S(name, label, type="text", default=None, help="", options=None, show=None):
     return dict(name=name, label=label, type=type, default=default, help=help, options=options or [], show=show)
 
@@ -580,6 +851,70 @@ TOOLS = {
     "compare": dict(title="Compare PDFs", group="Advanced", fn=compare, accept=".pdf", multi=True, min=2, max=2,
                     desc="Side-by-side HTML text diff of two PDFs.",
                     opts=[S("full", "Show full text (not just changes)", "checkbox", False), S("show_pages", "Prefix lines with page", "checkbox", True), PWD]),
+
+    # ---- image tools -------------------------------------------------
+    # Batch tools (multi is left False) so the run endpoint applies them to
+    # each dropped file independently and returns a zip.
+    "img_compress": dict(title="Compress image", group="Optimize", fn=img_compress, accept="image/*,.heic,.heif",
+                         desc="Shrink JPEG, PNG and WebP with a quality slider or a target file size.",
+                         opts=[S("mode", "Mode", "select", "quality", options=["quality", "target"],
+                                 help="Quality sets a level; target searches for the best quality that fits a size"),
+                               S("quality", "Quality (1-100)", "number", 80, show={"mode": "quality"}),
+                               S("target_kb", "Target size (KB)", "number", 500, show={"mode": "target"}),
+                               S("format", "Output format", "select", "keep", options=["keep", "jpeg", "webp", "png", "avif"]),
+                               S("max_px", "Also cap longest edge (px)", "number", 0, help="0 keeps the original size"),
+                               S("background", "Background where transparent", "color", "#ffffff",
+                                 help="Used only when the output format has no transparency, such as JPEG")]),
+
+    "img_convert": dict(title="Convert image", group="Convert", fn=img_convert, accept="image/*,.heic,.heif",
+                        desc="Change between JPEG, PNG, WebP and AVIF.",
+                        opts=[S("format", "Convert to", "select", "jpeg", options=["jpeg", "png", "webp", "avif"]),
+                              S("quality", "Quality (1-100)", "number", 90),
+                              S("max_px", "Cap longest edge (px)", "number", 0, help="0 keeps the original size"),
+                              S("background", "Background where transparent", "color", "#ffffff")]),
+
+    "img_resize": dict(title="Resize image", group="Transform", fn=img_resize, accept="image/*,.heic,.heif",
+                       desc="Scale by percent, by longest edge, or to exact pixels.",
+                       opts=[S("mode", "Resize by", "select", "max", options=["max", "percent", "exact"]),
+                             S("max_px", "Longest edge (px)", "number", 1600, show={"mode": "max"}),
+                             S("enlarge", "Enlarge smaller images too", "checkbox", False, show={"mode": "max"}),
+                             S("percent", "Percent of original", "number", 50, show={"mode": "percent"}),
+                             S("width", "Width (px)", "number", 0, show={"mode": "exact"}),
+                             S("height", "Height (px)", "number", 0, show={"mode": "exact"}),
+                             S("keep_ratio", "Keep aspect ratio", "checkbox", True, show={"mode": "exact"}),
+                             S("format", "Output format", "select", "keep", options=["keep", "jpeg", "png", "webp", "avif"]),
+                             S("quality", "Quality (1-100)", "number", 90)]),
+
+    "img_crop": dict(title="Crop image", group="Transform", fn=img_crop, accept="image/*,.heic,.heif",
+                     desc="Crop to exact pixels, or to a preset aspect ratio.",
+                     opts=[S("x", "Left edge (px)", "number", 0),
+                           S("y", "Top edge (px)", "number", 0),
+                           S("width", "Width (px)", "number", 0, help="0 crops to the right edge"),
+                           S("height", "Height (px)", "number", 0, help="0 crops to the bottom edge"),
+                           S("ratio", "Aspect ratio", "select", "free", options=["free", "1:1", "4:3", "3:2", "16:9"],
+                             help="Overrides the height so the result is exactly this ratio"),
+                           S("format", "Output format", "select", "keep", options=["keep", "jpeg", "png", "webp"])]),
+
+    "img_rotate": dict(title="Rotate image", group="Transform", fn=img_rotate, accept="image/*,.heic,.heif",
+                       desc="Rotate by 90 degree steps or a precise angle, and flip.",
+                       opts=[S("angle", "Rotate clockwise", "select", "90", options=["90", "180", "270", "custom"]),
+                             S("custom_angle", "Angle (degrees)", "number", 0, show={"angle": "custom"}),
+                             S("flip", "Flip", "select", "none", options=["none", "horizontal", "vertical"]),
+                             S("background", "Corner fill", "color", "#ffffff",
+                               help="Shows at the corners when the angle is not a multiple of 90"),
+                             S("format", "Output format", "select", "keep", options=["keep", "jpeg", "png", "webp"])]),
+
+    "img_exif": dict(title="View and strip EXIF", group="Privacy", fn=img_exif, accept="image/*",
+                     desc="Read every embedded tag, including GPS, and remove it.",
+                     opts=[S("mode", "What to do", "select", "report", options=["report", "strip"],
+                             help="Report lists what is in the file; strip removes it"),
+                           S("output", "Report format", "select", "txt", options=["txt", "json"], show={"mode": "report"})]),
+
+    "img_heic": dict(title="HEIC to JPEG", group="Convert", fn=img_heic, accept=".heic,.heif",
+                     desc="Convert iPhone HEIC photos to JPEG, PNG or WebP.",
+                     opts=[S("format", "Convert to", "select", "jpeg", options=["jpeg", "png", "webp"]),
+                           S("quality", "Quality (1-100)", "number", 92),
+                           S("background", "Background where transparent", "color", "#ffffff")]),
 }
 
 
@@ -683,5 +1018,22 @@ async def no_cache(request, call_next):
     return resp
 
 
-FRONT = Path(__file__).resolve().parent.parent / "frontend"
+ROOT = Path(__file__).resolve().parent.parent
+
+# Serve the built Astro site when it exists, and fall back to the old
+# hand-written frontend otherwise. The fallback matters during the migration
+# and for anyone who clones the repo and runs run.bat without Node installed:
+# they still get a working desktop edition, just the previous look.
+_SITE_DIST = ROOT / "site" / "dist"
+_LEGACY = ROOT / "frontend"
+
+if (_SITE_DIST / "index.html").is_file():
+    FRONT = _SITE_DIST
+else:
+    FRONT = _LEGACY
+    print(
+        "[info] site/dist not found, serving the legacy frontend/.\n"
+        "       To build the current site: cd site && npm install && npm run build"
+    )
+
 app.mount("/", StaticFiles(directory=FRONT, html=True), name="site")

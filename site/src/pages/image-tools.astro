@@ -1,0 +1,102 @@
+---
+import Base from '../layouts/Base.astro';
+import ToolGrid from '../components/ToolGrid.astro';
+import { imageTools, imageGroupOrder } from '../data/tools';
+import '../styles/content.css';
+
+const site = 'https://bindery.work.gd';
+const totalOptions = imageTools.reduce((n, t) => n + t.optCount, 0);
+
+const schema = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${site}/` },
+      { '@type': 'ListItem', position: 2, name: 'Image tools', item: `${site}/image-tools.html` },
+    ],
+  },
+  {
+    '@type': 'ItemList',
+    name: 'Bindery image tools',
+    numberOfItems: imageTools.length,
+    itemListElement: imageTools.map((t, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: t.h1 ?? t.title,
+      url: `${site}/${t.slug}.html`,
+    })),
+  },
+];
+---
+
+<Base
+  title="Free image tools in your browser - Bindery"
+  description="Compress, convert, resize, crop and rotate images, convert HEIC to JPEG, and strip EXIF metadata. Runs in your browser; nothing is uploaded."
+  path="image-tools.html"
+  schema={schema}
+>
+  <div class="wrap page-head">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Home</a></li>
+        <li aria-current="page">Image tools</li>
+      </ol>
+    </nav>
+
+    <p class="eyebrow">
+      {imageTools.length} tools &middot; {totalOptions} settings
+    </p>
+    <h1>Image tools</h1>
+    <p class="lede">
+      The same rules as the PDF tools: every setting on the page, no account,
+      and nothing uploaded. Your browser already contains capable image
+      encoders &mdash; these tools simply expose them, with the controls that
+      most online compressors hide.
+    </p>
+
+    <p class="head-actions">
+      <a class="btn blue" href="/tool.html">Open the workspace</a>
+      <a class="btn ghost" href="/tools.html">PDF tools</a>
+    </p>
+  </div>
+
+  <div class="wrap tools-body">
+    <ToolGrid tools={imageTools} groupOrder={imageGroupOrder} />
+
+    <section class="notes content">
+      <h2>What runs where</h2>
+      <p>
+        Compressing, converting, resizing, cropping and rotating use the image
+        encoders built into your browser, so there is nothing extra to
+        download and the work happens instantly on your own machine.
+      </p>
+      <p>
+        Two cases need more than the browser provides on its own. HEIC
+        decoding is not built into most browsers, so that tool loads a small
+        decoder the first time you use it &mdash; and only on that page.
+        Reading and stripping EXIF metadata is done by parsing the file
+        directly, which means a JPEG can have its metadata removed without
+        re-encoding the image at all, so there is no quality loss.
+      </p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .head-actions {
+    display: flex;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+    margin-top: 1.8rem;
+  }
+
+  .tools-body {
+    padding-bottom: clamp(3rem, 7vw, 6rem);
+  }
+
+  .notes {
+    margin-top: var(--s-8);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--border);
+  }
+</style>

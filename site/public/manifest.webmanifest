@@ -1,0 +1,43 @@
+{
+ "name": "Bindery - PDF tools",
+ "short_name": "Bindery",
+ "description": "Merge, split, compress, redact, OCR and convert PDFs in your browser. Nothing is uploaded.",
+ "start_url": "./index.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#E8EBF3",
+ "theme_color": "#2332FF",
+ "icons": [
+  {
+   "src": "assets/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "assets/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "assets/favicon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Merge PDFs",
+   "url": "tool.html?id=merge"
+  },
+  {
+   "name": "Compress PDF",
+   "url": "tool.html?id=compress"
+  },
+  {
+   "name": "Split PDF",
+   "url": "tool.html?id=split"
+  }
+ ]
+}

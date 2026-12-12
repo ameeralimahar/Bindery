@@ -1,0 +1,178 @@
+---
+import Base from '../layouts/Base.astro';
+import { seoContent, byId, type Tool } from '../data/tools';
+import '../styles/content.css';
+
+const site = 'https://bindery.work.gd';
+
+interface Article {
+  title: string;
+  desc: string;
+  summary: string;
+  tools: string[];
+  body: string;
+}
+
+const articles = Object.entries(
+  seoContent.articles as Record<string, Article>
+).map(([slug, a]) => ({
+  slug,
+  ...a,
+  toolLinks: a.tools
+    .map((id) => byId(id))
+    .filter((t): t is Tool => Boolean(t?.slug)),
+}));
+
+const schema = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${site}/` },
+      { '@type': 'ListItem', position: 2, name: 'Guides', item: `${site}/guides.html` },
+    ],
+  },
+  {
+    '@type': 'ItemList',
+    name: 'Bindery guides',
+    numberOfItems: articles.length,
+    itemListElement: articles.map((a, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: a.title,
+      url: `${site}/${a.slug}.html`,
+    })),
+  },
+];
+---
+
+<Base
+  title="PDF guides - Bindery"
+  description="Practical guides to merging, redacting, compressing and booklet-printing PDFs without uploading them anywhere."
+  path="guides.html"
+  schema={schema}
+>
+  <div class="wrap page-head">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Home</a></li>
+        <li aria-current="page">Guides</li>
+      </ol>
+    </nav>
+
+    <p class="eyebrow">{articles.length} guides</p>
+    <h1>Guides</h1>
+    <p class="lede">
+      How to do the jobs people most often get wrong &mdash; particularly
+      redaction, where the usual approach leaves the text perfectly readable.
+    </p>
+  </div>
+
+  <div class="wrap guides-body">
+    <div class="guide-list stagger">
+      {
+        articles.map((a, i) => (
+          <article class="guide" style={`--i:${i}`}>
+            <h2>
+              <a href={`/${a.slug}.html`}>{a.title}</a>
+            </h2>
+            <p>{a.summary}</p>
+            <div class="guide-foot">
+              {a.toolLinks.slice(0, 3).map((t) => (
+                <a class="chip-link" href={`/${t.slug}.html`}>
+                  {t.title}
+                </a>
+              ))}
+            </div>
+          </article>
+        ))
+      }
+    </div>
+
+    <aside class="cross">
+      <h2>Looking for the reference?</h2>
+      <p>
+        Page-range syntax, what each edition can do, and how installation
+        works are all on the reference page.
+      </p>
+      <a class="btn ghost" href="/guide.html">Reference</a>
+    </aside>
+  </div>
+</Base>
+
+<style>
+  .guides-body {
+    padding-bottom: clamp(3rem, 7vw, 6rem);
+  }
+
+  .guide-list {
+    display: grid;
+    gap: var(--s-4);
+  }
+
+  .guide {
+    padding: clamp(1.3rem, 2.5vw, 1.9rem);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    transition:
+      border-color var(--d-fast) linear,
+      box-shadow var(--d-base) var(--ease-out),
+      transform var(--d-base) var(--spring-soft);
+  }
+
+  .guide:hover {
+    border-color: color-mix(in srgb, var(--blue) 45%, var(--border));
+    box-shadow: var(--e-2);
+    transform: translateY(-3px);
+  }
+
+  .guide h2 {
+    font-size: var(--t-lg);
+  }
+
+  .guide h2 a {
+    text-decoration: none;
+  }
+
+  .guide h2 a:hover {
+    color: var(--blue);
+  }
+
+  .guide p {
+    color: var(--fg-soft);
+    font-size: var(--t-sm);
+    margin-top: 0.6rem;
+    max-width: var(--max-prose);
+  }
+
+  .guide-foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 1rem;
+  }
+
+  .cross {
+    margin-top: var(--s-8);
+    padding: clamp(1.4rem, 3vw, 2.2rem);
+    border: 1px dashed var(--border);
+    border-radius: var(--r-lg);
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 0.6rem;
+  }
+
+  .cross h2 {
+    font-size: var(--t-lg);
+  }
+
+  .cross p {
+    color: var(--fg-soft);
+    font-size: var(--t-sm);
+  }
+
+  .cross .btn {
+    margin-top: 0.5rem;
+  }
+</style>

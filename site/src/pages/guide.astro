@@ -1,0 +1,274 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/content.css';
+
+const site = 'https://bindery.work.gd';
+
+const sections = [
+  { id: 'ranges', label: 'Page ranges' },
+  { id: 'tools', label: 'Tool options' },
+  { id: 'install', label: 'OCR and Office setup' },
+  { id: 'privacy', label: 'Privacy' },
+  { id: 'faq', label: 'Questions' },
+];
+
+const ranges = [
+  ['3', 'Page 3 only'],
+  ['2-5', 'Pages 2, 3, 4, 5'],
+  ['8-', 'Page 8 to the end'],
+  ['last', 'The final page'],
+  ['last-1', 'Every page, reversed'],
+  ['1,1,2', 'Page 1 twice, then page 2'],
+  ['3,1,2,4-', 'Reordered: 3, 1, 2, then 4 to the end'],
+];
+
+const toolOptions: [string, string][] = [
+  ['Split', 'Ranges, every N pages, one file per page, one file per top-level bookmark, or as many parts as needed to keep each under a size limit.'],
+  ['Compress', 'Low, medium and high downsample images progressively harder (roughly 200, 144 and 96 DPI). Custom lets you set the DPI and JPEG quality yourself. The result is never larger than the original: if compression does not help, you get the original back.'],
+  ['Organize pages', 'Extract, delete, duplicate, reverse, or drag pages into a new order using the thumbnails.'],
+  ['Watermark', 'Any angle and opacity, a single stamp or tiled across the page, drawn over or under the existing content.'],
+  ['Protect', 'AES-256 encryption. The open password is needed to view the file; the owner password controls printing, copying and editing.'],
+  ['Redact', 'Searches the text layer and deletes the matches from the file. Use presets for email, phone, SSN and card numbers, or tick “Treat terms as regex” for your own patterns. Scanned pages have no text layer, so run OCR first.'],
+  ['Remove blank pages', 'Pages with almost no text and almost no dark pixels count as blank. Raise the sensitivity to also catch faint scanner noise; pages with real text are never removed.'],
+  ['Booklet order', 'Pads the page count to a multiple of four and reorders the pages. Print double-sided, two pages per sheet, flipping on the short edge, then fold. Right binding is for right-to-left languages.'],
+  ['Repair', 'Rebuilds a damaged file’s internal structure. The stronger rebuild option copies each page into a fresh file, which fixes more problems but drops bookmarks and form fields.'],
+  ['Compare', 'Extracts the text of two PDFs and shows a side-by-side diff. It compares words, not layout or images.'],
+  ['Compress image', 'A quality slider, or a target file size that Bindery searches for by re-encoding until the result fits. It reports the quality it settled on.'],
+  ['View and strip EXIF', 'Lists every metadata tag found, including GPS coordinates, then removes them. For JPEG the image data itself is left untouched, so stripping costs no quality.'],
+];
+
+const faq: [string, string][] = [
+  ['The server says it cannot be reached', 'If you run Bindery on your own computer, keep the run.bat window open and use http://127.0.0.1:8010.'],
+  ['My PDF asks for a password', 'Every tool has a “This PDF is password protected” section under its options. Enter the password there. Use Unlock to remove the password for good.'],
+  ['What is the file size limit?', 'On the website there is no fixed limit; your device’s memory decides. Files up to a few hundred MB usually work on a modern computer. In the desktop edition the limit is 100 MB per file by default.'],
+  ['Why is the compressed file the same size?', 'Text-only PDFs have little to shrink. Try the high level or a custom DPI of 96 on scan-heavy files. If nothing helps, the tool returns your original rather than a bigger file.'],
+  ['Why is a tool slow or does the tab freeze?', 'The website runs on your device, so large files and OCR use your own processor. Work happens in a background thread so the page stays usable. If a very large file fails, try the desktop edition.'],
+];
+
+const schema = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${site}/` },
+      { '@type': 'ListItem', position: 2, name: 'Reference', item: `${site}/guide.html` },
+    ],
+  },
+  {
+    '@type': 'FAQPage',
+    mainEntity: faq.map(([q, a]) => ({
+      '@type': 'Question',
+      name: q,
+      acceptedAnswer: { '@type': 'Answer', text: a },
+    })),
+  },
+];
+---
+
+<Base
+  title="Reference - Bindery"
+  description="How the options work, page-range syntax, what to install for OCR and Office conversion, and what happens to your files."
+  path="guide.html"
+  schema={schema}
+>
+  <div class="wrap page-head">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Home</a></li>
+        <li aria-current="page">Reference</li>
+      </ol>
+    </nav>
+    <h1>Reference</h1>
+    <p class="lede">
+      How the options work, what to install for OCR and Office conversion, and
+      what happens to your files.
+    </p>
+  </div>
+
+  <div class="wrap doc">
+    <aside aria-label="On this page">
+      <nav>
+        {sections.map((s) => <a href={`#${s.id}`}>{s.label}</a>)}
+      </nav>
+    </aside>
+
+    <div class="content">
+      <section id="ranges">
+        <h2>Page ranges</h2>
+        <p>
+          Any option called Pages accepts a comma-separated list. Pages are
+          counted from 1. Leave it blank to mean every page.
+        </p>
+        <table>
+          <thead>
+            <tr><th>You type</th><th>You get</th></tr>
+          </thead>
+          <tbody>
+            {
+              ranges.map(([a, b]) => (
+                <tr>
+                  <td><code>{a}</code></td>
+                  <td>{b}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+        <p>
+          For Split, separate output files with a semicolon:
+          <code>1-3;4-6;7-</code> makes three PDFs.
+        </p>
+      </section>
+
+      <section id="tools">
+        <h2>Tool options</h2>
+        <table>
+          <thead>
+            <tr><th>Tool</th><th>What the options do</th></tr>
+          </thead>
+          <tbody>
+            {
+              toolOptions.map(([name, what]) => (
+                <tr>
+                  <td><b>{name}</b></td>
+                  <td>{what}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </section>
+
+      <section id="install">
+        <h2>OCR and Office setup</h2>
+        <p>
+          This section is for the desktop edition (run.bat). The website needs
+          no setup; OCR works there automatically, and PDF to Word and Office
+          to PDF are not available. In the desktop edition, three tools need
+          extras and show a notice if one is missing.
+        </p>
+        <p>
+          <b>OCR</b> needs Tesseract and the <code>ocrmypdf</code> package. In
+          Command Prompt:
+        </p>
+        <pre>winget install UB-Mannheim.TesseractOCR
+pip install ocrmypdf</pre>
+        <p>
+          Close and reopen the window afterwards so the new program is on your
+          PATH, then restart <code>run.bat</code>.
+        </p>
+        <p><b>Office to PDF</b> needs LibreOffice:</p>
+        <pre>winget install TheDocumentFoundation.LibreOffice</pre>
+        <p>
+          <b>PDF to Word</b> needs <code>pip install pdf2docx</code>. The run
+          script tries to install it for you.
+        </p>
+      </section>
+
+      <section id="privacy">
+        <h2>Privacy</h2>
+        <p>
+          On the website, every tool runs inside your browser using
+          WebAssembly. Your files are read by the page itself and are never
+          uploaded to a server. The one exception is OCR: your browser
+          downloads the OCR engine and language data from a public CDN the
+          first time you use it, but the text and images of your document stay
+          on your device. In the desktop edition (run.bat) a small server
+          listens only on 127.0.0.1 and files never leave your computer.
+        </p>
+        <p>
+          Fonts are served from this site rather than from Google Fonts, so
+          using Bindery does not reveal your IP address to a font provider. If
+          a font fails to load, the site falls back to system fonts and works
+          the same.
+        </p>
+        <p>
+          The HEIC converter loads a decoder the first time you use that one
+          tool, because browsers do not include one. Your photo is decoded on
+          your device; it is not sent anywhere.
+        </p>
+        <p>
+          Two tools are desktop-only: PDF to Word and Office to PDF. They need
+          software that cannot run in a browser.
+        </p>
+      </section>
+
+      <section id="faq">
+        <h2>Questions</h2>
+        <div class="faq-list">
+          {
+            faq.map(([q, a]) => (
+              <details name="ref-faq">
+                <summary><span>{q}</span></summary>
+                <div class="answer-body"><p>{a}</p></div>
+              </details>
+            ))
+          }
+        </div>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .doc {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    padding-bottom: 6rem;
+    align-items: start;
+  }
+
+  @media (max-width: 880px) {
+    .doc {
+      grid-template-columns: 1fr;
+    }
+    .doc aside {
+      position: static !important;
+    }
+  }
+
+  .doc aside {
+    position: sticky;
+    top: 90px;
+  }
+
+  .doc aside nav {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .doc aside a {
+    display: block;
+    text-decoration: none;
+    padding: 0.45rem 0 0.45rem 1rem;
+    border-left: 2px solid var(--border);
+    color: var(--fg-soft);
+    font-weight: 600;
+    font-size: var(--t-sm);
+    transition:
+      border-color var(--d-fast) linear,
+      color var(--d-fast) linear;
+  }
+
+  .doc aside a:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  .content {
+    max-width: none;
+  }
+
+  .content section + section {
+    margin-top: var(--s-8);
+  }
+
+  pre {
+    background: var(--ink-900);
+    color: #e8ebf7;
+    padding: 1rem 1.2rem;
+    border-radius: var(--r-md);
+    overflow-x: auto;
+    font: 500 0.9rem/1.6 var(--mono);
+  }
+</style>

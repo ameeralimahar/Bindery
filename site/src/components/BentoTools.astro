@@ -1,0 +1,328 @@
+---
+import Icon from '../components/Icon.astro';
+import { allTools, type Tool } from '../data/tools';
+
+/* A bento of the tools people actually arrive looking for, sized by demand
+   rather than filed by category. This deliberately replaces v1's
+   dotted-leader table-of-contents list, which was the single strongest
+   visual carry-over from the old design. The full categorised list still
+   exists on /tools.html for people who want to browse properly. */
+
+/* Varied widths, uniform heights. Row-spanning cards were tried and
+   rejected: with only an icon, a title and a settings count to show, a
+   double-height card is mostly empty space. */
+const FEATURED: { id: string; span: number }[] = [
+  { id: 'merge', span: 5 },
+  { id: 'compress', span: 4 },
+  { id: 'split', span: 3 },
+  { id: 'ocr', span: 4 },
+  { id: 'redact', span: 4 },
+  { id: 'protect', span: 4 },
+  { id: 'img_compress', span: 5 },
+  { id: 'img_heic', span: 4 },
+  { id: 'img_exif', span: 3 },
+];
+
+const featuredIds = FEATURED.map((f) => f.id);
+const lookup = new Map(allTools.map((t) => [t.id, t]));
+
+const cards = FEATURED.map((f) => ({
+  ...f,
+  tool: lookup.get(f.id) as Tool,
+})).filter((c) => c.tool);
+
+// Everything else becomes a compact chip, so nothing is hidden from the home page.
+const rest = allTools.filter(
+  (t) => !featuredIds.includes(t.id) && !t.desktopOnly
+);
+
+const href = (t: Tool) => (t.slug ? `/${t.slug}.html` : `/tool.html?id=${t.id}`);
+---
+
+<div class="bento">
+  {
+    cards.map((c, i) => (
+      <a
+        class:list={['cell', { img: c.tool.family === 'image' }]}
+        href={href(c.tool)}
+        style={`--span:${c.span};--i:${i}`}
+      >
+        <span class="cell-ico" aria-hidden="true">
+          <Icon id={c.tool.id} />
+        </span>
+
+        <span class="cell-body">
+          <span class="cell-title">
+            {c.tool.h1 ?? c.tool.title}
+            {c.tool.family === 'image' && <em class="tag">New</em>}
+          </span>
+          <span class="cell-desc">{c.tool.desc}</span>
+        </span>
+
+        <span class="cell-foot">
+          <span class="opts">{c.tool.optCount} settings</span>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M4 12h15m-5-6l6 6-6 6"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </span>
+      </a>
+    ))
+  }
+
+  <div class="cell chips" style="--span:12">
+    <span class="chips-label">Everything else</span>
+    <div class="chip-row">
+      {
+        rest.map((t) => (
+          <a class="chip" href={href(t)}>
+            <Icon id={t.id} />
+            {t.title}
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</div>
+
+<style>
+  .bento {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--s-3);
+  }
+
+  .cell {
+    grid-column: span var(--span);
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: clamp(1.1rem, 2vw, 1.6rem);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    text-decoration: none;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    transition:
+      transform var(--d-base) var(--spring-soft),
+      box-shadow var(--d-base) var(--ease-out),
+      border-color var(--d-fast) linear;
+  }
+
+  /* A gradient bloom that fades up from the corner on hover. */
+  .cell::before {
+    content: '';
+    position: absolute;
+    inset: auto -40% -60% -40%;
+    height: 150%;
+    z-index: -1;
+    background: radial-gradient(
+      50% 60% at 50% 100%,
+      color-mix(in srgb, var(--violet) 26%, transparent) 0%,
+      transparent 72%
+    );
+    opacity: 0;
+    transition: opacity var(--d-slow) var(--ease-out);
+  }
+
+  .cell:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--e-3);
+    border-color: color-mix(in srgb, var(--violet) 45%, var(--border));
+  }
+
+  .cell:hover::before {
+    opacity: 1;
+  }
+
+  .cell.img::before {
+    background: radial-gradient(
+      50% 60% at 50% 100%,
+      color-mix(in srgb, var(--cyan) 30%, transparent) 0%,
+      transparent 72%
+    );
+  }
+
+  .cell.img:hover {
+    border-color: color-mix(in srgb, var(--cyan) 50%, var(--border));
+  }
+
+  .cell-ico {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    border-radius: var(--r-md);
+    background: color-mix(in srgb, var(--violet) 11%, transparent);
+    color: var(--violet);
+    flex: none;
+    transition: transform var(--d-slow) var(--spring);
+  }
+
+  .cell.img .cell-ico {
+    background: color-mix(in srgb, var(--cyan) 14%, transparent);
+    color: color-mix(in srgb, var(--cyan) 85%, var(--fg));
+  }
+
+  .cell:hover .cell-ico {
+    transform: rotate(-8deg) scale(1.08);
+  }
+
+  .cell-ico :global(svg) {
+    width: 25px;
+    height: 25px;
+  }
+
+  .cell-body {
+    display: block;
+    margin-top: auto;
+  }
+
+  .cell-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font: 720 1.12rem/1.2 var(--display);
+    letter-spacing: -0.015em;
+  }
+
+  .tag {
+    font:
+      700 0.62rem / 1 var(--body);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-style: normal;
+    background: var(--hi);
+    color: var(--ink-800);
+    padding: 0.28rem 0.45rem;
+    border-radius: 4px;
+  }
+
+  .cell-desc {
+    display: block;
+    margin-top: 0.3rem;
+    font-size: var(--t-sm);
+    color: var(--fg-soft);
+    line-height: 1.45;
+  }
+
+  .cell-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-top: 0.3rem;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .opts {
+    font: 600 var(--t-xs) / 1 var(--body);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--fg-soft);
+  }
+
+  .cell-foot svg {
+    width: 18px;
+    height: 18px;
+    color: var(--violet);
+    transition: transform var(--d-base) var(--spring-soft);
+  }
+
+  .cell.img .cell-foot svg {
+    color: color-mix(in srgb, var(--cyan) 85%, var(--fg));
+  }
+
+  .cell:hover .cell-foot svg {
+    transform: translateX(5px);
+  }
+
+  /* ---- chips row ---- */
+  .chips {
+    gap: 0.9rem;
+    background: transparent;
+    border-style: dashed;
+  }
+
+  .chips:hover {
+    transform: none;
+    box-shadow: none;
+    border-color: var(--border);
+  }
+  .chips::before {
+    display: none;
+  }
+
+  .chips-label {
+    font: 600 var(--t-xs) / 1 var(--body);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-soft);
+  }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.85rem 0.5rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: var(--r-full);
+    background: var(--surface);
+    font-size: var(--t-sm);
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      background-color var(--d-fast) linear,
+      border-color var(--d-fast) linear,
+      transform var(--d-base) var(--spring-soft),
+      color var(--d-fast) linear;
+  }
+
+  .chip :global(svg) {
+    width: 19px;
+    height: 19px;
+    color: var(--fg-soft);
+    transition: color var(--d-fast) linear;
+  }
+
+  .chip:hover {
+    transform: translateY(-2px);
+    border-color: var(--violet);
+    color: var(--violet);
+  }
+
+  .chip:hover :global(svg) {
+    color: var(--violet);
+  }
+
+  /* ---- responsive ---- */
+  @media (max-width: 1000px) {
+    .cell {
+      grid-column: span 6;
+    }
+    .chips {
+      grid-column: span 12;
+    }
+  }
+
+  @media (max-width: 620px) {
+    .cell {
+      grid-column: span 12;
+    }
+  }
+</style>

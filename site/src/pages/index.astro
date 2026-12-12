@@ -1,0 +1,967 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import BentoTools from '../components/BentoTools.astro';
+import { pdfTools, imageTools, allTools, seoContent } from '../data/tools';
+
+const site = 'https://bindery.work.gd';
+
+const totalTools = pdfTools.length + imageTools.length;
+const totalOptions = allTools.reduce((n, t) => n + t.optCount, 0);
+
+const homeFaq = seoContent.homeFaq as { q: string; a: string }[];
+
+const schema = [
+  {
+    '@type': 'SoftwareApplication',
+    name: 'Bindery',
+    url: `${site}/`,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any browser',
+    description: seoContent.entity,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  },
+  {
+    '@type': 'FAQPage',
+    mainEntity: homeFaq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+
+const chain = [
+  { id: 'merge', label: 'Merge', detail: '6 scanned pages into one file' },
+  { id: 'ocr', label: 'OCR', detail: 'Make the text searchable, straighten pages' },
+  { id: 'redact', label: 'Redact', detail: 'Remove emails and phone numbers' },
+  { id: 'protect', label: 'Protect', detail: 'AES-256, printing allowed, copying blocked' },
+];
+
+const promises = [
+  {
+    title: 'Nothing is uploaded',
+    body: 'Every tool runs inside your browser with WebAssembly. In the desktop edition it runs on a server at 127.0.0.1. Either way, no one else receives your files.',
+  },
+  {
+    title: 'No account, no limits',
+    body: 'Open the site and start. There is nothing to sign up for and no page counts or daily quotas. The only limit is your device’s memory.',
+  },
+  {
+    title: 'Redaction is real',
+    body: 'Redacted text is removed from the file, not covered by a black box you could select and copy.',
+  },
+];
+
+// Names for the scrolling capability strip, doubled in the markup so the
+// loop is seamless.
+const marquee = [
+  'Merge', 'Split', 'Compress', 'OCR', 'Redact', 'Protect', 'Unlock',
+  'Watermark', 'Page numbers', 'Crop', 'Rotate', 'Repair', 'Compare',
+  'PDF to images', 'Images to PDF', 'Compress image', 'HEIC to JPEG',
+  'Resize image', 'Remove EXIF', 'Convert image',
+];
+---
+
+<Base
+  title="Bindery - free PDF and image tools in your browser"
+  description="Free PDF and image tools that run in your browser. Merge, split, compress, redact and OCR PDFs, compress and convert images, and convert HEIC. Nothing is uploaded."
+  path="index.html"
+  schema={schema}
+>
+  {/* ============ HERO ============ */}
+  <section class="hero on-dark">
+    <div class="hero-wash grad-spin" aria-hidden="true"></div>
+    <div class="hero-grain" aria-hidden="true"></div>
+
+    <div class="wrap hero-inner">
+      <p class="eyebrow enter" style="--i:0">
+        {totalTools} tools &middot; {totalOptions} settings &middot; nothing uploaded
+      </p>
+
+      <h1 class="hero-title">
+        <span class="enter-width" style="--i:0">Free PDF and</span>
+        <span class="enter-width" style="--i:1">image tools</span>
+        <span class="enter-width accent" style="--i:2">in your browser.</span>
+      </h1>
+
+      <p class="lede enter" style="--i:5">
+        Merge, split, compress, redact and OCR documents. Compress, convert
+        and resize photos. Every setting is on the page, and the tools run on
+        your own device &mdash; so nothing is ever uploaded.
+      </p>
+
+      {/* The drop panel is the primary call to action, not a decorative
+          illustration beside one. */}
+      <div class="dropzone enter" id="stack" style="--i:6">
+        <label class="drop" id="drop" for="file" tabindex="0">
+          <input
+            id="file"
+            type="file"
+            multiple
+            accept=".pdf,image/*,.heic,.heif,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.rtf,.txt"
+            hidden
+          />
+
+          <div class="drop-idle" id="drop-idle">
+            <span class="plus" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M12 5v14M5 12h14"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linecap="round"></path>
+              </svg>
+            </span>
+            <span class="drop-text">
+              <b>Drop a file to start</b>
+              <small>PDF, image, HEIC, Word, Excel or PowerPoint</small>
+            </span>
+            <span class="drop-btn">Choose a file</span>
+          </div>
+
+          <div class="picked" id="picked" hidden></div>
+        </label>
+      </div>
+
+      <p class="hero-alt enter" style="--i:7">
+        or <a href="/tools.html">browse all {pdfTools.length} PDF tools</a> and
+        <a href="/image-tools.html">{imageTools.length} image tools</a>
+      </p>
+    </div>
+
+    {/* Capability strip: a continuous reminder of breadth. */}
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        {
+          [0, 1].map(() => (
+            <ul>
+              {marquee.map((m) => (
+                <li>{m}</li>
+              ))}
+            </ul>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  {/* ============ BENTO ============ */}
+  <section class="section" id="contents">
+    <div class="wrap">
+      <div class="sec-head draw-rule">
+        <div>
+          <p class="eyebrow">Start here</p>
+          <h2>The jobs people come for.</h2>
+        </div>
+        <p class="lede">
+          Each tool says how many settings it exposes, and every one of them is
+          on the page rather than behind an upgrade.
+        </p>
+      </div>
+
+      <BentoTools />
+    </div>
+  </section>
+
+  {/* ============ CHAIN ============ */}
+  <section class="section chain-sec">
+    <div class="wrap">
+      <div class="sec-head draw-rule">
+        <div>
+          <p class="eyebrow">Handoff</p>
+          <h2>One result flows into the next tool.</h2>
+        </div>
+        <p class="lede">
+          Every finished job shows a &ldquo;Continue with&rdquo; row. The file
+          stays in your browser, so you never download and re-pick it between
+          steps.
+        </p>
+      </div>
+
+      <ol class="chain stagger">
+        {
+          chain.map((step, i) => (
+            <li class="step" style={`--i:${i}`}>
+              <span class="step-n">{i + 1}</span>
+              <span class="step-ico" aria-hidden="true">
+                <Icon id={step.id} />
+              </span>
+              <b>{step.label}</b>
+              <span class="step-d">{step.detail}</span>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  {/* ============ PROMISES ============ */}
+  <section class="section promise-sec">
+    <div class="wrap">
+      <div class="sec-head draw-rule">
+        <div>
+          <p class="eyebrow">Privacy</p>
+          <h2>Your files stay on your device.</h2>
+        </div>
+        <p class="lede">
+          Not a policy promise &mdash; an architecture. There is no upload
+          endpoint to trust.
+        </p>
+      </div>
+
+      <div class="promises stagger">
+        {
+          promises.map((p, i) => (
+            <article class="promise" style={`--i:${i}`}>
+              <span class="promise-n" aria-hidden="true">
+                {String(i + 1).padStart(2, '0')}
+              </span>
+              <h3>{p.title}</h3>
+              <p>{p.body}</p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  {/* ============ FAQ ============ */}
+  <section class="section faq-sec">
+    <div class="wrap-narrow">
+      <div class="sec-head draw-rule" style="grid-template-columns:1fr">
+        <div>
+          <p class="eyebrow">Common questions</p>
+          <h2>What is Bindery?</h2>
+        </div>
+      </div>
+
+      <p class="prose entity reveal">{seoContent.entity}</p>
+
+      <div class="faq reveal">
+        {
+          homeFaq.map((f) => (
+            <details name="home-faq">
+              <summary>
+                <span>{f.q}</span>
+                <span class="chev" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M6 9l6 6 6-6"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </span>
+              </summary>
+              <div class="answer">
+                <p>{f.a}</p>
+              </div>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  {/* ============ CTA ============ */}
+  <section class="cta on-dark">
+    <div class="cta-wash grad-spin" aria-hidden="true"></div>
+    <div class="wrap cta-inner reveal">
+      <h2>Start with a file.</h2>
+      <p class="lede">
+        No account, no upload, no watermark. Works offline after your first
+        visit.
+      </p>
+      <div class="cta-actions">
+        <a class="btn primary" href="/tool.html">Open the workspace</a>
+        <a class="btn ghost" href="/guides.html">Read the guides</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* ---------- hero ---------- */
+  .hero {
+    position: relative;
+    isolation: isolate;
+    background: var(--ink-900);
+    color: #fff;
+    overflow: hidden;
+  }
+
+  .hero-wash {
+    position: absolute;
+    inset: -40% -10% auto -10%;
+    height: 170%;
+    z-index: -2;
+    background:
+      radial-gradient(
+        42% 40% at 24% 16%,
+        color-mix(in srgb, var(--violet) 70%, transparent) 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        38% 36% at 78% 26%,
+        color-mix(in srgb, var(--blue) 62%, transparent) 0%,
+        transparent 68%
+      ),
+      radial-gradient(
+        46% 40% at 52% 88%,
+        color-mix(in srgb, var(--cyan) 38%, transparent) 0%,
+        transparent 72%
+      );
+    filter: blur(30px) saturate(1.2);
+    opacity: 0.8;
+  }
+
+  .hero-grain {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.17;
+    mix-blend-mode: overlay;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Centred, single column: the clearest departure from v1's
+     text-left / illustration-right arrangement. */
+  .hero-inner {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    padding-block: clamp(3.5rem, 8vw, 6.5rem) clamp(2.5rem, 5vw, 4rem);
+    max-width: 1060px;
+  }
+
+  .hero .eyebrow {
+    color: color-mix(in srgb, #fff 74%, transparent);
+  }
+  .hero .eyebrow::before {
+    background: var(--hi);
+  }
+
+  .hero-title {
+    font-size: var(--t-3xl);
+    font-weight: 800;
+    line-height: 0.96;
+    letter-spacing: -0.035em;
+    margin-top: 1.1rem;
+  }
+
+  .hero-title span {
+    display: block;
+  }
+
+  .hero-title .accent {
+    background: linear-gradient(
+      96deg,
+      var(--hi) 0%,
+      #fff 55%,
+      color-mix(in srgb, var(--cyan) 70%, #fff) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hero .lede {
+    color: color-mix(in srgb, #fff 80%, transparent);
+    margin-top: 1.5rem;
+    max-width: 62ch;
+    text-align: center;
+  }
+
+  /* ---------- drop panel ---------- */
+  .dropzone {
+    width: min(100%, 760px);
+    margin-top: 2.5rem;
+  }
+
+  .drop {
+    display: block;
+    padding: 0.85rem;
+    border-radius: var(--r-xl);
+    border: 1.5px dashed color-mix(in srgb, #fff 34%, transparent);
+    background: color-mix(in srgb, #fff 9%, transparent);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    cursor: pointer;
+    transition:
+      border-color var(--d-base) linear,
+      background-color var(--d-base) linear,
+      transform var(--d-base) var(--spring-soft),
+      box-shadow var(--d-base) var(--ease-out);
+  }
+
+  .drop:hover {
+    border-color: color-mix(in srgb, #fff 58%, transparent);
+    background: color-mix(in srgb, #fff 13%, transparent);
+    transform: translateY(-2px);
+  }
+
+  .dropzone.over .drop {
+    border-color: var(--hi);
+    border-style: solid;
+    background: color-mix(in srgb, var(--hi) 16%, transparent);
+    transform: translateY(-3px) scale(1.01);
+    box-shadow: 0 18px 50px rgb(0 0 0 / 0.35);
+  }
+
+  .drop-idle {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    text-align: left;
+  }
+
+  .plus {
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    flex: none;
+    border-radius: var(--r-md);
+    background: #fff;
+    color: var(--ink-900);
+    transition: transform var(--d-slow) var(--spring);
+  }
+
+  .plus svg {
+    width: 23px;
+    height: 23px;
+  }
+
+  .drop:hover .plus {
+    transform: rotate(90deg);
+  }
+
+  .drop-text {
+    display: block;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .drop-text b {
+    display: block;
+    font: 720 1.2rem/1.2 var(--display);
+  }
+
+  .drop-text small {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: var(--t-sm);
+    color: color-mix(in srgb, #fff 66%, transparent);
+  }
+
+  .drop-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.85rem 1.4rem;
+    border-radius: var(--r-full);
+    background: #fff;
+    color: var(--ink-900);
+    font-weight: 650;
+    font-size: var(--t-sm);
+    transition: background-color var(--d-fast) linear;
+  }
+
+  .drop:hover .drop-btn {
+    background: var(--hi);
+  }
+
+  @media (max-width: 620px) {
+    .drop-idle {
+      flex-wrap: wrap;
+    }
+    .drop-btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  /* picked state */
+  .picked {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    text-align: left;
+    padding: 0.5rem 0.4rem;
+    max-height: 340px;
+    overflow: auto;
+  }
+
+  .picked .fn {
+    font-weight: 700;
+    word-break: break-all;
+  }
+
+  .picked .fs {
+    color: color-mix(in srgb, #fff 66%, transparent);
+    font-size: var(--t-sm);
+    margin-bottom: 0.4rem;
+  }
+
+  .picked button {
+    all: unset;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--r-sm);
+    border: 1px solid color-mix(in srgb, #fff 24%, transparent);
+    font-weight: 600;
+    font-size: var(--t-sm);
+    cursor: pointer;
+    transition:
+      background-color var(--d-fast) linear,
+      color var(--d-fast) linear,
+      transform var(--d-base) var(--spring-soft);
+  }
+
+  .picked button:hover,
+  .picked button:focus-visible {
+    background: var(--hi);
+    color: var(--ink-900);
+    transform: translateX(5px);
+  }
+
+  .picked button :global(svg) {
+    width: 20px;
+    height: 20px;
+    flex: none;
+  }
+
+  .hero-alt {
+    margin-top: 1.4rem;
+    font-size: var(--t-sm);
+    color: color-mix(in srgb, #fff 62%, transparent);
+  }
+
+  .hero-alt a {
+    color: #fff;
+    text-decoration-color: color-mix(in srgb, #fff 45%, transparent);
+    text-underline-offset: 3px;
+  }
+
+  .hero-alt a:hover {
+    color: var(--hi);
+  }
+
+  /* ---------- marquee ---------- */
+  .marquee {
+    border-top: 1px solid color-mix(in srgb, #fff 14%, transparent);
+    border-bottom: 1px solid color-mix(in srgb, #fff 14%, transparent);
+    overflow: hidden;
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 12%,
+      #000 88%,
+      transparent
+    );
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 12%,
+      #000 88%,
+      transparent
+    );
+  }
+
+  .marquee-track {
+    display: flex;
+    width: max-content;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .marquee-track {
+      animation: slide 46s linear infinite;
+    }
+  }
+
+  @keyframes slide {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  .marquee ul {
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .marquee li {
+    padding: 0.85rem 1.5rem;
+    font: 700 var(--t-sm) / 1 var(--display);
+    font-variation-settings: 'wdth' 88;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, #fff 55%, transparent);
+    white-space: nowrap;
+    position: relative;
+  }
+
+  .marquee li::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 50%;
+    translate: 0 -50%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--hi) 70%, transparent);
+  }
+
+  /* ---------- chain ---------- */
+  .chain {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  /* A connected strip rather than four separate cards. */
+  .step {
+    position: relative;
+    padding: 1.5rem 1.4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    border-right: 1px solid var(--border);
+    transition: background-color var(--d-base) linear;
+  }
+
+  .step:last-child {
+    border-right: 0;
+  }
+
+  .step:hover {
+    background: color-mix(in srgb, var(--violet) 6%, transparent);
+  }
+
+  @media (max-width: 860px) {
+    .step {
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .step:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  .step-n {
+    position: absolute;
+    top: 1.1rem;
+    right: 1.2rem;
+    font: 800 1.5rem/1 var(--display);
+    font-variation-settings: 'wdth' 68;
+    color: var(--border);
+  }
+
+  .step-ico {
+    color: var(--violet);
+    margin-bottom: 0.5rem;
+  }
+
+  .step-ico :global(svg) {
+    width: 32px;
+    height: 32px;
+  }
+
+  .step b {
+    font: 720 1.12rem/1.2 var(--display);
+  }
+
+  .step-d {
+    color: var(--fg-soft);
+    font-size: var(--t-sm);
+  }
+
+  /* ---------- promises ---------- */
+  .promises {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: var(--s-6) var(--s-5);
+  }
+
+  .promise {
+    padding-top: 1.1rem;
+    border-top: 2px solid var(--fg);
+  }
+
+  .promise-n {
+    display: block;
+    font: 800 0.95rem/1 var(--mono);
+    letter-spacing: 0.1em;
+    color: var(--violet);
+    margin-bottom: 0.8rem;
+  }
+
+  .promise h3 {
+    margin-bottom: 0.6rem;
+  }
+
+  .promise p {
+    color: var(--fg-soft);
+    font-size: var(--t-sm);
+  }
+
+  /* ---------- faq ---------- */
+  .entity {
+    color: var(--fg-soft);
+    margin-bottom: var(--s-6);
+  }
+
+  .faq {
+    display: flex;
+    flex-direction: column;
+  }
+
+  details {
+    border-top: 1px solid var(--border);
+  }
+  details:last-of-type {
+    border-bottom: 1px solid var(--border);
+  }
+
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.15rem 0.2rem;
+    cursor: pointer;
+    font-weight: 650;
+    list-style: none;
+    transition: color var(--d-fast) linear;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary:hover {
+    color: var(--violet);
+  }
+
+  .chev {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    color: var(--fg-soft);
+    transition:
+      transform var(--d-base) var(--spring-soft),
+      background-color var(--d-fast) linear,
+      color var(--d-fast) linear;
+  }
+
+  .chev svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  details[open] .chev {
+    transform: rotate(180deg);
+    background: var(--violet);
+    border-color: var(--violet);
+    color: #fff;
+  }
+
+  .answer {
+    padding: 0 0.2rem 1.3rem;
+    color: var(--fg-soft);
+    max-width: var(--max-prose);
+  }
+
+  /* ---------- cta ---------- */
+  .cta {
+    position: relative;
+    isolation: isolate;
+    background: var(--ink-900);
+    color: #fff;
+    overflow: hidden;
+    text-align: center;
+  }
+
+  .cta-wash {
+    position: absolute;
+    inset: -60% -10% auto -10%;
+    height: 220%;
+    z-index: -1;
+    background:
+      radial-gradient(
+        40% 46% at 50% 10%,
+        color-mix(in srgb, var(--violet) 72%, transparent) 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        36% 40% at 78% 72%,
+        color-mix(in srgb, var(--cyan) 42%, transparent) 0%,
+        transparent 70%
+      );
+    filter: blur(30px);
+    opacity: 0.8;
+  }
+
+  .cta-inner {
+    padding-block: clamp(3.5rem, 8vw, 6rem);
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+  }
+
+  .cta .lede {
+    color: color-mix(in srgb, #fff 78%, transparent);
+    text-align: center;
+  }
+
+  .cta-actions {
+    display: flex;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 0.6rem;
+  }
+</style>
+
+<script>
+  /* Hero drop panel. Pick or drop a file, get a short list of sensible next
+     steps, and hand the file to the workspace through IndexedDB so it is
+     never re-selected or uploaded. */
+  import { handoffPut } from '../scripts/handoff';
+
+  const zone = document.getElementById('stack');
+  const drop = document.getElementById('drop');
+  const input = document.getElementById('file') as HTMLInputElement | null;
+  const idle = document.getElementById('drop-idle');
+  const box = document.getElementById('picked');
+
+  if (zone && drop && input && idle && box) {
+    for (const t of ['dragenter', 'dragover']) {
+      addEventListener(t, (e) => {
+        e.preventDefault();
+        zone.classList.add('over');
+      });
+    }
+    for (const t of ['dragleave', 'drop']) {
+      addEventListener(t, (e) => {
+        e.preventDefault();
+        if (t === 'drop' || !(e as DragEvent).relatedTarget)
+          zone.classList.remove('over');
+      });
+    }
+
+    addEventListener('drop', (e) => {
+      const files = (e as DragEvent).dataTransfer?.files;
+      if (files?.length) picked([...files]);
+    });
+
+    input.addEventListener('change', () => {
+      if (input.files?.length) picked([...input.files]);
+    });
+
+    drop.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        input.click();
+      }
+    });
+
+    // Clicking a suggestion must not re-open the file picker.
+    drop.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('#picked')) e.preventDefault();
+    });
+
+    const SUGGEST: Record<string, [string, string][]> = {
+      pdf: [
+        ['compress', 'Compress it'],
+        ['split', 'Split into parts'],
+        ['organize', 'Reorder or delete pages'],
+        ['ocr', 'Make text searchable'],
+        ['redact', 'Redact sensitive text'],
+        ['protect', 'Add a password'],
+        ['pdf_to_images', 'Export pages as images'],
+      ],
+      image: [
+        ['img_compress', 'Compress it'],
+        ['img_resize', 'Resize it'],
+        ['img_convert', 'Convert the format'],
+        ['img_exif', 'Check hidden metadata'],
+        ['images_to_pdf', 'Turn into a PDF'],
+      ],
+      heic: [
+        ['img_heic', 'Convert to JPEG'],
+        ['img_compress', 'Compress it'],
+        ['images_to_pdf', 'Turn into a PDF'],
+      ],
+      office: [['office_to_pdf', 'Convert to PDF']],
+    };
+
+    const kind = (f: File) => {
+      const n = f.name.toLowerCase();
+      if (n.endsWith('.pdf')) return 'pdf';
+      if (/\.(heic|heif)$/.test(n)) return 'heic';
+      if (/\.(jpe?g|png|webp|avif|gif|bmp|tiff?)$/.test(n)) return 'image';
+      return 'office';
+    };
+
+    const fmt = (n: number) =>
+      n < 1024
+        ? n + ' B'
+        : n < 1048576
+          ? (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB'
+          : (n / 1048576).toFixed(n < 10485760 ? 2 : 1) + ' MB';
+
+    function picked(files: File[]) {
+      const k = kind(files[0]);
+      idle!.hidden = true;
+      box!.hidden = false;
+
+      const total = files.reduce((a, x) => a + x.size, 0);
+      box!.replaceChildren();
+
+      const fn = document.createElement('div');
+      fn.className = 'fn';
+      fn.textContent =
+        files.length > 1 ? `${files.length} files` : files[0].name;
+
+      const fs = document.createElement('div');
+      fs.className = 'fs';
+      fs.textContent = `${fmt(total)} - choose what to do:`;
+
+      box!.append(fn, fs);
+
+      for (const [id, label] of SUGGEST[k]) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.addEventListener('click', async (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          await handoffPut(files);
+          location.href = `/tool.html?id=${id}&handoff=1`;
+        });
+        box!.append(b);
+      }
+    }
+  }
+</script>

@@ -1,0 +1,193 @@
+/* ============================================================
+   Bindery v2 — design tokens
+   Direction: "press room". v1 was flat paper brutalism: 1.5px ink
+   hairlines, 4px radii, hard offset shadows. v2 keeps the identity
+   signals (proof blue, highlighter yellow, crop marks, the Anybody
+   width axis) but renders them with real depth and soft light.
+   ============================================================ */
+
+/* Animatable custom properties. Registering them lets gradients and
+   glows tween smoothly instead of snapping between keyframes. */
+@property --grad-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 180deg;
+}
+@property --glow {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+@property --sweep {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+:root {
+  /* ---- ink / paper ------------------------------------------------ */
+  --ink-900: #05081c;
+  --ink-800: #0a1033;
+  --ink-700: #161d47;
+  --ink-600: #2a3268;
+  --ink-500: #4b5275;
+  --ink-400: #717899;
+  --ink-300: #a9b0cb;
+  --ink-200: #c6ccdf;
+  --ink-100: #e2e6f2;
+
+  --paper: #f1f3fa;
+  --sheet: #ffffff;
+  --sheet-2: #f8f9fd;
+
+  /* ---- accents ----------------------------------------------------- */
+  /* v1's accent was pure proof blue (#2332FF). Shifted toward indigo so the
+     palette reads as a new identity rather than a recolour, while still
+     being plausibly "blue ink". Violet and cyan carry the gradient. */
+  --blue: #4733f0;
+  --blue-d: #3626c4;
+  --blue-l: #8b7bff;
+  --violet: #7b5cff;
+  --cyan: #17c8e0;
+  --hi: #ffe14d;
+  --pink: #ff3d8b;
+  --ok: #0e8f5b;
+  --bad: #c81e4a;
+
+  /* The signature gradient. Used for the hero wash, focus rings on dark
+     surfaces, and the animated rule under section headings. */
+  --signature: linear-gradient(
+    var(--grad-angle),
+    var(--blue) 0%,
+    var(--violet) 45%,
+    var(--cyan) 100%
+  );
+
+  /* ---- semantic ---------------------------------------------------- */
+  --bg: var(--paper);
+  --fg: var(--ink-800);
+  --fg-soft: var(--ink-500);
+  --surface: var(--sheet);
+  --surface-2: var(--sheet-2);
+  --border: var(--ink-200);
+  --border-strong: var(--ink-800);
+
+  /* ---- type -------------------------------------------------------- */
+  --display: 'Anybody Variable', 'Anybody Fallback', 'Segoe UI', system-ui, sans-serif;
+  --body: 'Hanken Grotesk Variable', 'Hanken Grotesk Fallback', 'Segoe UI',
+    system-ui, sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', 'Consolas', monospace;
+
+  /* Fluid scale, 320px -> 1320px viewport. */
+  --t-xs: clamp(0.78rem, 0.76rem + 0.1vw, 0.84rem);
+  --t-sm: clamp(0.88rem, 0.85rem + 0.14vw, 0.95rem);
+  --t-base: clamp(1rem, 0.97rem + 0.17vw, 1.08rem);
+  --t-md: clamp(1.1rem, 1.03rem + 0.33vw, 1.3rem);
+  --t-lg: clamp(1.3rem, 1.18rem + 0.6vw, 1.7rem);
+  --t-xl: clamp(1.7rem, 1.4rem + 1.5vw, 2.6rem);
+  --t-2xl: clamp(2.1rem, 1.5rem + 2.9vw, 3.6rem);
+  /* Capped at 5.4rem so the longest hero line ("every setting,") still fits
+     the hero's text column on a 1320px shell without wrapping to a 4th line. */
+  --t-3xl: clamp(2.6rem, 1.5rem + 5vw, 5.4rem);
+
+  /* ---- space ------------------------------------------------------- */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 6rem;
+  --pad: clamp(1.1rem, 4vw, 3rem);
+  --max: 1320px;
+  --max-prose: 68ch;
+  --section-y: clamp(3.5rem, 8vw, 7.5rem);
+
+  /* ---- radii ------------------------------------------------------- */
+  /* The departure from v1: generous, consistent rounding. */
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 22px;
+  --r-xl: 32px;
+  --r-full: 999px;
+
+  /* ---- elevation --------------------------------------------------- */
+  /* Layered, tinted with the ink hue so shadows read as paper shadow
+     rather than generic grey blur. */
+  --e-1: 0 1px 2px rgb(10 16 51 / 0.05), 0 2px 6px rgb(10 16 51 / 0.04);
+  --e-2: 0 2px 4px rgb(10 16 51 / 0.05), 0 6px 16px rgb(10 16 51 / 0.07);
+  --e-3: 0 4px 8px rgb(10 16 51 / 0.06), 0 14px 32px rgb(10 16 51 / 0.09);
+  --e-4: 0 8px 16px rgb(10 16 51 / 0.07), 0 28px 60px rgb(10 16 51 / 0.13);
+  --e-blue: 0 10px 30px rgb(36 54 255 / 0.28);
+
+  /* ---- motion ------------------------------------------------------ */
+  /* `linear()` approximations give spring physics without a JS library. */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --spring: linear(
+    0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017,
+    1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%,
+    1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.975 57.1%, 0.997 69.8%,
+    1.003 76.9%, 1
+  );
+  --spring-soft: linear(
+    0, 0.014, 0.054 2.2%, 0.213 5%, 0.555 10.1%, 0.724 13.1%, 0.858 16.4%,
+    0.95 20.1%, 0.993 24.1%, 1.012 28.6%, 1.015 34.1%, 1.004 47.6%, 1
+  );
+  --d-fast: 150ms;
+  --d-base: 280ms;
+  --d-slow: 520ms;
+  --d-slower: 900ms;
+
+  color-scheme: light dark;
+}
+
+/* ---- dark mode ----------------------------------------------------- */
+/* v1 had no dark mode. The press-room direction is actually more at home
+   dark, so this is a first-class surface, not an inversion. */
+:root[data-theme='dark'] {
+  --bg: #070a1c;
+  --fg: #eef0fa;
+  --fg-soft: #9aa2c4;
+  --surface: #0e1230;
+  --surface-2: #141941;
+  --border: #272d5c;
+  --border-strong: #3a4178;
+  --paper: #070a1c;
+  --sheet: #0e1230;
+  --sheet-2: #141941;
+  --blue: #6a78ff;
+  --blue-d: #8d98ff;
+
+  --e-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --e-2: 0 2px 4px rgb(0 0 0 / 0.4), 0 6px 16px rgb(0 0 0 / 0.35);
+  --e-3: 0 4px 8px rgb(0 0 0 / 0.4), 0 14px 32px rgb(0 0 0 / 0.45);
+  --e-4: 0 8px 16px rgb(0 0 0 / 0.45), 0 28px 60px rgb(0 0 0 / 0.55);
+  --e-blue: 0 10px 34px rgb(106 120 255 / 0.35);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #070a1c;
+    --fg: #eef0fa;
+    --fg-soft: #9aa2c4;
+    --surface: #0e1230;
+    --surface-2: #141941;
+    --border: #272d5c;
+    --border-strong: #3a4178;
+    --paper: #070a1c;
+    --sheet: #0e1230;
+    --sheet-2: #141941;
+    --blue: #6a78ff;
+    --blue-d: #8d98ff;
+
+    --e-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --e-2: 0 2px 4px rgb(0 0 0 / 0.4), 0 6px 16px rgb(0 0 0 / 0.35);
+    --e-3: 0 4px 8px rgb(0 0 0 / 0.4), 0 14px 32px rgb(0 0 0 / 0.45);
+    --e-4: 0 8px 16px rgb(0 0 0 / 0.45), 0 28px 60px rgb(0 0 0 / 0.55);
+    --e-blue: 0 10px 34px rgb(106 120 255 / 0.35);
+  }
+}

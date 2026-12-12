@@ -1,0 +1,294 @@
+---
+const path = Astro.url.pathname;
+const current = (match: string) =>
+  path === match || path.startsWith(match.replace('.html', ''))
+    ? 'page'
+    : undefined;
+
+const links = [
+  { href: '/tools.html', label: 'PDF tools' },
+  { href: '/image-tools.html', label: 'Image tools' },
+  { href: '/guides.html', label: 'Guides' },
+  { href: '/about.html', label: 'About' },
+];
+---
+
+<header class="masthead glass">
+  <div class="wrap bar">
+    <a class="logo" href="/" aria-label="Bindery home">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect
+            x="4.5"
+            y="2.5"
+            width="17"
+            height="24"
+            rx="2"
+            stroke="currentColor"
+            stroke-width="2.4"></rect>
+          <path
+            d="M10 2.5v24"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"></path>
+          <path
+            d="M14 9h4M14 14h4"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"></path>
+          <rect
+            x="12.5"
+            y="18.5"
+            width="17"
+            height="11"
+            rx="2"
+            fill="var(--bg)"
+            stroke="currentColor"
+            stroke-width="2.4"></rect>
+          <path
+            d="M16.5 24h9"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"></path>
+        </svg>
+      </span>
+      <span class="word">Bindery</span>
+    </a>
+
+    <nav aria-label="Primary">
+      {
+        links.map((l) => (
+          <a href={l.href} aria-current={current(l.href)}>
+            {l.label}
+          </a>
+        ))
+      }
+    </nav>
+
+    <button
+      class="theme-toggle"
+      type="button"
+      aria-label="Switch between light and dark"
+      title="Switch between light and dark"
+    >
+      <svg class="sun" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.6" stroke="currentColor" stroke-width="2"
+        ></circle>
+        <path
+          d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"></path>
+      </svg>
+      <svg class="moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M20 14.2A8.2 8.2 0 1 1 9.8 4a6.6 6.6 0 0 0 10.2 10.2Z"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linejoin="round"></path>
+      </svg>
+    </button>
+
+    <a class="btn blue sm open-ws" href="/tool.html">Open workspace</a>
+  </div>
+</header>
+
+<style>
+  .masthead {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 1px solid var(--border);
+    /* Persists across navigations instead of cross-fading. */
+    view-transition-name: masthead;
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.8rem, 2.5vw, 2rem);
+    height: 68px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    text-decoration: none;
+    font:
+      800 1.4rem/1 var(--display);
+    font-variation-settings: 'wdth' 118;
+    letter-spacing: -0.03em;
+    flex: none;
+  }
+
+  .mark {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    color: var(--blue);
+  }
+
+  .mark svg {
+    width: 30px;
+    height: 30px;
+    transition: transform var(--d-slow) var(--spring);
+  }
+
+  .logo:hover .mark svg {
+    transform: rotate(-7deg) translateY(-2px);
+  }
+
+  nav {
+    display: flex;
+    gap: clamp(0.8rem, 2vw, 1.7rem);
+    margin-left: auto;
+  }
+
+  nav a {
+    text-decoration: none;
+    font-weight: 600;
+    font-size: var(--t-sm);
+    position: relative;
+    padding: 0.35rem 0;
+    color: var(--fg-soft);
+    transition: color var(--d-fast) linear;
+    white-space: nowrap;
+  }
+
+  nav a:hover,
+  nav a[aria-current] {
+    color: var(--fg);
+  }
+
+  nav a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2.5px;
+    border-radius: 2px;
+    background: var(--signature);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform var(--d-base) var(--ease-out);
+  }
+
+  nav a:hover::after,
+  nav a[aria-current]::after {
+    transform: scaleX(1);
+  }
+
+  .theme-toggle {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-full);
+    background: transparent;
+    color: var(--fg-soft);
+    cursor: pointer;
+    flex: none;
+    transition:
+      color var(--d-fast) linear,
+      border-color var(--d-fast) linear,
+      transform var(--d-base) var(--spring-soft);
+  }
+
+  .theme-toggle:hover {
+    color: var(--fg);
+    border-color: var(--fg);
+    transform: rotate(-20deg);
+  }
+
+  .theme-toggle svg {
+    width: 17px;
+    height: 17px;
+    grid-area: 1 / 1;
+    transition:
+      opacity var(--d-base) var(--ease-out),
+      transform var(--d-base) var(--spring-soft);
+  }
+
+  /* Show the icon for the mode you would switch *to*. */
+  .moon {
+    opacity: 0;
+    transform: scale(0.5) rotate(-90deg);
+  }
+
+  :global(html[data-theme='dark']) .sun,
+  :global(html:not([data-theme='light'])) .sun {
+    opacity: 0;
+    transform: scale(0.5) rotate(90deg);
+  }
+  :global(html[data-theme='dark']) .moon,
+  :global(html:not([data-theme='light'])) .moon {
+    opacity: 1;
+    transform: none;
+  }
+  /* Light is the default when no preference is recorded. */
+  @media (prefers-color-scheme: light) {
+    :global(html:not([data-theme='dark'])) .sun {
+      opacity: 1;
+      transform: none;
+    }
+    :global(html:not([data-theme='dark'])) .moon {
+      opacity: 0;
+      transform: scale(0.5) rotate(-90deg);
+    }
+  }
+  :global(html[data-theme='light']) .sun {
+    opacity: 1;
+    transform: none;
+  }
+  :global(html[data-theme='light']) .moon {
+    opacity: 0;
+    transform: scale(0.5) rotate(-90deg);
+  }
+
+  @media (max-width: 900px) {
+    .open-ws {
+      display: none;
+    }
+  }
+
+  @media (max-width: 680px) {
+    nav a:nth-child(n + 3) {
+      display: none;
+    }
+    .logo .word {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const root = document.documentElement;
+  const btn = document.querySelector<HTMLButtonElement>('.theme-toggle');
+
+  btn?.addEventListener('click', () => {
+    const systemDark = matchMedia('(prefers-color-scheme: dark)').matches;
+    const currently = root.dataset.theme ?? (systemDark ? 'dark' : 'light');
+    const next = currently === 'dark' ? 'light' : 'dark';
+
+    const apply = () => {
+      root.dataset.theme = next;
+      try {
+        localStorage.setItem('bindery-theme', next);
+      } catch {}
+    };
+
+    // Cross-fade the whole page when the browser supports it.
+    if (
+      document.startViewTransition &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      document.startViewTransition(apply);
+    } else {
+      apply();
+    }
+  });
+</script>

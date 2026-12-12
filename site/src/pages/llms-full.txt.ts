@@ -1,0 +1,80 @@
+import type { APIRoute } from 'astro';
+import { landingTools, seoContent } from '../data/tools';
+
+/* llms-full.txt: the same catalogue as llms.txt but with the full written
+   copy inline, for assistants that would rather read one document than
+   crawl thirty pages. */
+
+const stripTags = (html: string) =>
+  html
+    .replace(/<\/(p|h2|h3|li|tr)>/gi, '\n')
+    .replace(/<li>/gi, '- ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+export const GET: APIRoute = ({ site }) => {
+  const base = (site?.href ?? 'https://bindery.work.gd/').replace(/\/$/, '');
+
+  const articles = seoContent.articles as Record<
+    string,
+    { title: string; desc: string; summary: string; body: string }
+  >;
+
+  const out: string[] = [
+    '# Bindery - full content',
+    '',
+    `> ${seoContent.entity}`,
+    '',
+    `Source code: ${seoContent.repo}`,
+    `Last updated: ${seoContent.published}`,
+    '',
+    '---',
+    '',
+    '# Tools',
+    '',
+  ];
+
+  for (const t of landingTools) {
+    out.push(`## ${t.h1}`);
+    out.push(`URL: ${base}/${t.slug}.html`);
+    out.push(`Family: ${t.family === 'image' ? 'image' : 'PDF'} | Settings exposed: ${t.optCount}`);
+    out.push('');
+    out.push(t.intro ?? '');
+    out.push('');
+    if (t.tip) {
+      out.push(`Tip: ${t.tip}`);
+      out.push('');
+    }
+    for (const f of t.faq) {
+      out.push(`Q: ${f.q}`);
+      out.push(`A: ${f.a}`);
+      out.push('');
+    }
+  }
+
+  out.push('---', '', '# Guides', '');
+
+  for (const [slug, a] of Object.entries(articles)) {
+    out.push(`## ${a.title}`);
+    out.push(`URL: ${base}/${slug}.html`);
+    out.push('');
+    out.push(a.summary);
+    out.push('');
+    out.push(stripTags(a.body));
+    out.push('');
+  }
+
+  out.push('---', '', '# About', '', stripTags(seoContent.about), '');
+  out.push('---', '', '# Privacy', '', stripTags(seoContent.privacy), '');
+
+  return new Response(out.join('\n'), {
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+};

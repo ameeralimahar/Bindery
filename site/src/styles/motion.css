@@ -1,0 +1,340 @@
+/* ============================================================
+   Bindery v2 — motion layer
+   Built on native CSS: scroll-driven animations, view transitions,
+   @starting-style. No animation library, so motion costs ~0 KB of JS
+   and runs off the main thread.
+
+   Every rule here is additive: if a browser lacks support, the element
+   simply sits in its final state. Nothing is hidden by default without
+   a matching reveal, so content can never get stuck invisible.
+   ============================================================ */
+
+/* ---- 1. Scroll-driven reveals -------------------------------------
+   Replaces v1's IntersectionObserver + .in class dance. The animation
+   is driven by the element's own position in the scrollport. */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal-rise both;
+      animation-timeline: view();
+      /* Start as the element enters, finish once it is 35% up the viewport. */
+      animation-range: entry 5% cover 28%;
+    }
+
+    .reveal-fade {
+      animation: reveal-fade both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+
+    /* Children stagger by index. Set --i on each child. */
+    .stagger > * {
+      animation: reveal-rise both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+
+    /* A rule that draws itself across as the heading arrives. */
+    .draw-rule::after {
+      animation: draw-x both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 30%;
+    }
+
+    /* Parallax drift for layered paper. Depth set per element via --depth. */
+    .drift {
+      animation: drift both linear;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+  }
+}
+
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes reveal-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes draw-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes drift {
+  from {
+    translate: 0 calc(var(--depth, 1) * 42px);
+  }
+  to {
+    translate: 0 calc(var(--depth, 1) * -42px);
+  }
+}
+
+/* ---- 2. Entrance animations (above the fold, time-based) ----------
+   Scroll-driven animation can't run on content already in view at load,
+   so the hero uses plain time-based animation with a stagger. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .enter {
+    animation: reveal-rise var(--d-slow) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 80ms);
+  }
+
+  /* Bindery's signature: the Anybody width axis opens up as the
+     headline lands. Carried over from v1 and pushed further. */
+  .enter-width {
+    animation: open-width var(--d-slower) var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 110ms);
+  }
+}
+
+@keyframes open-width {
+  from {
+    font-variation-settings: 'wdth' 62;
+    opacity: 0;
+    transform: translateY(0.18em);
+  }
+  to {
+    font-variation-settings: 'wdth' 100;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- 3. The animated signature gradient ---------------------------
+   Registered @property makes the angle itself tweenable. */
+
+@media (prefers-reduced-motion: no-preference) {
+  .grad-spin {
+    animation: grad-spin 18s linear infinite;
+  }
+}
+
+@keyframes grad-spin {
+  to {
+    --grad-angle: 540deg;
+  }
+}
+
+/* ---- 4. Crop marks that draw themselves ---------------------------
+   The v1 motif, animated. Four corner brackets scale in from nothing. */
+
+.crop-marks {
+  position: relative;
+}
+.crop-marks::before,
+.crop-marks::after {
+  content: '';
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 2px solid currentColor;
+  opacity: 0.55;
+  pointer-events: none;
+}
+.crop-marks::before {
+  inset: -10px auto auto -10px;
+  border-right: 0;
+  border-bottom: 0;
+  border-top-left-radius: 3px;
+}
+.crop-marks::after {
+  inset: auto -10px -10px auto;
+  border-left: 0;
+  border-top: 0;
+  border-bottom-right-radius: 3px;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .crop-marks::before,
+    .crop-marks::after {
+      animation: mark-in both var(--ease-out);
+      animation-timeline: view();
+      animation-range: entry 10% cover 25%;
+    }
+  }
+}
+
+@keyframes mark-in {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+  to {
+    opacity: 0.55;
+    scale: 1;
+  }
+}
+
+/* ---- 5. Scroll progress bar ---------------------------------------
+   Driven by document scroll, zero JS. */
+
+.scroll-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 3px;
+  z-index: 200;
+  transform-origin: 0 50%;
+  background: var(--signature);
+  scale: 0 1;
+  pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  .scroll-progress {
+    animation: progress linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+
+@keyframes progress {
+  to {
+    scale: 1 1;
+  }
+}
+
+/* ---- 6. View transitions ------------------------------------------
+   Native cross-document transitions: navigation animates without
+   Astro's client router, so still zero JS. */
+
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: vt-out 220ms var(--ease-in-out) both;
+  }
+  ::view-transition-new(root) {
+    animation: vt-in 320ms var(--ease-out) both;
+  }
+
+  /* The masthead and footer persist across navigation instead of
+     cross-fading with the page body. */
+  ::view-transition-group(masthead),
+  ::view-transition-group(footer) {
+    animation-duration: 0ms;
+  }
+}
+
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* ---- 7. Interaction micro-motion ----------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .lift {
+    transition:
+      transform var(--d-base) var(--spring-soft),
+      box-shadow var(--d-base) var(--ease-out),
+      border-color var(--d-fast) linear;
+  }
+  .lift:hover {
+    transform: translateY(-4px);
+  }
+  .lift:active {
+    transform: translateY(-1px) scale(0.995);
+    transition-duration: 80ms;
+  }
+
+  /* A light sweep that crosses a surface on hover. */
+  .sweep {
+    position: relative;
+    overflow: hidden;
+  }
+  .sweep::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      100deg,
+      transparent 35%,
+      color-mix(in srgb, var(--hi) 28%, transparent) 50%,
+      transparent 65%
+    );
+    translate: -120% 0;
+    transition: translate var(--d-slow) var(--ease-out);
+  }
+  .sweep:hover::after {
+    translate: 120% 0;
+  }
+}
+
+/* ---- 8. Popover / dialog entrance ----------------------------------
+   @starting-style gives an entry animation to elements that go from
+   display:none, which previously needed a JS class toggle. */
+
+@media (prefers-reduced-motion: no-preference) {
+  [popover] {
+    transition:
+      opacity var(--d-base) var(--ease-out),
+      transform var(--d-base) var(--spring-soft),
+      overlay var(--d-base) allow-discrete,
+      display var(--d-base) allow-discrete;
+    opacity: 1;
+    transform: none;
+  }
+  [popover]:not(:popover-open) {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  @starting-style {
+    [popover]:popover-open {
+      opacity: 0;
+      transform: translateY(8px) scale(0.97);
+    }
+  }
+}
+
+/* ---- 9. Reduced motion --------------------------------------------
+   One authoritative off switch. Anything above that animates is either
+   inside a no-preference query or neutralised here. */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .scroll-progress {
+    display: none;
+  }
+  @view-transition {
+    navigation: none;
+  }
+}

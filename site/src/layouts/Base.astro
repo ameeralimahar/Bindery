@@ -1,0 +1,159 @@
+---
+import '../styles/fonts.css';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/motion.css';
+import Masthead from '../components/Masthead.astro';
+import Footer from '../components/Footer.astro';
+
+export interface Props {
+  title: string;
+  description: string;
+  /** Path relative to the site root, e.g. "merge-pdf.html". */
+  path: string;
+  /** Extra JSON-LD objects to emit alongside the site-wide graph. */
+  schema?: Record<string, unknown>[];
+  /**
+   * Set when the page renders its own <main>. The workspace needs this:
+   * tool.js builds the UI into #main, so wrapping the slot in another
+   * <main id="main"> here would nest two mains and duplicate the id.
+   */
+  ownMain?: boolean;
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description,
+  path,
+  schema = [],
+  ownMain = false,
+  noindex = false,
+} = Astro.props;
+
+const site = Astro.site?.href.replace(/\/$/, '') ?? 'https://bindery.work.gd';
+const canonical = `${site}/${path.replace(/^\//, '')}`;
+const ogImage = `${site}/assets/og-image.png`;
+
+// Site-wide graph. Page-specific schema is appended by each page.
+const baseSchema = [
+  {
+    '@type': 'Organization',
+    '@id': `${site}/#org`,
+    name: 'Bindery',
+    url: `${site}/`,
+    logo: `${site}/assets/icon-512.png`,
+  },
+  {
+    '@type': 'WebSite',
+    '@id': `${site}/#site`,
+    name: 'Bindery',
+    url: `${site}/`,
+    publisher: { '@id': `${site}/#org` },
+  },
+];
+
+const graph = {
+  '@context': 'https://schema.org',
+  '@graph': [...baseSchema, ...schema],
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+
+    {/* Preload the two self-hosted faces. Stable paths under public/ mean
+        these URLs never change, so the hint can be hard-coded. */}
+    <link
+      rel="preload"
+      href="/assets/fonts/anybody-latin-wdth.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/assets/fonts/hanken-latin-wght.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/assets/favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#f1f3fa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#070a1c" media="(prefers-color-scheme: dark)" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bindery" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <script
+      type="application/ld+json"
+      is:inline
+      set:html={JSON.stringify(graph)}
+    />
+
+    {/* Theme resolution before first paint, so a dark-mode visitor never
+        sees a white flash. Deliberately inline and tiny. */}
+    <script is:inline>
+      (() => {
+        try {
+          const t = localStorage.getItem('bindery-theme');
+          if (t === 'light' || t === 'dark')
+            document.documentElement.dataset.theme = t;
+        } catch {}
+      })();
+    </script>
+  </head>
+
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="scroll-progress" aria-hidden="true"></div>
+
+    <Masthead />
+
+    {
+      ownMain ? (
+        <slot />
+      ) : (
+        <main id="main">
+          <slot />
+        </main>
+      )
+    }
+
+    <Footer />
+
+    {/* Service worker: offline support and installability. Registered after
+        load so it never competes with the first paint for bandwidth, and
+        skipped on localhost so development never serves stale files. */}
+    <script is:inline>
+      if (
+        'serviceWorker' in navigator &&
+        location.protocol.startsWith('http') &&
+        !['localhost', '127.0.0.1'].includes(location.hostname)
+      ) {
+        addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
+        });
+      }
+    </script>
+  </body>
+</html>

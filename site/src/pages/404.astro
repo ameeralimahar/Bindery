@@ -1,0 +1,39 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/content.css';
+---
+
+<Base
+  title="Page not found - Bindery"
+  description="That page does not exist. Here is where to go instead."
+  path="404.html"
+  noindex
+>
+  <div class="wrap-narrow page-head nf">
+    <p class="eyebrow">Error 404</p>
+    <h1>This page has not been bound.</h1>
+    <p class="lede">
+      The address does not match anything here. It may have been a typo, or a
+      link from somewhere that has since changed.
+    </p>
+
+    <div class="row">
+      <a class="btn blue" href="/">Home</a>
+      <a class="btn ghost" href="/tools.html">PDF tools</a>
+      <a class="btn ghost" href="/image-tools.html">Image tools</a>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .nf {
+    padding-bottom: clamp(4rem, 10vw, 8rem);
+  }
+
+  .row {
+    display: flex;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+    margin-top: 2rem;
+  }
+</style>

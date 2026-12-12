@@ -1,0 +1,223 @@
+---
+const year = new Date().getFullYear();
+
+const columns = [
+  {
+    heading: 'PDF tools',
+    links: [
+      { href: '/merge-pdf.html', label: 'Merge' },
+      { href: '/split-pdf.html', label: 'Split' },
+      { href: '/compress-pdf.html', label: 'Compress' },
+      { href: '/ocr-pdf.html', label: 'OCR' },
+      { href: '/redact-pdf.html', label: 'Redact' },
+      { href: '/tools.html', label: 'All PDF tools' },
+    ],
+  },
+  {
+    heading: 'Image tools',
+    links: [
+      { href: '/compress-image.html', label: 'Compress image' },
+      { href: '/convert-image.html', label: 'Convert format' },
+      { href: '/resize-image.html', label: 'Resize' },
+      { href: '/heic-to-jpg.html', label: 'HEIC to JPEG' },
+      { href: '/remove-exif-data.html', label: 'Remove EXIF' },
+      { href: '/image-tools.html', label: 'All image tools' },
+    ],
+  },
+  {
+    heading: 'Learn',
+    links: [
+      { href: '/guides.html', label: 'Guides' },
+      { href: '/guide.html', label: 'Reference' },
+      { href: '/guide.html#ranges', label: 'Page ranges' },
+      { href: '/about.html', label: 'About' },
+      { href: '/privacy.html', label: 'Privacy' },
+    ],
+  },
+];
+---
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <a class="logo" href="/" aria-label="Bindery home">
+          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect
+              x="4.5"
+              y="2.5"
+              width="17"
+              height="24"
+              rx="2"
+              stroke="currentColor"
+              stroke-width="2.4"></rect>
+            <path
+              d="M10 2.5v24"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"></path>
+            <rect
+              x="12.5"
+              y="18.5"
+              width="17"
+              height="11"
+              rx="2"
+              fill="var(--bg)"
+              stroke="currentColor"
+              stroke-width="2.4"></rect>
+            <path
+              d="M16.5 24h9"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"></path>
+          </svg>
+          <span>Bindery</span>
+        </a>
+        <p class="small">
+          PDF and image tools with every setting exposed. No account, no page
+          limits, nothing uploaded.
+        </p>
+      </div>
+
+      {
+        columns.map((col) => (
+          <nav class="foot-col" aria-label={col.heading}>
+            <h4>{col.heading}</h4>
+            {col.links.map((l) => (
+              <a href={l.href}>{l.label}</a>
+            ))}
+          </nav>
+        ))
+      }
+    </div>
+
+    <div class="foot-base">
+      <p class="small">
+        &copy; {year} Bindery. Built on MuPDF, which is licensed under the
+        AGPL-3.0.
+      </p>
+      <p class="small">
+        <a href="https://github.com/ameeralimahar/Bindery" rel="noopener">
+          Source on GitHub
+        </a>
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .foot {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    padding-block: var(--s-8) var(--s-5);
+    view-transition-name: footer;
+  }
+
+  .foot-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+    gap: var(--s-6) var(--s-5);
+  }
+
+  @media (max-width: 860px) {
+    .foot-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .foot-brand {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    text-decoration: none;
+    font: 800 1.3rem/1 var(--display);
+    font-variation-settings: 'wdth' 118;
+    letter-spacing: -0.03em;
+    color: var(--blue);
+  }
+
+  .logo span {
+    color: var(--fg);
+  }
+
+  .logo svg {
+    width: 27px;
+    height: 27px;
+  }
+
+  .small {
+    font-size: var(--t-sm);
+    color: var(--fg-soft);
+  }
+
+  .foot-brand .small {
+    margin-top: 0.8rem;
+    max-width: 30ch;
+  }
+
+  .foot-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: start;
+  }
+
+  .foot-col h4 {
+    font-size: var(--t-sm);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-soft);
+    margin-bottom: 0.3rem;
+    font-family: var(--body);
+    font-weight: 700;
+  }
+
+  .foot-col a {
+    text-decoration: none;
+    font-size: var(--t-sm);
+    color: var(--fg);
+    position: relative;
+    transition: color var(--d-fast) linear;
+  }
+
+  .foot-col a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 1.5px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform var(--d-base) var(--ease-out);
+  }
+
+  .foot-col a:hover {
+    color: var(--blue);
+  }
+  .foot-col a:hover::after {
+    transform: scaleX(1);
+  }
+
+  .foot-base {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem var(--s-5);
+    justify-content: space-between;
+    align-items: center;
+    margin-top: var(--s-7);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--border);
+  }
+
+  .foot-base a {
+    color: var(--fg-soft);
+  }
+  .foot-base a:hover {
+    color: var(--blue);
+  }
+</style>

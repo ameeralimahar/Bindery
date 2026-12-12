@@ -9,3 +9,14 @@ __pycache__/
 Thumbs.db
 .vercel/
 node_modules/
+
+# Astro build output and caches (CI builds the site from source)
+site/dist/
+site/.astro/
+dist/
+
+# Local screenshot/verification output
+site/shots*/
+site/final*/
+site/v[0-9]*/
+site/pages/

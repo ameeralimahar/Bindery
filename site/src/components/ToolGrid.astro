@@ -1,0 +1,183 @@
+---
+import Icon from '../components/Icon.astro';
+import { groups, type Tool } from '../data/tools';
+
+export interface Props {
+  tools: Tool[];
+  groupOrder: string[];
+}
+
+const { tools, groupOrder } = Astro.props;
+
+const present = groupOrder.filter((g) => tools.some((t) => t.group === g));
+
+/* Landing page where one exists, otherwise straight into the workspace.
+   The two desktop-only tools have no landing page, so they link to the
+   workspace and say so on the card. */
+const href = (t: Tool) =>
+  t.slug ? `/${t.slug}.html` : `/tool.html?id=${t.id}`;
+---
+
+<div class="toc">
+  {
+    present.map((g) => (
+      <section class="toc-group" style={`--gc:${groups[g]?.accent ?? 'var(--blue)'}`}>
+        <header>
+          <h3>{g}</h3>
+          <p>{groups[g]?.blurb}</p>
+        </header>
+
+        <div class="toc-rows stagger">
+          {tools
+            .filter((t) => t.group === g)
+            .map((t, i) => (
+              <a class="toc-row" href={href(t)} style={`--i:${i}`}>
+                <span class="row-ico" aria-hidden="true">
+                  <Icon id={t.id} />
+                </span>
+                <span class="row-body">
+                  <span class="row-top">
+                    <span class="nm">{t.title}</span>
+                    <span class="lead" aria-hidden="true" />
+                    <span class="ct">
+                      {t.desktopOnly
+                        ? 'desktop edition only'
+                        : `${t.optCount} option${t.optCount === 1 ? '' : 's'}`}
+                    </span>
+                  </span>
+                  <span class="ds">{t.desc}</span>
+                </span>
+              </a>
+            ))}
+        </div>
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .toc-group {
+    display: grid;
+    grid-template-columns: minmax(150px, 230px) minmax(0, 1fr);
+    gap: var(--s-5) var(--s-6);
+    padding-block: 1.9rem 2.3rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .toc-group:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  @media (max-width: 820px) {
+    .toc-group {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .toc-group header h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 1.5rem;
+  }
+
+  .toc-group header h3::before {
+    content: '';
+    width: 13px;
+    height: 13px;
+    border-radius: 3px;
+    background: var(--gc);
+    rotate: 45deg;
+    flex: none;
+  }
+
+  .toc-group header p {
+    color: var(--fg-soft);
+    font-size: var(--t-sm);
+    margin-top: 0.5rem;
+    max-width: 18em;
+  }
+
+  .toc-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    column-gap: var(--s-7);
+  }
+
+  .toc-row {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr);
+    column-gap: 0.9rem;
+    align-items: start;
+    padding: 0.85rem 0.6rem 0.85rem 0;
+    text-decoration: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    transition:
+      background-color var(--d-fast) linear,
+      padding-left var(--d-base) var(--ease-out);
+  }
+
+  .toc-row:hover {
+    background: color-mix(in srgb, var(--gc) 7%, transparent);
+    padding-left: 0.6rem;
+  }
+
+  .row-ico {
+    display: block;
+    color: var(--gc);
+    transition: transform var(--d-slow) var(--spring);
+  }
+
+  .row-ico :global(svg) {
+    width: 32px;
+    height: 32px;
+  }
+
+  .toc-row:hover .row-ico {
+    transform: rotate(-8deg) scale(1.12);
+  }
+
+  .row-body {
+    display: block;
+    min-width: 0;
+  }
+
+  .row-top {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+  }
+
+  .nm {
+    font-weight: 700;
+    font-size: 1.05rem;
+    transition: color var(--d-fast) linear;
+  }
+
+  .toc-row:hover .nm {
+    color: var(--gc);
+  }
+
+  .lead {
+    flex: 1;
+    border-bottom: 2px dotted var(--ink-300);
+    transform: translateY(-0.25em);
+    min-width: 1rem;
+  }
+
+  .ct {
+    font-size: var(--t-xs);
+    color: var(--fg-soft);
+    white-space: nowrap;
+  }
+
+  .ds {
+    display: block;
+    font-size: var(--t-sm);
+    color: var(--fg-soft);
+    line-height: 1.45;
+    margin-top: 0.15rem;
+  }
+</style>

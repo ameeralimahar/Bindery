@@ -1,0 +1,268 @@
+/* ============================================================
+   Bindery v2 — long-form content
+
+   Styles the HTML that comes out of tools/seo_content.py (tool landing
+   pages, guide articles, About, Privacy). That copy is plain semantic
+   HTML with no classes beyond .answer, so everything here is element
+   selectors scoped under .content.
+   ============================================================ */
+
+.content {
+  max-width: var(--max-prose);
+  font-size: var(--t-base);
+}
+
+.content > * + * {
+  margin-top: 1.1em;
+}
+
+.content h2 {
+  font-size: var(--t-xl);
+  margin-top: 2.2em;
+  margin-bottom: 0.1em;
+  scroll-margin-top: 6rem;
+}
+
+.content h3 {
+  font-size: var(--t-lg);
+  margin-top: 1.8em;
+  margin-bottom: 0.1em;
+  scroll-margin-top: 6rem;
+}
+
+.content h2:first-child,
+.content h3:first-child {
+  margin-top: 0;
+}
+
+.content p {
+  color: var(--fg-soft);
+  text-wrap: pretty;
+}
+
+/* The lead answer: the paragraph a search engine or an assistant is most
+   likely to quote, so it is styled to read as the summary it is. */
+.content .answer {
+  font-size: var(--t-md);
+  color: var(--fg);
+  font-weight: 450;
+  padding-left: 1.1rem;
+  border-left: 3px solid var(--blue);
+}
+
+.content a {
+  color: var(--blue);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.content a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.content ul,
+.content ol {
+  color: var(--fg-soft);
+  padding-left: 1.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.content li::marker {
+  color: var(--blue);
+}
+
+.content strong,
+.content b {
+  color: var(--fg);
+  font-weight: 650;
+}
+
+.content blockquote {
+  margin: 1.6em 0;
+  padding: 1rem 1.3rem;
+  border-left: 3px solid var(--border);
+  background: var(--surface);
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+  color: var(--fg-soft);
+}
+
+.content table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+}
+
+.content th,
+.content td {
+  text-align: left;
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.content th {
+  font-weight: 700;
+  background: var(--surface-2);
+}
+
+/* ---- shared page header --------------------------------------------- */
+
+.page-head {
+  padding-block: clamp(2.5rem, 5vw, 4.5rem) 2rem;
+}
+
+.page-head h1 {
+  font-size: clamp(2.3rem, 1.4rem + 3.6vw, 4.2rem);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 100;
+}
+
+.page-head .lede {
+  margin-top: 1.1rem;
+}
+
+/* Breadcrumb */
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: var(--t-sm);
+  color: var(--fg-soft);
+  margin-bottom: 1rem;
+}
+
+.crumbs a {
+  color: var(--fg-soft);
+  text-decoration: none;
+}
+
+.crumbs a:hover {
+  color: var(--blue);
+}
+
+.crumbs li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.crumbs li + li::before {
+  content: '/';
+  opacity: 0.5;
+}
+
+/* ---- tip callout ------------------------------------------------------ */
+
+.tip {
+  display: flex;
+  gap: 0.9rem;
+  padding: 1.1rem 1.3rem;
+  background: color-mix(in srgb, var(--hi) 20%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--hi) 50%, var(--border));
+  border-radius: var(--r-md);
+  margin-block: 1.6rem;
+}
+
+.tip-label {
+  font: 700 var(--t-xs) / 1.4 var(--body);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-700);
+  flex: none;
+}
+
+.tip p {
+  font-size: var(--t-sm);
+  color: var(--ink-700);
+  margin: 0;
+}
+
+/* ---- related links row ------------------------------------------------- */
+
+.related {
+  margin-top: var(--s-7);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--border);
+}
+
+.related h2 {
+  font-size: var(--t-lg);
+  margin-bottom: 0.9rem;
+}
+
+.related .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ---- FAQ list (shared by landing pages) --------------------------------- */
+
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  margin-top: 1rem;
+}
+
+.faq-list details {
+  border-top: 1px solid var(--border);
+}
+
+.faq-list details:last-of-type {
+  border-bottom: 1px solid var(--border);
+}
+
+.faq-list summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 0.2rem;
+  cursor: pointer;
+  font-weight: 650;
+  list-style: none;
+  transition: color var(--d-fast) linear;
+}
+
+.faq-list summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-list summary:hover {
+  color: var(--blue);
+}
+
+.faq-list summary::after {
+  content: '';
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  rotate: 45deg;
+  translate: 0 -3px;
+  transition: rotate var(--d-base) var(--spring-soft);
+}
+
+.faq-list details[open] summary::after {
+  rotate: 225deg;
+  translate: 0 2px;
+}
+
+.faq-list .answer-body {
+  padding: 0 0.2rem 1.2rem;
+  color: var(--fg-soft);
+  max-width: var(--max-prose);
+  font-size: var(--t-sm);
+}

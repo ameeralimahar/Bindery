@@ -1,0 +1,44 @@
+---
+import Base from '../layouts/Base.astro';
+import { seoContent } from '../data/tools';
+import '../styles/content.css';
+
+const site = 'https://bindery.work.gd';
+
+const schema = [
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${site}/` },
+      { '@type': 'ListItem', position: 2, name: 'Privacy', item: `${site}/privacy.html` },
+    ],
+  },
+];
+---
+
+<Base
+  title="Privacy - Bindery"
+  description="Exactly what does and does not leave your device when you use Bindery."
+  path="privacy.html"
+  schema={schema}
+>
+  <div class="wrap-narrow page-head">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Home</a></li>
+        <li aria-current="page">Privacy</li>
+      </ol>
+    </nav>
+    <h1>Privacy</h1>
+  </div>
+
+  <div class="wrap-narrow page-body">
+    <div class="content" set:html={seoContent.privacy} />
+  </div>
+</Base>
+
+<style>
+  .page-body {
+    padding-bottom: clamp(3rem, 7vw, 6rem);
+  }
+</style>

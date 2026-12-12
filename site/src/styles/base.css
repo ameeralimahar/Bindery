@@ -1,0 +1,367 @@
+/* ============================================================
+   Bindery v2 — base elements and layout primitives
+   ============================================================ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* Offset for the sticky masthead when jumping to an anchor. */
+  scroll-padding-top: 5.5rem;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Lets height/width transition to and from `auto`. */
+@supports (interpolate-size: allow-keywords) {
+  :root {
+    interpolate-size: allow-keywords;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 var(--t-base) / 1.6 var(--body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+  /* Avoids a flash of mismatched colour behind the fixed masthead. */
+  transition: background-color var(--d-base) linear, color var(--d-base) linear;
+}
+
+img,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+/* The `hidden` attribute loses to any component rule that sets `display`,
+   which silently leaves "hidden" elements taking up layout space. Make the
+   attribute win so hidden really means hidden. */
+[hidden] {
+  display: none !important;
+}
+
+a {
+  color: inherit;
+}
+
+p {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--hi);
+  color: var(--ink-800);
+}
+
+/* ---- headings ------------------------------------------------------ */
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--display);
+  margin: 0;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--t-3xl);
+  font-weight: 800;
+  font-variation-settings: 'wdth' 100;
+}
+
+h2 {
+  font-size: var(--t-2xl);
+  font-weight: 760;
+  font-variation-settings: 'wdth' 94;
+}
+
+h3 {
+  font-size: var(--t-lg);
+  font-weight: 720;
+  font-variation-settings: 'wdth' 100;
+}
+
+h4 {
+  font-size: var(--t-md);
+  font-weight: 700;
+}
+
+/* ---- layout primitives --------------------------------------------- */
+
+.wrap {
+  max-width: var(--max);
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+
+.wrap-narrow {
+  max-width: 880px;
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+
+.section {
+  padding-block: var(--section-y);
+}
+
+.prose {
+  max-width: var(--max-prose);
+}
+
+.prose p + p {
+  margin-top: 1.1em;
+}
+
+.stack-y > * + * {
+  margin-top: var(--flow, 1rem);
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: 600 var(--t-xs) / 1 var(--body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--fg-soft);
+}
+
+.eyebrow::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--signature);
+  rotate: 45deg;
+}
+
+.lede {
+  font-size: var(--t-md);
+  color: var(--fg-soft);
+  max-width: 36em;
+  text-wrap: pretty;
+}
+
+/* Section heading with a rule that draws itself in on scroll. */
+.sec-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: var(--s-5) var(--s-7);
+  align-items: end;
+  margin-bottom: var(--s-7);
+  position: relative;
+  padding-bottom: var(--s-5);
+}
+
+.sec-head::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--signature);
+  transform-origin: 0 50%;
+}
+
+@media (max-width: 760px) {
+  .sec-head {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: absolute;
+  left: 50%;
+  translate: -50% -120%;
+  z-index: 300;
+  background: var(--blue);
+  color: #fff;
+  padding: 0.7rem 1.2rem;
+  border-radius: 0 0 var(--r-md) var(--r-md);
+  font-weight: 600;
+  text-decoration: none;
+  transition: translate var(--d-base) var(--ease-out);
+}
+.skip:focus-visible {
+  translate: -50% 0;
+}
+
+/* ---- buttons -------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border: 1.5px solid var(--border-strong);
+  background: transparent;
+  color: var(--fg);
+  font: 600 var(--t-base) / 1 var(--body);
+  padding: 0.95rem 1.6rem;
+  border-radius: var(--r-full);
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--d-fast) linear,
+    color var(--d-fast) linear,
+    border-color var(--d-fast) linear,
+    transform var(--d-base) var(--spring-soft),
+    box-shadow var(--d-base) var(--ease-out);
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+}
+.btn:active {
+  transform: translateY(0) scale(0.98);
+  transition-duration: 80ms;
+}
+
+.btn.primary {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: var(--fg);
+}
+.btn.primary:hover {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+  box-shadow: var(--e-blue);
+}
+
+.btn.blue {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+}
+.btn.blue:hover {
+  background: var(--blue-d);
+  border-color: var(--blue-d);
+  box-shadow: var(--e-blue);
+}
+
+.btn.ghost {
+  border-color: var(--border);
+}
+.btn.ghost:hover {
+  border-color: var(--fg);
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+
+.btn.sm {
+  padding: 0.6rem 1.1rem;
+  font-size: var(--t-sm);
+}
+
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn svg {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+}
+
+/* On the dark hero band, buttons invert. */
+.on-dark .btn {
+  border-color: color-mix(in srgb, #fff 32%, transparent);
+  color: #fff;
+}
+.on-dark .btn.primary {
+  background: #fff;
+  color: var(--ink-900);
+  border-color: #fff;
+}
+.on-dark .btn.primary:hover {
+  background: var(--hi);
+  border-color: var(--hi);
+  color: var(--ink-900);
+}
+.on-dark .btn.ghost:hover {
+  background: color-mix(in srgb, #fff 12%, transparent);
+  border-color: #fff;
+}
+.on-dark :focus-visible {
+  outline-color: var(--hi);
+}
+
+/* ---- surfaces -------------------------------------------------------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--e-1);
+}
+
+.card.lift:hover {
+  box-shadow: var(--e-3);
+  border-color: color-mix(in srgb, var(--blue) 40%, var(--border));
+}
+
+/* Frosted surface used by the masthead and overlays. */
+.glass {
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .glass {
+    background: var(--bg);
+  }
+}
+
+/* ---- tables & code --------------------------------------------------- */
+
+code,
+kbd,
+samp {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 0.1em 0.38em;
+}
+
+hr {
+  border: 0;
+  height: 1px;
+  background: var(--border);
+  margin-block: var(--s-6);
+}

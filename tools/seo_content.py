@@ -77,8 +77,9 @@ PRIVACY = """
 <h2>Network requests</h2>
 <ul>
 <li><b>The website itself</b> is delivered by GitHub Pages. Like any web host, it may keep standard server logs, such as your IP address and the pages requested, under its own privacy policy.</li>
-<li><b>Fonts</b> are loaded from Google Fonts. Google receives a font request that includes your IP address. If you are offline or block it, the site uses system fonts.</li>
+<li><b>Fonts</b> are served from this site itself, not from Google Fonts or any other third party, so no font request reveals your IP address to anyone but the web host. If a font fails to load, the site uses system fonts and works the same.</li>
 <li><b>OCR</b> downloads the Tesseract.js engine and language data from the jsDelivr content network the first time you use it. Only the engine is downloaded; your document is not sent.</li>
+<li><b>HEIC conversion</b> loads a decoder from this site the first time you use that one tool, because browsers do not include one. Your photo is decoded on your device and is not sent anywhere.</li>
 </ul>
 <h2>Analytics and advertising</h2>
 <p>Bindery currently runs no analytics and no advertising. If that changes, this page will be updated first.</p>

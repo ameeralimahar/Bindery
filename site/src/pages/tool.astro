@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/workspace.css';
+
+/* The workspace shell.
+
+   Everything inside #side and #main is rendered at runtime by
+   assets/tool.js, which is carried over from v1 untouched. This page only
+   has to provide the skeleton it expects and load the engine in the same
+   order as before: engine.js (back-end detection) -> app.js (shared
+   helpers and the B global) -> tool.js (the workspace itself).
+
+   Scripts live in public/assets and are loaded with plain <script defer>
+   rather than being bundled, because pdf-worker.js resolves the MuPDF
+   WebAssembly relative to its own URL via import.meta.url. Letting Vite
+   hash and move those files would break that resolution. */
+---
+
+<Base
+  title="Workspace - Bindery"
+  description="Run any Bindery PDF or image tool in your browser. Nothing is uploaded."
+  path="tool.html"
+  ownMain
+  noindex
+>
+  <div class="wrap ws">
+    <nav class="side" id="side" aria-label="Tools"></nav>
+    <main id="main">
+      <p class="ws-loading">Loading tools&hellip;</p>
+    </main>
+  </div>
+
+  <script is:inline src="/assets/engine.js" defer></script>
+  <script is:inline src="/assets/app.js" defer></script>
+  <script is:inline src="/assets/tool.js" defer></script>
+</Base>
+
+<style>
+  .ws-loading {
+    color: var(--fg-soft);
+    padding-block: 2rem;
+  }
+</style>

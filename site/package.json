@@ -1,0 +1,22 @@
+{
+  "name": "bindery-site",
+  "type": "module",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Bindery v2 site: Astro static build, zero framework JS shipped.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test:images": "node scripts/test-image-tools.mjs",
+    "test:pages": "node scripts/check-all.mjs",
+    "shot": "node scripts/shot.mjs dist shots index.html"
+  },
+  "dependencies": {
+    "astro": "^5.18.2"
+  },
+  "devDependencies": {
+    "playwright": "^1.57.0"
+  }
+}
