@@ -131,6 +131,29 @@ await new Promise((r) => server.listen(4455, r));
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext();
+/* tool.html loads engine.js, which probes the live conversion API. Local
+   origins are not in ALLOWED_ORIGINS, so stub those calls in this test. */
+await ctx.route('https://api.bindery.work.gd/**', async (route) => {
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-headers': '*',
+  };
+  if (route.request().method() === 'OPTIONS') {
+    return route.fulfill({ status: 204, headers: cors });
+  }
+  const path = new URL(route.request().url()).pathname;
+  const body =
+    path === '/api/capabilities'
+      ? { ocr: true, office: true, word: true }
+      : { ok: true };
+  return route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    headers: cors,
+    body: JSON.stringify(body),
+  });
+});
 const page = await ctx.newPage();
 
 const consoleErrors = [];
