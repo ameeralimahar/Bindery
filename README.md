@@ -39,12 +39,26 @@ The Astro build emits a landing page per browser tool, guides, About, Privacy, `
 
 Double-click `run.bat`. It creates a virtual environment, installs packages, starts the server and opens http://127.0.0.1:8010. If `site/dist` is missing, the server falls back to the legacy `frontend/` files and prints the build command. OCR needs Tesseract and Office to PDF needs LibreOffice; see the reference guide.
 
-Docker (full image with Tesseract and LibreOffice): `docker build -t bindery . && docker run -p 7860:7860 bindery`. The image builds the Astro site and serves `site/dist`. Add login and rate limiting before exposing it publicly.
+Docker (full image with Tesseract and LibreOffice): `docker build -t bindery . && docker run -p 7860:7860 bindery`. The image builds the Astro site and serves `site/dist`.
+
+## Public API on a small VM
+
+The static site at `https://bindery.work.gd` keeps the 21 browser tools on-device. PDF to Word and Office to PDF call `https://api.bindery.work.gd` when `site/public/edition.json` sets `apiBase`.
+
+On a 1 OCPU / 1 GB Oracle Cloud VM:
+
+```
+docker compose up -d --build
+```
+
+`docker-compose.yml` binds the API to `127.0.0.1:8000` only. Put Caddy in front with the sample in `deploy/Caddyfile` so `api.bindery.work.gd` terminates TLS and proxies to that port. The compose file sets upload, concurrency and rate-limit caps sized for that VM.
 
 ## Tests
 
 ```
 node tests/run.mjs
+python tests/test_backend.py
+python tools/check_seo.py
 cd site && npm ci && npm run build && npm run test:pages && npm run test:images
 ```
 

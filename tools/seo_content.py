@@ -1,9 +1,11 @@
 """Written content for Bindery's search and AI-search pages.
-Everything here must stay true to how the product actually works (browser edition, nothing uploaded).
+Everything here must stay true to how the product actually works: the 21
+browser tools stay on-device; PDF to Word and Office to PDF use the
+conversion API when it is configured.
 If a feature changes, update the matching text.
 """
 
-PUBLISHED = "2026-12-08"
+PUBLISHED = "2026-12-26"
 REPO = "https://github.com/ameeralimahar/Bindery"
 
 TAGLINE = "Free PDF tools that run in your browser"
@@ -47,10 +49,10 @@ TOOL_GUIDES = {
 HOME_FAQ = [
     ("What is Bindery?", "Bindery is a free PDF toolkit that runs inside your web browser. It merges, splits, compresses, redacts, OCRs, protects and converts PDFs without sending your files to a server."),
     ("Is Bindery really free?", "Yes. There is no account, no page or file-count limit, no watermark and no paid tier."),
-    ("Are my files uploaded anywhere?", "No. In the browser edition every tool runs on your own device using WebAssembly, so your documents never leave it. The only network use is downloading the website itself and, for OCR, the recognition engine."),
+    ("Are my files uploaded anywhere?", "The 21 browser tools run on your own device using WebAssembly, so those documents never leave it. PDF to Word and Office to PDF cannot run in a browser, so those two conversions upload the file to Bindery's conversion API and return the result. The API does not keep the file after the job finishes."),
     ("Which PDF tools does Bindery have?", "Merge, split, organize pages, remove blank pages, booklet order, rotate, crop, compress, repair, OCR, watermark, page numbers, metadata, protect, unlock, redact, PDF to images, extract images, images to PDF, PDF to text and compare."),
     ("Does Bindery work offline?", "Yes, after your first visit. The site caches itself and can be installed as an app, so the tools keep working without an internet connection. OCR needs a connection the first time to download its language data."),
-    ("What is the desktop edition?", "A version you run on your own computer with a small Python server. It has the same tools plus PDF to Word and Office to PDF, which need software a browser cannot run."),
+    ("What is the desktop edition?", "A version you run on your own computer with a small Python server. It has the same tools plus PDF to Word and Office to PDF, which need software a browser cannot run. On the website those two conversions use Bindery's cloud API when it is available."),
 ]
 
 ABOUT = """
@@ -58,9 +60,9 @@ ABOUT = """
 <h2>Why it exists</h2>
 <p>Most online PDF tools ask you to upload your file to a server, limit how much you can do for free, and hide the settings that matter. Bindery was built to do the opposite: process everything locally, never ask for an account, and expose the advanced options, such as splitting by file size, redacting with regular expressions and setting AES-256 permissions.</p>
 <h2>How it works</h2>
-<p>Bindery uses <a href="https://mupdf.com">MuPDF</a>, a well-established PDF engine, compiled to WebAssembly so it runs inside your browser. OCR uses Tesseract.js. When you pick a file, it is read by the page itself and handed to a background worker on your device. Nothing is sent to a server to be processed.</p>
+<p>Bindery uses <a href="https://mupdf.com">MuPDF</a>, a well-established PDF engine, compiled to WebAssembly so it runs inside your browser. OCR uses Tesseract.js. When you pick a file for a browser tool, it is read by the page itself and handed to a background worker on your device. Those files are not sent to a server to be processed.</p>
 <h2>Two editions</h2>
-<p>The website is the browser edition. A desktop edition, started with a small Python server on your own computer, adds PDF to Word and Office to PDF conversion. Both share the same interface.</p>
+<p>The website is the browser edition. PDF to Word and Office to PDF run on Bindery's conversion API when it is available, because a browser cannot host LibreOffice or pdf2docx. A desktop edition, started with a small Python server on your own computer, can run those same conversions locally. Both share the same interface.</p>
 <h2>Open source</h2>
 <p>The source code is public on <a href="https://github.com/ameeralimahar/Bindery">GitHub</a>. You can read exactly what runs, report problems, or suggest tools by opening an issue there.</p>
 <h2>Contact</h2>
@@ -68,10 +70,11 @@ ABOUT = """
 """
 
 PRIVACY = """
-<p class="answer">Bindery does not upload your PDF files. This page explains exactly what does and does not leave your device.</p>
-<p><i>Last updated: 8 December 2026.</i></p>
+<p class="answer">Bindery keeps the 21 browser tools on your device. PDF to Word and Office to PDF upload the file to Bindery's conversion API. This page explains exactly what does and does not leave your device.</p>
+<p><i>Last updated: 26 December 2026.</i></p>
 <h2>Your files</h2>
-<p>In the browser edition, every tool runs on your device. The files you choose are read by the page and processed in a background worker. They are not sent to Bindery or to any third party. Results are created in your browser and downloaded from there. Closing the tab discards them.</p>
+<p>In the browser edition, the 21 WebAssembly and image tools run on your device. The files you choose are read by the page and processed in a background worker. They are not sent to Bindery or to any third party. Results are created in your browser and downloaded from there. Closing the tab discards them.</p>
+<p>PDF to Word and Office to PDF cannot run in a browser. When Bindery's conversion API is available, those two tools upload the file you chose to <code>api.bindery.work.gd</code>, convert it, and return the result. The API processes the job in memory and temporary files, then discards them. It does not keep a copy of your document after the response is sent. If the API is unreachable, those two tools stay disabled and nothing is uploaded.</p>
 <h2>What is stored on your device</h2>
 <p>To work offline, the site stores its own pages and the PDF engine in your browser cache. When you pick a file on the home page and open a tool, the file is held briefly in your browser's local database so the next page can open it, and it is removed as soon as it is read. Bindery sets no tracking cookies.</p>
 <h2>Network requests</h2>
@@ -80,6 +83,7 @@ PRIVACY = """
 <li><b>Fonts</b> are served from this site itself, not from Google Fonts or any other third party, so no font request reveals your IP address to anyone but the web host. If a font fails to load, the site uses system fonts and works the same.</li>
 <li><b>OCR</b> downloads the Tesseract.js engine and language data from the jsDelivr content network the first time you use it. Only the engine is downloaded; your document is not sent.</li>
 <li><b>HEIC conversion</b> loads a decoder from this site the first time you use that one tool, because browsers do not include one. Your photo is decoded on your device and is not sent anywhere.</li>
+<li><b>PDF to Word and Office to PDF</b> send the chosen file to Bindery's conversion API at <code>api.bindery.work.gd</code>. Like any web host, that server may keep standard request logs, such as your IP address. The other tools do not make this request.</li>
 </ul>
 <h2>Analytics and advertising</h2>
 <p>Bindery currently runs no analytics and no advertising. If that changes, this page will be updated first.</p>

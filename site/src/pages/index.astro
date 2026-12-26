@@ -40,8 +40,8 @@ const chain = [
 
 const promises = [
   {
-    title: 'Nothing is uploaded',
-    body: 'Every tool runs inside your browser with WebAssembly. In the desktop edition it runs on a server at 127.0.0.1. Either way, no one else receives your files.',
+    title: 'Browser tools stay local',
+    body: 'The 21 browser tools run inside your browser with WebAssembly. PDF to Word and Office to PDF use Bindery\'s conversion API. In the desktop edition everything runs on a server at 127.0.0.1.',
   },
   {
     title: 'No account, no limits',
@@ -1133,14 +1133,30 @@ const marquee = [
     const icon = (id: string) =>
       `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id] ?? ICONS.compress}</svg>`;
 
-    let edition: 'browser' | 'server' | null = null;
+    let edition: 'browser' | 'server' | 'cloud' | null = null;
     const editionMode = async () => {
       if (edition) return edition;
       try {
         const r = await fetch('/edition.json', { cache: 'no-store' });
         if (r.ok) {
           const j = await r.json();
-          edition = j?.mode === 'server' ? 'server' : 'browser';
+          if (j?.mode === 'server') {
+            edition = 'server';
+            return edition;
+          }
+          const apiBase = String(j?.apiBase || '').replace(/\/$/, '');
+          if (apiBase) {
+            try {
+              const h = await fetch(apiBase + '/api/health', {
+                cache: 'no-store',
+              });
+              if (h.ok && (await h.json()).ok) {
+                edition = 'cloud';
+                return edition;
+              }
+            } catch {}
+          }
+          edition = 'browser';
           return edition;
         }
       } catch {}
@@ -1176,21 +1192,21 @@ const marquee = [
       sizeEl!.textContent = fmt(total);
       grid!.replaceChildren();
 
-      if (k === 'office' && mode !== 'server') {
-        leadEl!.textContent = 'Desktop edition needed';
+      if (k === 'office' && mode !== 'server' && mode !== 'cloud') {
+        leadEl!.textContent = 'Conversion API needed';
         const note = document.createElement('p');
         note.className = 'picked-note';
         note.textContent =
-          'Word, Excel and PowerPoint conversion needs the desktop edition, which can run LibreOffice. In the browser, drop a PDF, image or HEIC file instead.';
+          'Word, Excel and PowerPoint conversion needs Bindery\'s conversion API or the desktop edition. In the browser, drop a PDF, image or HEIC file instead.';
         grid!.append(note);
         return;
       }
 
       leadEl!.textContent = 'Choose what to do';
       const suggestions =
-        k === 'office' && mode === 'server'
+        k === 'office' && (mode === 'server' || mode === 'cloud')
           ? SUGGEST.office
-          : SUGGEST[k].filter(([id]) => mode === 'server' || id !== 'office_to_pdf');
+          : SUGGEST[k].filter(([id]) => mode === 'server' || mode === 'cloud' || id !== 'office_to_pdf');
 
       for (const [id, label] of suggestions) {
         const b = document.createElement('button');

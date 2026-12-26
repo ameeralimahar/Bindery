@@ -120,7 +120,7 @@ function toc(el, tools, { q = "", group = "" } = {}) {
       <header><h3>${g}</h3><p>${GROUPS[g].blurb}</p></header>
       <div class="toc-rows">${list.filter(t => t.group === g).map(t => `
         <a class="toc-row" href="tool.html?id=${t.id}">${ICON(t.id)}
-          <div><div class="l1"><span class="nm">${t.title}</span><span class="lead"></span><span class="ct">${Engine.unavailable(t.id) ? "desktop edition only" : t.opts.length + " option" + (t.opts.length === 1 ? "" : "s")}</span></div>
+          <div><div class="l1"><span class="nm">${t.title}</span><span class="lead"></span><span class="ct">${Engine.unavailable(t.id) ? "desktop edition only" : Engine.usesCloud(t.id) ? "cloud API" : t.opts.length + " option" + (t.opts.length === 1 ? "" : "s")}</span></div>
           <div class="ds">${t.desc || ""}</div></div></a>`).join("")}</div>
     </div>`).join("");
   return list.length;

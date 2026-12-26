@@ -1,0 +1,32 @@
+# Sample Caddy config for the Bindery conversion API on an Oracle Cloud VM.
+# Install Caddy, copy this file to /etc/caddy/Caddyfile, then:
+#   sudo systemctl reload caddy
+#
+# The API container binds 127.0.0.1:8000, so only Caddy on this host can reach it.
+
+api.bindery.work.gd {
+	encode gzip
+
+	request_body {
+		max_size 50MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# OCR can run up to 300s; leave a little headroom above that.
+	reverse_proxy 127.0.0.1:8000 {
+		transport http {
+			dial_timeout 10s
+			response_header_timeout 360s
+			read_timeout 360s
+			write_timeout 360s
+		}
+	}
+}

@@ -54,7 +54,7 @@ export interface Tool {
   intro: string | null;
   tip: string | null;
   faq: { q: string; a: string }[];
-  /** True when the browser edition cannot run it. */
+  /** True when the tool needs the conversion API or the desktop server. */
   desktopOnly: boolean;
   family: 'pdf' | 'image';
 }
