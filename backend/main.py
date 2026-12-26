@@ -4,28 +4,66 @@ Every tool is declared once in TOOLS (metadata + option schema) and implemented
 as a function (files, opts) -> list[(filename, bytes)]. The React frontend builds
 its forms from GET /api/tools, so adding a tool only requires editing this file.
 """
+import asyncio
 import difflib
 import html
 import io
+import logging
 import os
 import re
 import shutil
+import signal
 import subprocess
+import sys
 import tempfile
+import threading
+import time
 import zipfile
+from collections import defaultdict, deque
 from pathlib import Path
 
 import fitz  # PyMuPDF
 import pikepdf
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, Response
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
-import asyncio
+log = logging.getLogger("bindery")
+if not log.handlers:
+    logging.basicConfig(level=logging.INFO)
 
-MAX_BYTES = int(os.environ.get("MAX_UPLOAD_MB", "100")) * 1024 * 1024  # per file
-JOBS = asyncio.Semaphore(int(os.environ.get("MAX_CONCURRENT_JOBS", "3")))
+# Per-file default stays backward compatible with the desktop edition (100 MB).
+# Public docker-compose deployments override this to 25.
+MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "100"))
+MAX_BYTES = MAX_UPLOAD_MB * 1024 * 1024
+MAX_TOTAL_UPLOAD_MB = int(os.environ.get("MAX_TOTAL_UPLOAD_MB", "50"))
+MAX_TOTAL_BYTES = MAX_TOTAL_UPLOAD_MB * 1024 * 1024
+MAX_FILES_PER_REQUEST = int(os.environ.get("MAX_FILES_PER_REQUEST", "20"))
+MAX_CONCURRENT_JOBS = max(1, int(os.environ.get("MAX_CONCURRENT_JOBS", "3")))
+RATE_LIMIT_PER_MIN = int(os.environ.get("RATE_LIMIT_PER_MIN", "20"))
+LIBREOFFICE_TIMEOUT = int(os.environ.get("LIBREOFFICE_TIMEOUT", "120"))
+OCR_TIMEOUT = int(os.environ.get("OCR_TIMEOUT", "300"))
+PDF2DOCX_TIMEOUT = int(os.environ.get("PDF2DOCX_TIMEOUT", "120"))
+UPLOAD_CHUNK = 64 * 1024
+HEAVY_TOOLS = {"ocr", "pdf_to_word", "office_to_pdf"}
+
+_DEFAULT_ORIGINS = (
+    "https://bindery.work.gd,https://www.bindery.work.gd,"
+    "http://localhost:4321,http://127.0.0.1:4321,"
+    "http://localhost:8010,http://127.0.0.1:8010,"
+    "http://localhost:8000,http://127.0.0.1:8000,"
+    "http://localhost:7860,http://127.0.0.1:7860"
+)
+ALLOWED_ORIGINS = [
+    o.strip()
+    for o in os.environ.get("ALLOWED_ORIGINS", _DEFAULT_ORIGINS).split(",")
+    if o.strip()
+]
+
+JOBS = asyncio.Semaphore(MAX_CONCURRENT_JOBS)
+HEAVY = asyncio.Semaphore(1)
 app = FastAPI(title="PDF Toolkit")
 
 
@@ -71,7 +109,202 @@ def to_bytes(doc: fitz.Document, **kw) -> bytes:
 
 
 def stem(name: str) -> str:
-    return Path(name).stem
+    return Path(sanitize_filename(name)).stem
+
+
+_UNSAFE_FILENAME = re.compile(r'[\x00-\x1f\x7f"\\/:*?<>|\r\n]+')
+
+
+def sanitize_filename(name: str, fallback: str = "download") -> str:
+    """Make a download name safe for Content-Disposition and zip entries."""
+    name = os.path.basename(str(name or "")).replace("\x00", "")
+    name = _UNSAFE_FILENAME.sub("_", name).strip(" .")
+    if not name or name in {".", ".."}:
+        return fallback
+    return name[:180]
+
+
+def clamp_int(value, lo, hi, default):
+    try:
+        n = int(float(value))
+    except (TypeError, ValueError):
+        n = default
+    return max(lo, min(hi, n))
+
+
+def clamp_float(value, lo, hi, default):
+    try:
+        n = float(value)
+    except (TypeError, ValueError):
+        n = default
+    if n != n:  # NaN
+        n = default
+    return max(lo, min(hi, n))
+
+
+# Numeric option bounds. Anything not listed is left alone unless it is a
+# generic number field, which is clamped to a conservative range.
+_OPT_BOUNDS = {
+    "dpi": (36, 400, 150),
+    "quality": (1, 100, 80),
+    "n": (1, 500, 5),
+    "max_mb": (0.1, 50, 5),
+    "top": (0, 2000, 0),
+    "right": (0, 2000, 0),
+    "bottom": (0, 2000, 0),
+    "left": (0, 2000, 0),
+    "size": (4, 200, 12),
+    "angle": (-360, 360, 45),
+    "opacity": (0, 1, 0.25),
+    "start": (0, 100000, 1),
+    "margin": (0, 200, 0),
+    "min_size": (1, 4000, 50),
+    "max_px": (0, 10000, 0),
+    "percent": (1, 400, 50),
+    "width": (0, 10000, 0),
+    "height": (0, 10000, 0),
+    "x": (0, 10000, 0),
+    "y": (0, 10000, 0),
+    "custom_angle": (-360, 360, 0),
+    "target_kb": (1, 50000, 500),
+}
+
+
+def clamp_options(tool: dict, opts: dict) -> dict:
+    """Clamp numeric tool options to safe bounds before any work starts."""
+    if not isinstance(opts, dict):
+        raise ValueError("Bad options")
+    out = dict(opts)
+    schema = {o["name"]: o for o in tool.get("opts") or []}
+    pages = out.get("pages")
+    if isinstance(pages, str) and len(pages) > 400:
+        raise ValueError("Page range is too long")
+    ranges = out.get("ranges")
+    if isinstance(ranges, str) and len(ranges) > 800:
+        raise ValueError("Page ranges are too long")
+    lang = out.get("lang")
+    if lang is not None:
+        lang = str(lang)
+        if not re.fullmatch(r"[A-Za-z0-9+_-]{1,40}", lang):
+            raise ValueError("Unsupported OCR language")
+        out["lang"] = lang
+    for name, spec in schema.items():
+        if name not in out or spec.get("type") != "number":
+            continue
+        lo, hi, default = _OPT_BOUNDS.get(name, (-100000, 100000, 0))
+        raw = out[name]
+        if name in {"max_mb", "opacity", "angle", "custom_angle", "margin",
+                    "top", "right", "bottom", "left", "size"}:
+            out[name] = clamp_float(raw, lo, hi, default if spec.get("default") is None else spec.get("default"))
+        else:
+            d = spec.get("default")
+            try:
+                d = int(d) if d is not None and d != "" else default
+            except (TypeError, ValueError):
+                d = default
+            out[name] = clamp_int(raw, lo, hi, d)
+    return out
+
+
+def _kill_process_group(proc: subprocess.Popen) -> None:
+    if proc.poll() is not None:
+        return
+    try:
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                capture_output=True, timeout=10,
+            )
+        else:
+            os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError, OSError, subprocess.TimeoutExpired):
+        try:
+            proc.kill()
+        except OSError:
+            pass
+    try:
+        proc.wait(timeout=5)
+    except Exception:
+        pass
+
+
+def run_checked(cmd, timeout: int, cwd=None) -> subprocess.CompletedProcess:
+    """Run a command in its own process group and kill the group on timeout."""
+    proc = subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=True,
+        cwd=cwd,
+    )
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        _kill_process_group(proc)
+        log.error("command timed out after %ss: %s", timeout, cmd[0])
+        raise
+    if proc.returncode != 0:
+        log.error("command failed (%s): %s", proc.returncode, (stderr or b"")[-2000:])
+        raise subprocess.CalledProcessError(proc.returncode, cmd, stdout, stderr)
+    return subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
+
+
+async def read_upload_limited(upload: UploadFile, max_bytes: int) -> bytes:
+    """Read an upload in chunks and abort as soon as it exceeds max_bytes."""
+    chunks: list[bytes] = []
+    total = 0
+    while True:
+        chunk = await upload.read(UPLOAD_CHUNK)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(413, "File too large")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
+def client_ip(request: Request) -> str:
+    real = (request.headers.get("x-real-ip") or "").strip()
+    if real:
+        return real.split(",")[0].strip()
+    forwarded = (request.headers.get("x-forwarded-for") or "").strip()
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    if request.client and request.client.host:
+        return request.client.host
+    return "unknown"
+
+
+class SlidingWindowLimiter:
+    def __init__(self, limit: int, window: float = 60.0):
+        self.limit = limit
+        self.window = window
+        self._hits: dict[str, deque] = defaultdict(deque)
+        self._lock = threading.Lock()
+        self._last_gc = time.monotonic()
+
+    def allow(self, key: str) -> bool:
+        if self.limit <= 0:
+            return True
+        now = time.monotonic()
+        with self._lock:
+            q = self._hits[key]
+            cutoff = now - self.window
+            while q and q[0] <= cutoff:
+                q.popleft()
+            if len(q) >= self.limit:
+                return False
+            q.append(now)
+            if now - self._last_gc > 60:
+                stale = [k for k, v in self._hits.items() if not v or v[-1] <= cutoff]
+                for k in stale:
+                    self._hits.pop(k, None)
+                self._last_gc = now
+            return True
+
+
+LIMITER = SlidingWindowLimiter(RATE_LIMIT_PER_MIN)
 
 
 # ------------------------------------------------------------------- tools
@@ -308,12 +541,12 @@ def ocr(files, o):
     with tempfile.TemporaryDirectory() as d:
         src, dst = Path(d, "in.pdf"), Path(d, "out.pdf")
         src.write_bytes(data)
-        cmd = ["ocrmypdf", "-l", o.get("lang") or "eng", "--output-type", "pdf"]
+        cmd = ["ocrmypdf", "-l", o.get("lang") or "eng", "--output-type", "pdf", "--jobs", "1"]
         cmd.append("--force-ocr" if o.get("force") else "--skip-text")
         if o.get("deskew"): cmd.append("--deskew")
         if o.get("rotate"): cmd.append("--rotate-pages")
         if o.get("clean"): cmd.append("--clean")
-        subprocess.run(cmd + [str(src), str(dst)], check=True, capture_output=True, timeout=1800)
+        run_checked(cmd + [str(src), str(dst)], timeout=OCR_TIMEOUT)
         return [(f"{stem(name)}_ocr.pdf", dst.read_bytes())]
 
 
@@ -355,14 +588,21 @@ def images_to_pdf(files, o):
 
 
 def pdf_to_word(files, o):
-    from pdf2docx import Converter
     name, data = files[0]
     with tempfile.TemporaryDirectory() as d:
         src, dst = Path(d, "in.pdf"), Path(d, "out.docx")
         src.write_bytes(data)
-        cv = Converter(str(src))
-        cv.convert(str(dst))
-        cv.close()
+        # Run in a child process so a stuck conversion can be killed on timeout
+        # instead of tying up the worker forever.
+        script = (
+            "from pdf2docx import Converter\n"
+            "cv = Converter(%r)\n"
+            "cv.convert(%r)\n"
+            "cv.close()\n"
+        ) % (str(src), str(dst))
+        run_checked([sys.executable, "-c", script], timeout=PDF2DOCX_TIMEOUT)
+        if not dst.is_file():
+            raise ValueError("Conversion failed")
         return [(f"{stem(name)}.docx", dst.read_bytes())]
 
 
@@ -373,11 +613,22 @@ def office_to_pdf(files, o):
     res = []
     for name, data in files:
         with tempfile.TemporaryDirectory() as d:
-            src = Path(d, Path(name).name)
+            src = Path(d, sanitize_filename(name, "document"))
             src.write_bytes(data)
-            subprocess.run([exe, "--headless", "--convert-to", "pdf", "--outdir", d, str(src)],
-                           check=True, capture_output=True, timeout=600)
-            res.append((stem(name) + ".pdf", Path(d, src.stem + ".pdf").read_bytes()))
+            profile = Path(d, "lo-profile")
+            profile.mkdir()
+            run_checked(
+                [
+                    exe, "--headless", "--norestore", "--nolockcheck", "--nodefault",
+                    f"-env:UserInstallation={profile.as_uri()}",
+                    "--convert-to", "pdf", "--outdir", d, str(src),
+                ],
+                timeout=LIBREOFFICE_TIMEOUT,
+            )
+            out = Path(d, src.stem + ".pdf")
+            if not out.is_file():
+                raise ValueError("Conversion failed")
+            res.append((stem(name) + ".pdf", out.read_bytes()))
     return res
 
 
@@ -919,6 +1170,35 @@ TOOLS = {
 
 
 # --------------------------------------------------------------------- API
+def _download_headers(name: str) -> dict:
+    safe = sanitize_filename(name)
+    return {
+        "Content-Disposition": f'attachment; filename="{safe}"',
+        "X-Filename": safe,
+        "Access-Control-Expose-Headers": "X-Filename, Content-Disposition",
+    }
+
+
+def _reject_if_too_many(files) -> None:
+    if len(files) > MAX_FILES_PER_REQUEST:
+        raise HTTPException(400, f"Too many files (limit {MAX_FILES_PER_REQUEST})")
+
+
+async def _load_uploads(files: list[UploadFile]) -> list[tuple[str, bytes]]:
+    _reject_if_too_many(files)
+    loaded = []
+    total = 0
+    for f in files:
+        remaining_total = MAX_TOTAL_BYTES - total
+        if remaining_total <= 0:
+            raise HTTPException(413, "Upload too large")
+        cap = min(MAX_BYTES, remaining_total)
+        data = await read_upload_limited(f, cap)
+        total += len(data)
+        loaded.append((sanitize_filename(f.filename or "file", "file"), data))
+    return loaded
+
+
 @app.get("/api/tools")
 def list_tools():
     return {k: {kk: vv for kk, vv in v.items() if kk != "fn"} | {"id": k} for k, v in TOOLS.items()}
@@ -932,17 +1212,18 @@ async def run(tool: str, files: list[UploadFile] = File(...), options: str = For
         raise HTTPException(404, "Unknown tool")
     try:
         opts = json.loads(options)
+        opts = clamp_options(t, opts)
+    except HTTPException:
+        raise
+    except ValueError as e:
+        raise HTTPException(400, str(e) if str(e) != "Bad options" else "Bad options")
     except Exception:
         raise HTTPException(400, "Bad options")
-    loaded = []
-    for f in files:
-        b = await f.read()
-        if len(b) > MAX_BYTES:
-            raise HTTPException(413, f"{f.filename} too large")
-        loaded.append((os.path.basename(f.filename or "file"), b))
-    multi, lo, hi = t.get("multi", False), t.get("min", 1), t.get("max", 10 ** 6)
+    loaded = await _load_uploads(files)
+    multi, lo, hi = t.get("multi", False), t.get("min", 1), t.get("max", MAX_FILES_PER_REQUEST)
+    hi = min(hi, MAX_FILES_PER_REQUEST)
     if len(loaded) < lo or len(loaded) > hi:
-        raise HTTPException(400, f"This tool needs {lo}-{hi if hi < 10**6 else 'many'} file(s)")
+        raise HTTPException(400, f"This tool needs {lo}-{hi if hi < MAX_FILES_PER_REQUEST else 'many'} file(s)")
     def work():
         if multi:
             return t["fn"](loaded, opts)
@@ -950,51 +1231,71 @@ async def run(tool: str, files: list[UploadFile] = File(...), options: str = For
         return [r for item in loaded for r in t["fn"]([item], opts)]
     try:
         # run in a worker thread so one long job never freezes other visitors;
-        # the semaphore caps how many heavy jobs run at once
+        # the semaphore caps how many jobs run at once, and HEAVY ensures only
+        # one LibreOffice / OCR / pdf2docx conversion runs at a time.
         async with JOBS:
-            results = await asyncio.to_thread(work)
+            if tool in HEAVY_TOOLS:
+                async with HEAVY:
+                    results = await asyncio.to_thread(work)
+            else:
+                results = await asyncio.to_thread(work)
+    except HTTPException:
+        raise
     except ValueError as e:
         raise HTTPException(400, str(e))
     except (pikepdf.PdfError, fitz.FileDataError, fitz.EmptyFileError):
         raise HTTPException(400, "One of the files is not a valid PDF, or is damaged")
-    except subprocess.CalledProcessError as e:
-        raise HTTPException(500, (e.stderr or b"").decode(errors="ignore")[-500:] or "Conversion failed")
-    except Exception as e:
-        raise HTTPException(500, f"{type(e).__name__}: {e}")
+    except subprocess.TimeoutExpired:
+        log.exception("tool %s timed out", tool)
+        raise HTTPException(504, "The conversion timed out")
+    except subprocess.CalledProcessError:
+        log.exception("tool %s conversion failed", tool)
+        raise HTTPException(500, "Conversion failed")
+    except Exception:
+        log.exception("tool %s failed", tool)
+        raise HTTPException(500, "The job failed")
     if len(results) == 1:
         name, data = results[0]
         return Response(data, media_type="application/octet-stream",
-                        headers={"Content-Disposition": f'attachment; filename="{name}"', "X-Filename": name,
-                                 "Access-Control-Expose-Headers": "X-Filename, Content-Disposition"})
+                        headers=_download_headers(name))
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         seen = {}
         for name, data in results:
-            seen[name] = seen.get(name, 0) + 1
-            z.writestr(name if seen[name] == 1 else f"{seen[name]}_{name}", data)
+            safe = sanitize_filename(name)
+            seen[safe] = seen.get(safe, 0) + 1
+            z.writestr(safe if seen[safe] == 1 else f"{seen[safe]}_{safe}", data)
     return Response(buf.getvalue(), media_type="application/zip",
-                    headers={"Content-Disposition": 'attachment; filename="result.zip"', "X-Filename": "result.zip",
-                             "Access-Control-Expose-Headers": "X-Filename, Content-Disposition"})
+                    headers=_download_headers("result.zip"))
 
 
 @app.post("/api/thumbs")
 async def thumbs(file: UploadFile = File(...), password: str = Form(""), start: int = Form(0),
                  count: int = Form(48), width: int = Form(200)):
     import base64
-    data = await file.read()
+    start = clamp_int(start, 0, 100000, 0)
+    count = clamp_int(count, 1, 48, 48)
+    width = clamp_int(width, 32, 400, 200)
+    data = await read_upload_limited(file, min(MAX_BYTES, MAX_TOTAL_BYTES))
     try:
-        doc = open_pdf(data, password)
+        async with JOBS:
+            def work():
+                doc = open_pdf(data, password)
+                out = []
+                for i in range(start, min(doc.page_count, start + count)):
+                    pg = doc[i]
+                    sc = max(0.05, width / max(pg.rect.width, 1))
+                    pix = pg.get_pixmap(matrix=fitz.Matrix(sc, sc), alpha=False)
+                    out.append("data:image/jpeg;base64," + base64.b64encode(pix.tobytes("jpeg", jpg_quality=62)).decode())
+                return {"pages": doc.page_count, "start": start, "thumbs": out}
+            return await asyncio.to_thread(work)
     except ValueError as e:
         raise HTTPException(401, str(e))
+    except HTTPException:
+        raise
     except Exception:
+        log.exception("thumbnail render failed")
         raise HTTPException(400, "This file could not be read as a PDF")
-    out = []
-    for i in range(max(0, start), min(doc.page_count, start + max(1, min(count, 120)))):
-        pg = doc[i]
-        sc = max(0.05, width / max(pg.rect.width, 1))
-        pix = pg.get_pixmap(matrix=fitz.Matrix(sc, sc), alpha=False)
-        out.append("data:image/jpeg;base64," + base64.b64encode(pix.tobytes("jpeg", jpg_quality=62)).decode())
-    return {"pages": doc.page_count, "start": start, "thumbs": out}
 
 
 @app.get("/api/health")
@@ -1016,12 +1317,60 @@ def capabilities():
             "word": importlib.util.find_spec("pdf2docx") is not None}
 
 
+@app.exception_handler(Exception)
+async def unhandled_error(request: Request, exc: Exception):
+    if isinstance(exc, HTTPException):
+        raise exc
+    log.exception("unhandled error on %s", request.url.path)
+    return JSONResponse({"detail": "The job failed"}, status_code=500)
+
+
 @app.middleware("http")
 async def no_cache(request, call_next):
     resp = await call_next(request)
     if not request.url.path.startswith("/api"):
         resp.headers["Cache-Control"] = "no-cache"
     return resp
+
+
+@app.middleware("http")
+async def limit_request_body(request: Request, call_next):
+    if request.method in ("POST", "PUT", "PATCH"):
+        raw = request.headers.get("content-length")
+        if raw:
+            try:
+                length = int(raw)
+            except ValueError:
+                return JSONResponse({"detail": "Invalid Content-Length"}, status_code=400)
+            # Multipart overhead is small; reject anything clearly over the total cap.
+            if length > MAX_TOTAL_BYTES + 1024 * 1024:
+                return JSONResponse({"detail": "Upload too large"}, status_code=413)
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def rate_limit_jobs(request: Request, call_next):
+    path = request.url.path
+    if request.method == "POST" and (path.startswith("/api/run/") or path == "/api/thumbs"):
+        if not LIMITER.allow(client_ip(request)):
+            return JSONResponse(
+                {"detail": "Too many requests"},
+                status_code=429,
+                headers={"Retry-After": "60"},
+            )
+    return await call_next(request)
+
+
+# CORS is added last so it wraps the other middleware and still attaches
+# headers to 413/429 responses.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["*"],
+    expose_headers=["X-Filename", "Content-Disposition"],
+)
 
 
 ROOT = Path(__file__).resolve().parent.parent

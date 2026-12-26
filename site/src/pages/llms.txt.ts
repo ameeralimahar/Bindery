@@ -19,9 +19,10 @@ export const GET: APIRoute = ({ site }) => {
     '',
     `> ${seoContent.entity}`,
     '',
-    'Key facts: free; no account; no file uploads (processing happens in the ' +
-      'browser with WebAssembly); works offline after the first visit; the ' +
-      'desktop edition adds PDF to Word and Office to PDF. ' +
+    'Key facts: free; no account; the 21 browser tools process files in the ' +
+      'browser with WebAssembly; PDF to Word and Office to PDF use Bindery\'s ' +
+      'conversion API when it is available; works offline after the first visit ' +
+      'for the browser tools. ' +
       `Source code: ${seoContent.repo}`,
     '',
     '## PDF tools',
@@ -44,12 +45,12 @@ export const GET: APIRoute = ({ site }) => {
     `- [About](${link('about')}): what Bindery is and why it exists.`,
     `- [Privacy](${link('privacy')}): exactly what does and does not leave your device.`,
     '',
-    '## Desktop-only tools',
+    '## Conversion API tools',
     ...pdfTools
       .filter((t) => t.desktopOnly)
       .map(
         (t) =>
-          `- ${t.title}: ${t.desc} Not available in the browser edition; it needs software a browser cannot run.`
+          `- ${t.title}: ${t.desc} Needs software a browser cannot run, so the website uses Bindery's conversion API when it is available.`
       ),
     '',
   ];

@@ -26,7 +26,7 @@ function dropPv() { ((S.pv && S.pv.thumbs) || []).forEach(u => { if (String(u).s
 
 /* ---------- sidebar ---------- */
 $("#side").innerHTML = Object.keys(GROUPS).map(g => `<div><p class="side-group" style="--gc:${GROUPS[g].c}">${g}</p>` +
-  Object.values(tools).filter(t => t.group === g).map(t => `<button data-id="${t.id}" style="--gc:${GROUPS[g].c}">${ICON(t.id, "")}<span>${t.title}</span>${Engine.unavailable(t.id) ? '<span class="desk-badge">Desktop</span>' : ""}</button>`).join("") + "</div>").join("");
+  Object.values(tools).filter(t => t.group === g).map(t => `<button data-id="${t.id}" style="--gc:${GROUPS[g].c}">${ICON(t.id, "")}<span>${t.title}</span>${Engine.unavailable(t.id) ? '<span class="desk-badge">Desktop</span>' : Engine.usesCloud(t.id) ? '<span class="desk-badge">Cloud</span>' : ""}</button>`).join("") + "</div>").join("");
 $("#side").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { choose(b.dataset.id); closeSide(); } });
 const sidePanel = document.querySelector(".side-panel");
 const sideToggle = document.getElementById("side-toggle");
@@ -64,7 +64,8 @@ function build() {
   main.innerHTML = `
     <div class="ws-head">${ICON(S.id, "big")}<h1>${t.title}</h1></div>
     <p class="ws-desc">${t.desc || ""}${t.multi ? "" : " Add several files to run the same job on each; you get a zip back."}</p>
-    ${missing ? `<div class="banner"><b>${Engine.unavailable(S.id) ? "Not in the browser version." : "Not available on this computer yet."}</b> ${Engine.unavailable(S.id) ? "This tool needs the desktop edition. Start Bindery with run.bat on your own computer." : need[1]}</div>` : ""}
+    ${Engine.usesCloud(S.id) ? `<div class="banner"><b>Runs on Bindery's cloud API.</b> PDF to Word and Office to PDF need software a browser cannot run, so this one conversion is uploaded to api.bindery.work.gd. The other 21 tools stay 100% in your browser.</div>` : ""}
+    ${missing ? `<div class="banner"><b>${Engine.unavailable(S.id) ? (Engine.apiBase ? "Conversion API unavailable." : "Not in the browser version.") : "Not available on this computer yet."}</b> ${Engine.unavailable(S.id) ? (Engine.apiBase ? "PDF to Word and Office to PDF need Bindery's conversion API, which could not be reached. The other tools still run in your browser." : "This tool needs the desktop edition. Start Bindery with run.bat on your own computer.") : need[1]}</div>` : ""}
     <label class="dz" id="dz" tabindex="0"><b id="dz-t"></b><small id="dz-s"></small>
       <input class="sr" type="file" id="inp" multiple accept="${t.accept || ""}"></label>
     <div id="warn"></div>
@@ -269,6 +270,7 @@ function applyShow() {
 /* ---------- run ---------- */
 function ready() {
   const t = tools[S.id], n = S.files.length, need = NEEDS[S.id];
+  if (Engine.unavailable(S.id)) return Engine.apiBase ? "Conversion API unavailable - see the notice above" : "Not available in the browser version - see the notice above";
   if (need && caps[need[0]] === false) return "Not available on this computer yet - see the notice above";
   if (n < (t.min || 1)) return `Add ${t.min && t.min > 1 ? "at least " + t.min + " files" : "a file"} to continue`;
   if (t.max && n > t.max) return `This tool takes at most ${t.max} files`;

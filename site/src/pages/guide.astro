@@ -142,9 +142,10 @@ const schema = [
         <h2>OCR and Office setup</h2>
         <p>
           This section is for the desktop edition (run.bat). The website needs
-          no setup; OCR works there automatically, and PDF to Word and Office
-          to PDF are not available. In the desktop edition, three tools need
-          extras and show a notice if one is missing.
+          no setup; OCR works there automatically. PDF to Word and Office to
+          PDF use Bindery's conversion API when it is available, and stay
+          disabled if that API cannot be reached. In the desktop edition,
+          three tools need extras and show a notice if one is missing.
         </p>
         <p>
           <b>OCR</b> needs Tesseract and the <code>ocrmypdf</code> package. In
@@ -167,13 +168,15 @@ pip install ocrmypdf</pre>
       <section id="privacy">
         <h2>Privacy</h2>
         <p>
-          On the website, every tool runs inside your browser using
-          WebAssembly. Your files are read by the page itself and are never
-          uploaded to a server. The one exception is OCR: your browser
-          downloads the OCR engine and language data from a public CDN the
-          first time you use it, but the text and images of your document stay
-          on your device. In the desktop edition (run.bat) a small server
-          listens only on 127.0.0.1 and files never leave your computer.
+          On the website, the 21 browser tools run inside your browser using
+          WebAssembly. Those files are read by the page itself and are not
+          uploaded to a server. OCR downloads the recognition engine and
+          language data from a public CDN the first time you use it, but the
+          text and images of your document stay on your device. PDF to Word
+          and Office to PDF upload the chosen file to Bindery's conversion
+          API, because a browser cannot run that software. In the desktop
+          edition (run.bat) a small server listens only on 127.0.0.1 and
+          files never leave your computer.
         </p>
         <p>
           Fonts are served from this site rather than from Google Fonts, so
@@ -187,8 +190,9 @@ pip install ocrmypdf</pre>
           your device; it is not sent anywhere.
         </p>
         <p>
-          Two tools are desktop-only: PDF to Word and Office to PDF. They need
-          software that cannot run in a browser.
+          Two tools cannot run in the browser: PDF to Word and Office to PDF.
+          They need software a browser cannot host, so the website sends those
+          jobs to Bindery's conversion API when it is available.
         </p>
       </section>
 

@@ -40,6 +40,10 @@ jobs:
         run: |
           pip install pillow-heif
           python tests/test_image_tools.py
+      - name: Test backend hardening
+        run: |
+          pip install uvicorn python-multipart httpx
+          python tests/test_backend.py
 
   # Build the Astro site and drive it in a real browser. The image engine is
   # built entirely on OffscreenCanvas and the browser's own codecs, so there
