@@ -32,7 +32,9 @@ const {
 } = Astro.props;
 
 const site = Astro.site?.href.replace(/\/$/, '') ?? 'https://bindery.work.gd';
-const canonical = `${site}/${path.replace(/^\//, '')}`;
+const rawPath = path.replace(/^\//, '');
+const canonical =
+  rawPath === '' || rawPath === 'index.html' ? `${site}/` : `${site}/${rawPath}`;
 const ogImage = `${site}/assets/og-image.png`;
 
 // Site-wide graph. Page-specific schema is appended by each page.

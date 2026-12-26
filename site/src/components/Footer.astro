@@ -82,7 +82,7 @@ const columns = [
       {
         columns.map((col) => (
           <nav class="foot-col" aria-label={col.heading}>
-            <h4>{col.heading}</h4>
+            <p class="foot-heading">{col.heading}</p>
             {col.links.map((l) => (
               <a href={l.href}>{l.label}</a>
             ))}
@@ -95,11 +95,6 @@ const columns = [
       <p class="small">
         &copy; {year} Bindery. Built on MuPDF, which is licensed under the
         AGPL-3.0.
-      </p>
-      <p class="small">
-        <a href="https://github.com/ameeralimahar/Bindery" rel="noopener">
-          Source on GitHub
-        </a>
       </p>
     </div>
   </div>
@@ -165,7 +160,7 @@ const columns = [
     align-items: start;
   }
 
-  .foot-col h4 {
+  .foot-heading {
     font-size: var(--t-sm);
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -212,12 +207,5 @@ const columns = [
     margin-top: var(--s-7);
     padding-top: var(--s-5);
     border-top: 1px solid var(--border);
-  }
-
-  .foot-base a {
-    color: var(--fg-soft);
-  }
-  .foot-base a:hover {
-    color: var(--blue);
   }
 </style>

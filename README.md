@@ -1,77 +1,82 @@
 # Bindery
 
-PDF tools with every setting exposed. One website, two editions:
+PDF and image tools with every setting exposed. One website, two editions:
 
-- **Browser edition** - every tool runs inside the visitor's browser with WebAssembly ([MuPDF](https://mupdf.com)). Nothing is uploaded, nothing sleeps, and it hosts free on any static host. 21 tools: merge, split, organize pages, remove blank pages, booklet order, rotate, crop, compress, repair, OCR, watermark, page numbers, metadata, protect, unlock, redact, PDF to images, extract images, images to PDF, PDF to text, compare.
-- **Desktop edition** - the same site served by a small Python app on your own computer (`run.bat`). Adds PDF to Word and Office to PDF, which need software a browser cannot run.
+- **Browser edition** — every browser tool runs inside the visitor's browser. PDF work uses WebAssembly ([MuPDF](https://mupdf.com)); image tools use the browser's own codecs. Nothing is uploaded, nothing sleeps, and it hosts free on any static host.
+- **Desktop edition** — the same site served by a small Python app on your own computer (`run.bat`). Adds PDF to Word and Office to PDF, which need software a browser cannot run.
 
-The site detects its edition at load: if `api/health` answers it uses the Python server, otherwise WebAssembly.
+The site detects its edition at load from `edition.json`: the static site reports the browser edition, and the desktop server overrides that file so the extra tools unlock. No `/api/health` probe is required on static hosting.
 
 ## Publish the website free (no card, no server)
 
-**GitHub Pages** - push to GitHub, then *Settings > Pages > Source: GitHub Actions*. The workflow in `.github/workflows/pages.yml` publishes `frontend/` and stamps your real address into the canonical links and sitemap.
+The published site is the Astro build in `site/`. Build it first:
 
-**Hugging Face static Space** - double-click `deploy_space.bat`.
+```
+cd site
+npm ci
+npm run build
+```
 
-**Cloudflare Pages / Netlify** - connect the repo, no build command, publish directory `frontend`. Run `python tools/build_pages.py https://your-domain/` first so the sitemap uses your address.
+**GitHub Pages** — push to GitHub, then *Settings > Pages > Source: GitHub Actions*. The workflow in `.github/workflows/pages.yml` waits for the test workflow, builds `site/`, and publishes `site/dist`.
 
-All paths are relative, so the site works at a domain root or in a sub-folder.
+**Hugging Face static Space** — double-click `deploy_space.bat`. It builds `site/` and uploads `site/dist`.
+
+**Cloudflare Pages / Netlify** — connect the repo, build command `cd site && npm ci && npm run build`, publish directory `site/dist`.
+
+Canonical links and the sitemap use `https://bindery.work.gd`. All in-app paths stay relative, so the site also works at a domain root or in a sub-folder.
 
 ## What makes repeat visits fast
 
-- The engine ships gzip-compressed (4.7 MB instead of 10.4 MB) and is decompressed in the browser; if that fails it falls back to the plain file.
-- A service worker (`frontend/sw.js`) caches the engine and pages, so later visits are instant and the tools work offline. The site is installable as an app.
-- The engine starts loading in the background as soon as the workspace opens.
+- The PDF engine ships gzip-compressed (4.7 MB instead of 10.4 MB) and is decompressed in the browser; if that fails it falls back to the plain file.
+- The engine is downloaded only when a PDF tool needs it. Image-only tools never fetch it.
+- A service worker (`site/public/sw.js`) caches pages and, after the first PDF job, the engine, so later visits are instant and the tools work offline. The site is installable as an app.
 
 ## Search and AI-search visibility (SEO)
 
-`python tools/build_pages.py [site-url]` generates everything search engines and AI assistants read: a landing page per tool, four how-to guides, About, Privacy, a guides hub, `sitemap.xml`, `robots.txt`, `llms.txt` and `llms-full.txt`, plus canonical links, share previews and structured data (JSON-LD) on every page. Written content lives in `tools/seo_content.py` and per-tool copy in `COPY` in `tools/build_pages.py`. `python tools/check_seo.py` audits the result and runs on every push. The deploy workflow stamps the real address into the pages, and reads optional repository variables `GOOGLE_VERIFY` and `BING_VERIFY` for Search Console and Bing ownership tags. Launch steps are in `Bindery-SEO-launch-checklist.md`.
+The Astro build emits a landing page per browser tool, guides, About, Privacy, `sitemap.xml`, `robots.txt`, `llms.txt` and `llms-full.txt`, plus canonical links, share previews and structured data (JSON-LD). The homepage canonical is `https://bindery.work.gd/`. The workspace at `/tool.html` is `noindex` and is omitted from the sitemap. `npm run test:pages` in `site/` audits the built pages in a real browser.
 
 ## Desktop edition (Windows)
 
-Double-click `run.bat`. It creates a virtual environment, installs packages, starts the server and opens http://127.0.0.1:8010. OCR needs Tesseract and Office to PDF needs LibreOffice; see `frontend/guide.html`.
+Double-click `run.bat`. It creates a virtual environment, installs packages, starts the server and opens http://127.0.0.1:8010. If `site/dist` is missing, the server falls back to the legacy `frontend/` files and prints the build command. OCR needs Tesseract and Office to PDF needs LibreOffice; see the reference guide.
 
-Docker (full image with Tesseract and LibreOffice): `docker build -t bindery . && docker run -p 7860:7860 bindery`. Add login and rate limiting before exposing it publicly.
+Docker (full image with Tesseract and LibreOffice): `docker build -t bindery . && docker run -p 7860:7860 bindery`. The image builds the Astro site and serves `site/dist`. Add login and rate limiting before exposing it publicly.
 
 ## Tests
 
 ```
 node tests/run.mjs
+cd site && npm ci && npm run build && npm run test:pages && npm run test:images
 ```
 
-24 tests build their own PDFs with MuPDF (no Python, no network) and cover every browser tool, error messages, encryption permissions, true redaction, image orientation after compression, and that `tools.json`, the engine and the icons stay in sync. GitHub Actions runs them on every push (`.github/workflows/test.yml`). OCR is verified manually because it downloads language data.
+`tests/run.mjs` builds its own PDFs with MuPDF (no Python, no network) and covers every browser PDF tool. `npm run test:pages` loads every built page, checks SEO, and runs Playwright coverage for the homepage picker, mobile workspace, footer and merge/compress flows. `npm run test:images` drives the image engine in Chromium. GitHub Actions runs all of these on every push and pull request (`.github/workflows/test.yml`). Pages deployment is gated on that workflow.
 
 ## Project layout
 
 ```
-frontend/                  the whole website (this folder is what gets published)
-  index.html tools.html tool.html guide.html 404.html
-  *-pdf.html, how-to-*.html, guides/about/privacy.html   generated by tools/build_pages.py
-  sitemap.xml robots.txt llms.txt llms-full.txt
-  sw.js manifest.webmanifest sitemap.xml robots.txt
-  assets/style.css app.js tool.js engine.js ...
-  assets/pdf-core.js       every PDF tool on MuPDF (runs in a worker and in Node)
-  assets/pdf-worker.js     Web Worker, starts the engine
-  assets/browser-engine.js main-thread glue: worker, OCR, ZIP, cancel
-  assets/tools.json        tool and option definitions
-  assets/vendor/mupdf/     MuPDF WebAssembly build
+site/                      Astro v2 site (this is what gets published)
+  src/                     pages, layout, components
+  public/                  static assets copied into the build
+  public/assets/           PDF/image engines, tools.json, vendor builds
+  public/sw.js             service worker
+  dist/                    production build (`npm run build`)
+  scripts/check-all.mjs    Playwright page, SEO and UX checks
+  scripts/test-image-tools.mjs
+frontend/                  legacy v1 static site, kept as a desktop fallback
 backend/main.py            Python app for the desktop edition
-tools/build_pages.py       landing pages, guides, sitemap, robots, llms.txt, share tags, structured data
-tools/seo_content.py       written guides, About, Privacy, tips, FAQ
-tools/check_seo.py         SEO audit
-tests/run.mjs              test suite
+tools/export_tools.py      writes tools.json from backend/main.py
+tests/run.mjs              PDF engine test suite
 ```
 
 ## Adding or changing a tool
 
 1. Desktop: write `(files, opts) -> [(filename, bytes)]` in `backend/main.py` and add a `TOOLS` entry with its option schema.
-2. Browser: add the same tool to `assets/pdf-core.js` and to the `TOOLS` map at the bottom of it.
-3. Add an icon to `ICONS` in `assets/app.js` and landing-page copy to `COPY` in `tools/build_pages.py`.
-4. Regenerate the definitions and pages, then test:
+2. Browser: add the same tool to `site/public/assets/pdf-core.js` (or the image worker) and keep `frontend/assets/pdf-core.js` in step if the fallback site still ships it.
+3. Add an icon to `ICONS` in `site/public/assets/app.js` and `site/src/components/Icon.astro`, and landing-page copy in `site/src/data`.
+4. Re-export the catalogue, rebuild, then test:
 
 ```
-python -c "import json,sys; sys.path.insert(0,'.'); from backend.main import TOOLS; json.dump({k:{a:b for a,b in v.items() if a!='fn'}|{'id':k} for k,v in TOOLS.items()}, open('frontend/assets/tools.json','w'), indent=1)"
-python tools/build_pages.py
+python tools/export_tools.py
+cd site && npm run build
 node tests/run.mjs
 ```
 

@@ -55,7 +55,7 @@ const links = [
       <span class="word">Bindery</span>
     </a>
 
-    <nav aria-label="Primary">
+    <nav class="nav-desk" aria-label="Primary">
       {
         links.map((l) => (
           <a href={l.href} aria-current={current(l.href)}>
@@ -90,6 +90,29 @@ const links = [
     </button>
 
     <a class="btn blue sm open-ws" href="/tool.html">Open workspace</a>
+
+    <button
+      class="menu-toggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="mobile-nav"
+      aria-label="Open menu"
+    >
+      <span class="menu-bars" aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <div class="mobile-nav" id="mobile-nav" hidden>
+    <nav aria-label="Mobile">
+      {
+        links.map((l) => (
+          <a href={l.href} aria-current={current(l.href)}>
+            {l.label}
+          </a>
+        ))
+      }
+      <a class="btn blue sm" href="/tool.html">Open workspace</a>
+    </nav>
   </div>
 </header>
 
@@ -140,13 +163,14 @@ const links = [
     transform: rotate(-7deg) translateY(-2px);
   }
 
-  nav {
+  .nav-desk {
     display: flex;
     gap: clamp(0.8rem, 2vw, 1.7rem);
     margin-left: auto;
   }
 
-  nav a {
+  .nav-desk a,
+  .mobile-nav a:not(.btn) {
     text-decoration: none;
     font-weight: 600;
     font-size: var(--t-sm);
@@ -157,12 +181,14 @@ const links = [
     white-space: nowrap;
   }
 
-  nav a:hover,
-  nav a[aria-current] {
+  .nav-desk a:hover,
+  .nav-desk a[aria-current],
+  .mobile-nav a:hover,
+  .mobile-nav a[aria-current] {
     color: var(--fg);
   }
 
-  nav a::after {
+  .nav-desk a::after {
     content: '';
     position: absolute;
     left: 0;
@@ -176,12 +202,13 @@ const links = [
     transition: transform var(--d-base) var(--ease-out);
   }
 
-  nav a:hover::after,
-  nav a[aria-current]::after {
+  .nav-desk a:hover::after,
+  .nav-desk a[aria-current]::after {
     transform: scaleX(1);
   }
 
-  .theme-toggle {
+  .theme-toggle,
+  .menu-toggle {
     display: grid;
     place-items: center;
     width: 38px;
@@ -198,9 +225,13 @@ const links = [
       transform var(--d-base) var(--spring-soft);
   }
 
-  .theme-toggle:hover {
+  .theme-toggle:hover,
+  .menu-toggle:hover {
     color: var(--fg);
     border-color: var(--fg);
+  }
+
+  .theme-toggle:hover {
     transform: rotate(-20deg);
   }
 
@@ -211,6 +242,74 @@ const links = [
     transition:
       opacity var(--d-base) var(--ease-out),
       transform var(--d-base) var(--spring-soft);
+  }
+
+  .menu-toggle {
+    display: none;
+  }
+
+  .menu-bars,
+  .menu-bars::before,
+  .menu-bars::after {
+    display: block;
+    width: 16px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition:
+      transform var(--d-base) var(--ease-out),
+      opacity var(--d-fast) linear;
+  }
+
+  .menu-bars {
+    position: relative;
+  }
+
+  .menu-bars::before,
+  .menu-bars::after {
+    content: '';
+    position: absolute;
+    left: 0;
+  }
+
+  .menu-bars::before {
+    top: -5px;
+  }
+  .menu-bars::after {
+    top: 5px;
+  }
+
+  .menu-toggle[aria-expanded='true'] .menu-bars {
+    background: transparent;
+  }
+  .menu-toggle[aria-expanded='true'] .menu-bars::before {
+    transform: translateY(5px) rotate(45deg);
+  }
+  .menu-toggle[aria-expanded='true'] .menu-bars::after {
+    transform: translateY(-5px) rotate(-45deg);
+  }
+
+  .mobile-nav {
+    display: none;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    padding: 0.8rem var(--pad) 1.1rem;
+  }
+
+  .mobile-nav nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .mobile-nav a:not(.btn) {
+    padding: 0.75rem 0.2rem;
+    font-size: 1.05rem;
+  }
+
+  .mobile-nav .btn {
+    margin-top: 0.6rem;
+    justify-content: center;
   }
 
   /* Show the icon for the mode you would switch *to*. */
@@ -256,11 +355,21 @@ const links = [
   }
 
   @media (max-width: 680px) {
-    nav a:nth-child(n + 3) {
+    .nav-desk {
       display: none;
     }
     .logo .word {
       display: none;
+    }
+    .menu-toggle {
+      display: grid;
+      margin-left: auto;
+    }
+    .theme-toggle {
+      margin-left: 0;
+    }
+    .mobile-nav:not([hidden]) {
+      display: block;
     }
   }
 </style>
@@ -290,5 +399,31 @@ const links = [
     } else {
       apply();
     }
+  });
+
+  const menuBtn = document.querySelector<HTMLButtonElement>('.menu-toggle');
+  const drawer = document.getElementById('mobile-nav');
+
+  const setMenu = (open: boolean) => {
+    if (!menuBtn || !drawer) return;
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    drawer.hidden = !open;
+  };
+
+  menuBtn?.addEventListener('click', () => {
+    setMenu(menuBtn.getAttribute('aria-expanded') !== 'true');
+  });
+
+  drawer?.querySelectorAll('a').forEach((a) =>
+    a.addEventListener('click', () => setMenu(false))
+  );
+
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setMenu(false);
+  });
+
+  matchMedia('(min-width: 681px)').addEventListener('change', (e) => {
+    if (e.matches) setMenu(false);
   });
 </script>

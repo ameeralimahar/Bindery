@@ -15,7 +15,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -52,6 +56,7 @@ jobs:
           test -f dist/sitemap.xml
           test -f dist/robots.txt
           test -f dist/CNAME
+          test -f dist/edition.json
           # The WebAssembly engine must survive the build, or every tool breaks.
           test -f dist/assets/vendor/mupdf/mupdf-wasm.wasm.gz
           test -f dist/assets/image-worker.js
@@ -61,6 +66,10 @@ jobs:
           # means a route stopped generating, which would 404 indexed URLs.
           if [ "$pages" -lt 36 ]; then
             echo "::error::Only $pages pages built, expected at least 36"
+            exit 1
+          fi
+          if grep -q 'tool.html' dist/sitemap.xml; then
+            echo "::error::sitemap.xml must not list the noindex workspace"
             exit 1
           fi
 

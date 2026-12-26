@@ -6,19 +6,22 @@
    Astro fingerprints the CSS and JS it bundles (/_a/style.D4f2a1.css), so a
    hard-coded shell list can no longer name them — the hashes change on every
    content change. Instead this worker precaches only paths that are stable
-   by construction (the HTML pages, the WebAssembly engine, the fonts) and
-   lets the fingerprinted assets populate the cache on first use. That is
-   safe precisely because they are fingerprinted: a given URL's contents can
-   never change, so they are served cache-first forever.
+   by construction (the HTML pages, the fonts) and lets the fingerprinted
+   assets populate the cache on first use. That is safe precisely because
+   they are fingerprinted: a given URL's contents can never change, so they
+   are served cache-first forever.
+
+   The 4.7 MB WebAssembly engine is NOT precached: most visitors never run a
+   PDF tool. Once a PDF tool does fetch it, the response is stored and later
+   visits are served from cache.
 
    Bump VERSION whenever the engine files in /assets change, or returning
    visitors will keep running the cached copy. */
 
-const VERSION = 'bindery-v2';
+const VERSION = 'bindery-v2.1';
 
 /* Stable paths worth having before they are needed. Kept deliberately small:
-   the 10 MB WebAssembly engine is NOT precached, because most visitors who
-   land on a landing page never run a tool. */
+   the WebAssembly engine is cached on first use, not at install. */
 const SHELL = [
   '/',
   '/index.html',
@@ -73,6 +76,13 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  // Edition detection must always hit the network so a desktop server can
+  // override the static browser file.
+  if (url.pathname.endsWith('/edition.json')) {
+    e.respondWith(fetch(req).catch(() => caches.match(req)));
+    return;
+  }
+
   // Immutable by construction: fingerprinted bundles, the WebAssembly engine
   // and the fonts. Once cached, never re-fetched within this VERSION.
   const immutable =
@@ -89,19 +99,24 @@ self.addEventListener('fetch', (e) => {
 
       if (hit && immutable) return hit;
 
-      const net = fetch(req)
-        .then((res) => {
-          // Don't cache a redirected navigation: replaying it later confuses
-          // the browser's navigation handling.
-          if (res.ok && !(res.redirected && req.mode === 'navigate')) {
-            cache.put(req, res.clone());
+      const net = fetch(req).then(async (res) => {
+        // Don't cache a redirected navigation: replaying it later confuses
+        // the browser's navigation handling.
+        if (res.ok && !(res.redirected && req.mode === 'navigate')) {
+          // Await the write. A large WASM body is otherwise dropped when the
+          // worker is frozen after respondWith resolves.
+          try {
+            await cache.put(req, res.clone());
+          } catch {
+            /* quota or opaque failures must not break the response */
           }
-          return res;
-        });
+        }
+        return res;
+      });
 
       // Everything else: serve from cache immediately, refresh in background.
       if (hit) {
-        net.catch(() => {});
+        e.waitUntil(net.catch(() => {}));
         return hit;
       }
 

@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
+import ToolDrop from '../components/ToolDrop.astro';
 import { landingTools, seoContent, byId, type Tool } from '../data/tools';
 import '../styles/content.css';
 
@@ -184,6 +185,10 @@ const workspaceHref =
     <p class="lede">
       {props.kind === 'tool' ? tool!.intro : article!.summary}
     </p>
+
+    {
+      props.kind === 'tool' && !tool!.desktopOnly && <ToolDrop tool={tool!} />
+    }
 
     <p class="head-actions">
       <a class="btn blue" href={workspaceHref}>
