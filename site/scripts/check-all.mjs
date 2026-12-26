@@ -18,9 +18,17 @@ import * as mupdf from '../public/assets/vendor/mupdf/mupdf.js';
 
 const DIST = resolve('dist');
 
-/* The conversion API may be unreachable in CI or before the VM is deployed.
-   The site is required to degrade gracefully in that case, so a failed
-   health probe must not fail the page audit. */
+/* The live conversion API only allows the production site origins. Local
+   Playwright runs on http://127.0.0.1:4399, so a real health probe is a
+   CORS error. Stub the API so this audit stays deterministic and does not
+   depend on the Oracle VM. Production CORS stays strict. */
+const API_ORIGIN = 'https://api.bindery.work.gd';
+const API_CORS = {
+  'access-control-allow-origin': '*',
+  'access-control-allow-methods': 'GET, POST, OPTIONS',
+  'access-control-allow-headers': '*',
+};
+
 const isConversionApi = (url) => {
   try {
     return new URL(url).hostname === 'api.bindery.work.gd';
@@ -28,6 +36,27 @@ const isConversionApi = (url) => {
     return false;
   }
 };
+
+async function stubConversionApi(target) {
+  await target.route(`${API_ORIGIN}/**`, async (route) => {
+    const req = route.request();
+    if (req.method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: API_CORS });
+    }
+    const path = new URL(req.url()).pathname;
+    const json = (body) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: API_CORS,
+        body: JSON.stringify(body),
+      });
+    if (path === '/api/health') return json({ ok: true });
+    if (path === '/api/capabilities')
+      return json({ ocr: true, office: true, word: true });
+    return json({ ok: true });
+  });
+}
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -67,6 +96,7 @@ const pages = (await readdir(DIST))
   .sort();
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+await stubConversionApi(ctx);
 
 const problems = [];
 const exists = new Map();
@@ -212,6 +242,7 @@ const pdfBytes = makePdf();
 
 async function withPage(viewport, fn) {
   const c = await browser.newContext({ viewport });
+  await stubConversionApi(c);
   const p = await c.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
