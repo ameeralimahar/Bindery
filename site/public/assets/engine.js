@@ -5,7 +5,19 @@
   const Engine = { mode: null };
   const timeout = ms => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
   Engine.ready = (async () => {
-    try { const r = await fetch("api/health", { signal: timeout(2500) }); Engine.mode = (await r.json()).ok ? "server" : "browser"; }
+    /* edition.json is a real file on static hosting and is overridden by
+       the desktop server, so this never 404s and never logs a console error. */
+    try {
+      const r = await fetch("edition.json", { signal: timeout(2500), cache: "no-store" });
+      if (r.ok) {
+        const j = await r.json();
+        if (j && (j.mode === "server" || j.mode === "browser")) {
+          Engine.mode = j.mode;
+          return;
+        }
+      }
+    } catch { /* fall through to the legacy health probe */ }
+    try { const r = await fetch("api/health", { signal: timeout(2500) }); Engine.mode = r.ok && (await r.json()).ok ? "server" : "browser"; }
     catch { Engine.mode = "browser"; }
   })();
   const browser = () => import("./browser-engine.js");
@@ -31,7 +43,15 @@
     if (Engine.mode === "server") return fetch("api/capabilities").then(r => r.json()).catch(() => ({}));
     return { ocr: true, office: false, word: false };
   };
-  Engine.warm = async () => { try { await Engine.ready; if (Engine.mode === "browser") await (await browser()).warm(); } catch { /* warming is optional */ } };
+  Engine.warm = async (toolId) => {
+    try {
+      await Engine.ready;
+      if (Engine.mode !== "browser") return;
+      /* Image tools use a separate worker and must not pull the 4.7 MB PDF engine. */
+      if (toolId && String(toolId).startsWith("img_")) return;
+      await (await browser()).warm();
+    } catch { /* warming is optional */ }
+  };
   Engine.unavailable = id => Engine.mode === "browser" && NEEDS_SERVER.includes(id);
 
   Engine.thumbs = async (file, start, count, width, password) => {

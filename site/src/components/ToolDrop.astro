@@ -1,0 +1,156 @@
+---
+import type { Tool } from '../data/tools';
+
+interface Props {
+  tool: Tool;
+}
+
+const { tool } = Astro.props;
+const accept = tool.accept || (tool.family === 'image' ? 'image/*' : '.pdf');
+const noun = tool.multi ? 'files' : 'a file';
+---
+
+<div
+  class="tool-drop"
+  id="tool-drop"
+  data-tool={tool.id}
+  data-accept={accept}
+>
+  <label class="tool-drop-label" for="tool-drop-file" tabindex="0">
+    <input
+      id="tool-drop-file"
+      type="file"
+      multiple={tool.multi}
+      accept={accept}
+      hidden
+    />
+    <span class="tool-drop-plus" aria-hidden="true">+</span>
+    <span class="tool-drop-copy">
+      <b>Drop {noun} to start</b>
+      <small>Opens {tool.title} with the file already loaded. Nothing is uploaded.</small>
+    </span>
+    <span class="tool-drop-btn">Choose {tool.multi ? 'files' : 'a file'}</span>
+  </label>
+</div>
+
+<style>
+  .tool-drop {
+    margin-top: 1.6rem;
+    padding: 0.85rem;
+    border-radius: var(--r-xl);
+    border: 1.5px dashed var(--border);
+    background: var(--surface);
+    transition:
+      border-color var(--d-base) linear,
+      background-color var(--d-base) linear,
+      transform var(--d-base) var(--spring-soft);
+  }
+
+  .tool-drop.over {
+    border-style: solid;
+    border-color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 8%, var(--surface));
+    transform: translateY(-2px);
+  }
+
+  .tool-drop-label {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    cursor: pointer;
+  }
+
+  .tool-drop-plus {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    flex: none;
+    border-radius: var(--r-md);
+    background: var(--fg);
+    color: var(--bg);
+    font: 700 1.6rem/1 var(--display);
+  }
+
+  .tool-drop-copy {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .tool-drop-copy b {
+    display: block;
+    font: 720 1.1rem/1.2 var(--display);
+  }
+
+  .tool-drop-copy small {
+    display: block;
+    margin-top: 0.2rem;
+    color: var(--fg-soft);
+    font-size: var(--t-sm);
+  }
+
+  .tool-drop-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.75rem 1.15rem;
+    border-radius: var(--r-full);
+    background: var(--blue);
+    color: #fff;
+    font-weight: 650;
+    font-size: var(--t-sm);
+  }
+
+  @media (max-width: 620px) {
+    .tool-drop-label {
+      flex-wrap: wrap;
+    }
+    .tool-drop-btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>
+
+<script>
+  import { handoffPut } from '../scripts/handoff';
+
+  const zone = document.getElementById('tool-drop');
+  const input = document.getElementById('tool-drop-file') as HTMLInputElement | null;
+  const label = zone?.querySelector('label');
+
+  if (zone && input && label) {
+    const tool = zone.dataset.tool;
+    const go = async (files: File[]) => {
+      if (!files.length || !tool) return;
+      await handoffPut(files);
+      location.href = `/tool.html?id=${tool}&handoff=1`;
+    };
+
+    for (const t of ['dragenter', 'dragover']) {
+      zone.addEventListener(t, (e) => {
+        e.preventDefault();
+        zone.classList.add('over');
+      });
+    }
+    for (const t of ['dragleave', 'drop']) {
+      zone.addEventListener(t, (e) => {
+        e.preventDefault();
+        zone.classList.remove('over');
+      });
+    }
+    zone.addEventListener('drop', (e) => {
+      const files = (e as DragEvent).dataTransfer?.files;
+      if (files?.length) go([...files]);
+    });
+    input.addEventListener('change', () => {
+      if (input.files?.length) go([...input.files]);
+    });
+    label.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        input.click();
+      }
+    });
+  }
+</script>

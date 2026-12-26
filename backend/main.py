@@ -1002,6 +1002,12 @@ def health():
     return {"ok": True}
 
 
+@app.get("/edition.json")
+def edition():
+    """Desktop edition marker. Static hosting serves the browser file instead."""
+    return {"mode": "server"}
+
+
 @app.get("/api/capabilities")
 def capabilities():
     import importlib.util

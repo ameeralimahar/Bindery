@@ -1,3 +1,10 @@
+FROM node:22-bookworm-slim AS site
+WORKDIR /src
+COPY site/package.json site/package-lock.json ./site/
+RUN cd site && npm ci
+COPY site ./site
+RUN cd site && npm run build
+
 FROM python:3.11-slim
 
 ENV PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
@@ -14,7 +21,7 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY backend ./backend
-COPY frontend ./frontend
+COPY --from=site /src/site/dist ./site/dist
 
 # Hugging Face Spaces runs containers as user 1000 and expects port 7860.
 # Other hosts (Render, Railway) set PORT themselves, which overrides this default.

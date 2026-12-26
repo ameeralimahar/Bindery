@@ -27,7 +27,6 @@ export const GET: APIRoute = ({ site }) => {
     { loc: `${base}/`, priority: 1.0, changefreq: 'weekly' },
     { loc: `${base}/tools.html`, priority: 0.9, changefreq: 'weekly' },
     { loc: `${base}/image-tools.html`, priority: 0.9, changefreq: 'weekly' },
-    { loc: `${base}/tool.html`, priority: 0.8, changefreq: 'weekly' },
     { loc: `${base}/guides.html`, priority: 0.7, changefreq: 'monthly' },
     { loc: `${base}/guide.html`, priority: 0.7, changefreq: 'monthly' },
     { loc: `${base}/about.html`, priority: 0.5, changefreq: 'yearly' },

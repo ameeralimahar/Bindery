@@ -25,9 +25,21 @@ function dropResult() { if (S.result && S.result.url) URL.revokeObjectURL(S.resu
 function dropPv() { ((S.pv && S.pv.thumbs) || []).forEach(u => { if (String(u).startsWith("blob:")) URL.revokeObjectURL(u); }); S.pv = null; }
 
 /* ---------- sidebar ---------- */
-$("#side").innerHTML = Object.keys(GROUPS).map(g => `<div><h4 style="--gc:${GROUPS[g].c}">${g}</h4>` +
-  Object.values(tools).filter(t => t.group === g).map(t => `<button data-id="${t.id}" style="--gc:${GROUPS[g].c}">${ICON(t.id, "")}${t.title}</button>`).join("") + "</div>").join("");
-$("#side").addEventListener("click", e => { const b = e.target.closest("button"); if (b) choose(b.dataset.id); });
+$("#side").innerHTML = Object.keys(GROUPS).map(g => `<div><p class="side-group" style="--gc:${GROUPS[g].c}">${g}</p>` +
+  Object.values(tools).filter(t => t.group === g).map(t => `<button data-id="${t.id}" style="--gc:${GROUPS[g].c}">${ICON(t.id, "")}<span>${t.title}</span>${Engine.unavailable(t.id) ? '<span class="desk-badge">Desktop</span>' : ""}</button>`).join("") + "</div>").join("");
+$("#side").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { choose(b.dataset.id); closeSide(); } });
+const sidePanel = document.querySelector(".side-panel");
+const sideToggle = document.getElementById("side-toggle");
+function closeSide() {
+  if (!sidePanel || !sideToggle) return;
+  sidePanel.classList.remove("open");
+  sideToggle.setAttribute("aria-expanded", "false");
+}
+sideToggle?.addEventListener("click", () => {
+  const open = sideToggle.getAttribute("aria-expanded") !== "true";
+  sideToggle.setAttribute("aria-expanded", String(open));
+  sidePanel?.classList.toggle("open", open);
+});
 
 /* ---------- choose tool ---------- */
 function choose(id, push = true) {
@@ -39,6 +51,8 @@ function choose(id, push = true) {
   if (push) history.replaceState(null, "", "?id=" + id);
   document.title = t.title + " - Bindery";
   $$("#side button").forEach(b => b.setAttribute("aria-current", b.dataset.id === id));
+  if (sideToggle) sideToggle.querySelector("span").textContent = "Change tool · " + t.title;
+  if (!String(id).startsWith("img_")) Engine.warm(id);
   build();
 }
 
@@ -50,13 +64,13 @@ function build() {
   main.innerHTML = `
     <div class="ws-head">${ICON(S.id, "big")}<h1>${t.title}</h1></div>
     <p class="ws-desc">${t.desc || ""}${t.multi ? "" : " Add several files to run the same job on each; you get a zip back."}</p>
-    ${missing ? `<div class="banner"><b>${Engine.unavailable(S.id) ? "Not in the browser version." : "Not available on this computer yet."}</b> ${Engine.unavailable(S.id) ? "This tool needs the desktop edition: download Bindery from GitHub and start it with run.bat." : need[1]}</div>` : ""}
+    ${missing ? `<div class="banner"><b>${Engine.unavailable(S.id) ? "Not in the browser version." : "Not available on this computer yet."}</b> ${Engine.unavailable(S.id) ? "This tool needs the desktop edition. Start Bindery with run.bat on your own computer." : need[1]}</div>` : ""}
     <label class="dz" id="dz" tabindex="0"><b id="dz-t"></b><small id="dz-s"></small>
       <input class="sr" type="file" id="inp" multiple accept="${t.accept || ""}"></label>
     <div id="warn"></div>
     <div class="tray" id="tray"></div>
     <div id="picker"></div>
-    <div class="panel" id="optp" ${t.opts.length ? "" : "hidden"}><h3>Options</h3><form id="opts" autocomplete="off"></form><div id="moreWrap"></div></div>
+    <div class="panel" id="optp" ${t.opts.length ? "" : "hidden"}><h2>Options</h2><form id="opts" autocomplete="off"></form><div id="moreWrap"></div></div>
     <div class="runbar"><div class="info" id="info"></div><button class="btn ghost" id="cancel" hidden>Cancel</button><button class="btn" id="run"></button><div class="prog" id="prog"></div></div>
     <div id="err" role="alert"></div><div id="result" role="status" aria-live="polite"></div>`;
   const dz = $("#dz"), inp = $("#inp");
@@ -142,7 +156,7 @@ async function drawPicker() {
   const it = S.files[0];
   if (!S.pv || S.pv.id !== it.id) {
     S.pv = { id: it.id, total: 0, thumbs: [], err: "", loading: true };
-    box.innerHTML = `<div class="panel"><h3>Pages</h3><p class="pnote" style="padding-top:1rem">Rendering previews...</p></div>`;
+    box.innerHTML = `<div class="panel"><h2>Pages</h2><p class="pnote" style="padding-top:1rem">Rendering previews...</p></div>`;
     try { const r = await fetchThumbs(it.file, 0, 48, 200); S.pv.total = r.pages; S.pv.thumbs = r.thumbs; }
     catch (e) { S.pv.err = e.message; }
     S.pv.loading = false;
@@ -152,12 +166,12 @@ async function drawPicker() {
 }
 function paintPicker() {
   const box = $("#picker"), pv = S.pv; if (!pv) return;
-  if (pv.err) { box.innerHTML = `<div class="panel"><h3>Pages</h3><p class="pnote" style="padding-top:1rem">No preview: ${esc(pv.err)}. You can still type page numbers in the Pages option below.</p></div>`; return; }
+  if (pv.err) { box.innerHTML = `<div class="panel"><h2>Pages</h2><p class="pnote" style="padding-top:1rem">No preview: ${esc(pv.err)}. You can still type page numbers in the Pages option below.</p></div>`; return; }
   const reorder = reorderMode();
   if (reorder && !S.order.length) { const r = parsePages(S.opts.pages, pv.total); S.order = Array.isArray(r) && S.opts.pages ? r.filter((v, i, a) => a.indexOf(v) === i) : Array.from({ length: pv.total }, (_, i) => i); }
   const sel = selected(pv.total);
   const items = reorder ? S.order : Array.from({ length: pv.total }, (_, i) => i);
-  box.innerHTML = `<div class="panel"><h3><span>${reorder ? "Drag pages into the new order" : "Click pages to choose them"} - ${pv.total} page${pv.total === 1 ? "" : "s"}</span>
+  box.innerHTML = `<div class="panel"><h2><span>${reorder ? "Drag pages into the new order" : "Click pages to choose them"} - ${pv.total} page${pv.total === 1 ? "" : "s"}</span>
     <span class="tools">${reorder ? '<button data-a="rev">Reverse</button><button data-a="reset">Reset</button>' : '<button data-a="all">All</button><button data-a="odd">Odd</button><button data-a="even">Even</button><button data-a="inv">Invert</button>'}</span></h3>
     <div class="pgrid" id="pgrid">${items.map((p, k) => pv.thumbs[p] ?
       `<button class="pp ${reorder ? "on" : sel.has(p) ? "on" : "off"}" data-p="${p}" ${reorder ? 'draggable="true"' : ""} aria-pressed="${sel.has(p)}" aria-label="Page ${p + 1}"><img alt="" src="${pv.thumbs[p]}"><span>${reorder ? k + 1 + " (p." + (p + 1) + ")" : p + 1}</span></button>` :
@@ -299,7 +313,7 @@ function drawResult() {
       ${delta !== null ? `<span class="delta">${delta > 0 ? "-" + delta + "%" : "No gain"}</span>` : ""}
       <a class="btn primary" id="dl" href="${r.url}" download="${esc(r.name)}">Download</a></div>
     ${pdf || html ? `<iframe title="Preview of ${esc(r.name)}" src="${r.url}"></iframe>` : ""}
-    ${pdf ? `<div class="again"><span>Continue with</span>${FOLLOW.filter(x => x !== r.tool && tools[x]).map(x => `<button class="chip" data-t="${x}">${tools[x].title}</button>`).join("")}</div>` : ""}
+    ${pdf ? `<div class="again"><span>Continue with</span>${FOLLOW.filter(x => x !== r.tool && tools[x] && !Engine.unavailable(x)).map(x => `<button class="chip" data-t="${x}">${tools[x].title}</button>`).join("")}</div>` : ""}
   </div>`;
   $$(".again .chip", box).forEach(b => b.onclick = () => {
     S.files = [{ id: ++uid, file: new File([r.blob], r.name, { type: "application/pdf" }) }];
@@ -313,7 +327,6 @@ addEventListener("dragover", e => e.preventDefault());
 addEventListener("drop", e => { if (!e.target.closest?.("#dz")) { e.preventDefault(); if (e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]); } });
 const qs = new URLSearchParams(location.search);
 choose(qs.get("id") || "merge", false);
-(window.requestIdleCallback || (f => setTimeout(f, 300)))(() => Engine.warm());
 $$("#side button").forEach(b => b.setAttribute("aria-current", b.dataset.id === S.id));
 if (qs.get("handoff")) {
   const files = await handoffTake();

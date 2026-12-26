@@ -14,6 +14,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { chromium } from 'playwright';
+import * as mupdf from '../public/assets/vendor/mupdf/mupdf.js';
 
 const DIST = resolve('dist');
 
@@ -30,6 +31,7 @@ const TYPES = {
   '.gz': 'application/gzip',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml',
+  '.webmanifest': 'application/manifest+json',
 };
 
 const server = createServer(async (req, res) => {
@@ -59,11 +61,6 @@ const problems = [];
 const exists = new Map();
 const titles = new Map();
 
-/* The workspace deliberately probes /api/health to discover whether the
-   desktop server is running. On static hosting that 404 is the expected
-   answer and is how browser mode is selected - not a fault. */
-const EXPECTED_404 = /\/api\/health$/;
-
 for (const page of pages) {
   const p = await ctx.newPage();
   const errs = [];
@@ -76,13 +73,12 @@ for (const page of pages) {
   });
   p.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
   p.on('response', (r) => {
-    if (r.status() >= 400 && !EXPECTED_404.test(r.url())) {
+    if (r.status() >= 400) {
       errs.push(`HTTP ${r.status()} ${r.url()}`);
     }
   });
   p.on('requestfailed', (r) => {
     if (r.resourceType() === 'document') return; // prefetch aborts
-    if (EXPECTED_404.test(r.url())) return;
     errs.push(`request failed: ${r.url()}`);
   });
 
@@ -98,6 +94,7 @@ for (const page of pages) {
       description: pick('meta[name="description"]'),
       canonical: pick('link[rel="canonical"]', 'href'),
       ogTitle: pick('meta[property="og:title"]'),
+      ogUrl: pick('meta[property="og:url"]'),
       ogImage: pick('meta[property="og:image"]'),
       robots: pick('meta[name="robots"]'),
       h1s: [...document.querySelectorAll('h1')].map((h) => h.textContent.trim()),
@@ -119,6 +116,10 @@ for (const page of pages) {
   if (!meta.canonical) errs.push('no canonical link');
   else if (!meta.canonical.startsWith('https://bindery.work.gd/'))
     errs.push(`canonical is not the live domain: ${meta.canonical}`);
+  if (page === 'index.html' && meta.canonical !== 'https://bindery.work.gd/')
+    errs.push(`homepage canonical must be https://bindery.work.gd/, got ${meta.canonical}`);
+  if (page === 'index.html' && meta.ogUrl !== 'https://bindery.work.gd/')
+    errs.push(`homepage og:url must be https://bindery.work.gd/, got ${meta.ogUrl}`);
   if (!meta.ogTitle) errs.push('no og:title');
   if (!meta.ogImage) errs.push('no og:image');
   if (meta.lang !== 'en') errs.push(`html lang is "${meta.lang}"`);
@@ -151,6 +152,12 @@ for (const page of pages) {
     if (!exists.get(key)) errs.push(`broken link -> ${l}`);
   }
 
+  const footerGithub = await p.$$eval('footer a[href]', (as) =>
+    as.map((a) => a.getAttribute('href') || '').filter((h) => /github\.com/i.test(h))
+  );
+  if (footerGithub.length)
+    errs.push(`footer still links to GitHub: ${footerGithub.join(', ')}`);
+
   if (errs.length) problems.push([page, [...new Set(errs)]]);
   await p.close();
 }
@@ -170,7 +177,175 @@ for (const page of pages) {
   const expect = page === 'index.html' ? 'https://bindery.work.gd/' : `https://bindery.work.gd/${page}`;
   if (!locs.includes(expect)) sitemapErrs.push(`page missing from sitemap: ${page}`);
 }
+if (locs.some((loc) => loc.endsWith('/tool.html')))
+  sitemapErrs.push('sitemap lists noindex /tool.html');
 if (sitemapErrs.length) problems.push(['sitemap.xml', sitemapErrs]);
+
+/* ---- UX, mobile, CLS and end-to-end flows ---- */
+const uxErrs = [];
+function makePdf() {
+  const doc = new mupdf.PDFDocument();
+  const font = doc.addSimpleFont(new mupdf.Font('Helvetica'), 'Latin');
+  const res = doc.newDictionary();
+  const fonts = doc.newDictionary();
+  fonts.put('F1', font);
+  res.put('Font', fonts);
+  doc.insertPage(
+    -1,
+    doc.addPage([0, 0, 300, 300], 0, res, 'BT /F1 18 Tf 40 160 Td (Bindery) Tj ET')
+  );
+  return Buffer.from(doc.saveToBuffer('compress=yes').asUint8Array());
+}
+const pdfBytes = makePdf();
+
+async function withPage(viewport, fn) {
+  const c = await browser.newContext({ viewport });
+  const p = await c.newPage();
+  const errs = [];
+  p.on('pageerror', (e) => errs.push(e.message));
+  p.on('console', (m) => {
+    if (m.type() === 'error' && !/Failed to load resource/.test(m.text()))
+      errs.push(m.text());
+  });
+  p.on('response', (r) => {
+    if (r.status() >= 400) errs.push(`HTTP ${r.status()} ${r.url()}`);
+  });
+  try {
+    await fn(p, errs);
+  } finally {
+    await c.close();
+  }
+  return errs;
+}
+
+{
+  const errs = await withPage({ width: 1440, height: 900 }, async (p) => {
+    await p.addInitScript(() => {
+      window.__cls = 0;
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) {
+          if (!e.hadRecentInput) window.__cls += e.value;
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await p.goto('http://127.0.0.1:4399/index.html', { waitUntil: 'networkidle' });
+    await p.waitForTimeout(1000);
+    const cls = await p.evaluate(() => window.__cls || 0);
+    if (cls > 0.1) uxErrs.push(`homepage CLS ${cls.toFixed(3)} is above 0.1`);
+
+    await p.setInputFiles('#file', {
+      name: 'a.pdf',
+      mimeType: 'application/pdf',
+      buffer: pdfBytes,
+    });
+    await p.waitForSelector('#picked-grid button');
+    const style = await p.$eval('#picked-grid button', (el) => {
+      const s = getComputedStyle(el);
+      return {
+        bg: s.backgroundColor,
+        color: s.color,
+        border: s.borderTopWidth,
+        appearance: s.appearance,
+      };
+    });
+    if (style.appearance !== 'none' && style.bg === 'rgb(239, 239, 239)')
+      uxErrs.push('homepage suggestion buttons still look like browser defaults');
+    if (style.bg === 'rgba(0, 0, 0, 0)' || style.bg === 'rgb(239, 239, 239)')
+      uxErrs.push(`homepage suggestion button background is unstyled: ${style.bg}`);
+    const name = await p.textContent('#picked-name');
+    if (name !== 'a.pdf') uxErrs.push(`picked file name is "${name}"`);
+  });
+  uxErrs.push(...errs.map((e) => `homepage: ${e}`));
+}
+
+{
+  const errs = await withPage({ width: 390, height: 844 }, async (p) => {
+    await p.addInitScript(() => {
+      window.__cls = 0;
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries()) {
+          if (!e.hadRecentInput) window.__cls += e.value;
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await p.goto('http://127.0.0.1:4399/tool.html?id=merge', { waitUntil: 'networkidle' });
+    await p.waitForSelector('#dz');
+    await p.waitForTimeout(400);
+    const box = await p.locator('#dz').boundingBox();
+    if (!box) uxErrs.push('mobile workspace drop zone is missing');
+    else if (box.y > 420)
+      uxErrs.push(`mobile drop zone starts at ${Math.round(box.y)}px, expected near the top`);
+    const toggle = await p.locator('#side-toggle').isVisible();
+    if (!toggle) uxErrs.push('mobile Change tool control is missing');
+    const cls = await p.evaluate(() => window.__cls || 0);
+    if (cls > 0.1) uxErrs.push(`workspace CLS ${cls.toFixed(3)} is above 0.1`);
+
+    const menu = p.locator('.menu-toggle');
+    if (!(await menu.isVisible())) uxErrs.push('mobile menu toggle is missing');
+    await menu.click();
+    const guides = p.locator('#mobile-nav a[href="/guides.html"]');
+    if (!(await guides.isVisible()))
+      uxErrs.push('mobile menu does not expose Guides');
+  });
+  uxErrs.push(...errs.map((e) => `mobile: ${e}`));
+}
+
+{
+  const errs = await withPage({ width: 1280, height: 900 }, async (p) => {
+    await p.goto('http://127.0.0.1:4399/tool.html?id=merge', { waitUntil: 'networkidle' });
+    await p.waitForSelector('#inp');
+    await p.setInputFiles('#inp', [
+      { name: 'one.pdf', mimeType: 'application/pdf', buffer: pdfBytes },
+      { name: 'two.pdf', mimeType: 'application/pdf', buffer: pdfBytes },
+    ]);
+    await p.waitForSelector('#run:not([disabled])');
+    await p.click('#run');
+    await p.waitForSelector('.stamp', { timeout: 30000 });
+    const follow = await p.$$eval('.again .chip', (bs) => bs.map((b) => b.dataset.t));
+    if (follow.includes('pdf_to_word'))
+      uxErrs.push('Continue with still offers desktop-only PDF to Word in browser mode');
+  });
+  uxErrs.push(...errs.map((e) => `merge e2e: ${e}`));
+}
+
+{
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64'
+  );
+  const errs = await withPage({ width: 1280, height: 900 }, async (p) => {
+    await p.goto('http://127.0.0.1:4399/tool.html?id=img_compress', {
+      waitUntil: 'networkidle',
+    });
+    const wasm = [];
+    p.on('request', (r) => {
+      if (r.url().includes('mupdf-wasm')) wasm.push(r.url());
+    });
+    await p.waitForSelector('#inp');
+    await p.setInputFiles('#inp', {
+      name: 'pixel.png',
+      mimeType: 'image/png',
+      buffer: png,
+    });
+    await p.waitForSelector('#run:not([disabled])');
+    await p.click('#run');
+    await p.waitForSelector('.stamp', { timeout: 20000 });
+    if (wasm.length)
+      uxErrs.push('image compress downloaded the MuPDF engine');
+  });
+  uxErrs.push(...errs.map((e) => `image e2e: ${e}`));
+}
+
+{
+  const landing = await withPage({ width: 1280, height: 900 }, async (p) => {
+    await p.goto('http://127.0.0.1:4399/merge-pdf.html', { waitUntil: 'load' });
+    if (!(await p.locator('#tool-drop').count()))
+      uxErrs.push('merge landing page is missing the inline drop zone');
+  });
+  uxErrs.push(...landing.map((e) => `landing: ${e}`));
+}
+
+if (uxErrs.length) problems.push(['ux', uxErrs]);
 
 await browser.close();
 server.close();

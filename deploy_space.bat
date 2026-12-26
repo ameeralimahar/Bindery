@@ -1,11 +1,12 @@
 @echo off
-rem Deploys the Bindery website to a free Hugging Face STATIC Space (no server needed).
+rem Deploys the Bindery v2 website to a free Hugging Face STATIC Space (no server needed).
 if not "%~1"=="inner" ( cmd /k ""%~f0" inner" & exit /b )
 cd /d "%~dp0"
 title Deploy Bindery to Hugging Face
 
 echo === Step 0: checking tools ===
 python --version || ( echo [FAILED] Python not found. & goto :end )
+node --version || ( echo [FAILED] Node.js not found. Install it from https://nodejs.org and try again. & goto :end )
 python -m pip install -q -U huggingface_hub || ( echo [FAILED] Could not install huggingface_hub. & goto :end )
 call hf --version || ( echo [FAILED] The hf command is not available. Close this window, open a new one, run again. & goto :end )
 echo [OK] tools ready
@@ -28,13 +29,22 @@ set SPACE=%HFUSER%/bindery
 echo Using Space: %SPACE%
 echo.
 
-echo === Step 2: create the Space (static, free) ===
+echo === Step 2: build the v2 site ===
+pushd site
+call npm ci || ( echo [FAILED] npm ci failed. & popd & goto :end )
+call npm run build || ( echo [FAILED] Site build failed. & popd & goto :end )
+popd
+if not exist "site\dist\index.html" ( echo [FAILED] site\dist\index.html is missing after the build. & goto :end )
+echo [OK] built site\dist
+echo.
+
+echo === Step 3: create the Space (static, free) ===
 call hf repos create %SPACE% --type space --sdk static --public
 echo (If it says the repo already exists, that is fine.)
 echo.
 
-echo === Step 3: upload the website ===
-call hf upload %SPACE% .\frontend . --repo-type space --exclude "404.html" --commit-message "Deploy Bindery" || ( echo [FAILED] Upload failed - read the error above. & goto :end )
+echo === Step 4: upload the website ===
+call hf upload %SPACE% .\site\dist . --repo-type space --exclude "404.html" --commit-message "Deploy Bindery" || ( echo [FAILED] Upload failed - read the error above. & goto :end )
 echo [OK] uploaded
 echo.
 echo ================= SUCCESS =================
