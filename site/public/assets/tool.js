@@ -67,10 +67,9 @@ function build() {
   const t = tools[S.id], gc = GROUPS[t.group].c;
   main.style.setProperty("--gc", gc);
   const need = NEEDS[S.id], missing = need && caps[need[0]] === false;
-  const heading = embed ? "h2" : "h1";
   main.innerHTML = `
-    <div class="ws-head">${ICON(S.id, "big")}<${heading}>${t.title}</${heading}></div>
-    <p class="ws-desc">${t.desc || ""}${t.multi ? "" : " Add several files to run the same job on each; you get a zip back."}</p>
+    ${embed ? "" : `<div class="ws-head">${ICON(S.id, "big")}<h1>${t.title}</h1></div>
+    <p class="ws-desc">${t.desc || ""}${t.multi ? "" : " Add several files to run the same job on each; you get a zip back."}</p>`}
     ${Engine.usesCloud(S.id) ? `<div class="banner"><b>Runs on PagiTools' cloud API.</b> PDF to Word and Office to PDF need software a browser cannot run, so this one conversion is uploaded to api.pagitools.com. The other 21 tools stay 100% in your browser.</div>` : ""}
     ${missing ? `<div class="banner"><b>${Engine.unavailable(S.id) ? (Engine.apiBase ? "Conversion API unavailable." : "Not in the browser version.") : "Not available on this computer yet."}</b> ${Engine.unavailable(S.id) ? (Engine.apiBase ? "PDF to Word and Office to PDF need PagiTools' conversion API, which could not be reached. The other tools still run in your browser." : "This tool needs the desktop edition. Start PagiTools with run.bat on your own computer.") : need[1]}</div>` : ""}
     <label class="dz" id="dz" tabindex="0"><b id="dz-t"></b><small id="dz-s"></small>

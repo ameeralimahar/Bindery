@@ -194,16 +194,6 @@ const workspaceHref =
       props.kind === 'tool' && <ToolWorkspace tool={tool!} />
     }
 
-    {
-      props.kind === 'tool' && tool!.desktopOnly && (
-        <p class="server-note">
-          This conversion cannot run in a browser. The file is sent to
-          PagiTools' conversion server, converted, and deleted afterward.
-          The public API accepts files up to {API_MAX_UPLOAD_MB} MB.
-        </p>
-      )
-    }
-
     <p class="head-actions">
       <a class="btn ghost" href={workspaceHref}>
         {props.kind === 'tool' ? `Open ${tool!.title} in the workspace` : 'Open the workspace'}
@@ -321,10 +311,4 @@ const workspaceHref =
     color: var(--fg-soft);
   }
 
-  .server-note {
-    margin-top: 1rem;
-    color: var(--fg-soft);
-    font-size: var(--t-sm);
-    max-width: var(--max-prose);
-  }
 </style>

@@ -700,6 +700,10 @@ async function withPage(viewport, fn) {
   const errs = await withPage({ width: 1280, height: 900 }, async (p) => {
     await p.goto('http://127.0.0.1:4399/tool.html?id=merge', { waitUntil: 'networkidle' });
     await p.waitForSelector('#inp');
+    if (!(await p.locator('#main .ws-head h1').count()))
+      uxErrs.push('standalone workspace lost its tool heading');
+    if (!(await p.locator('#main .ws-desc').count()))
+      uxErrs.push('standalone workspace lost its tool description');
     await p.setInputFiles('#inp', [
       { name: 'one.pdf', mimeType: 'application/pdf', buffer: pdfBytes },
       { name: 'two.pdf', mimeType: 'application/pdf', buffer: pdfBytes },
@@ -758,6 +762,10 @@ async function withPage(viewport, fn) {
     await p.waitForSelector('#dz', { timeout: 15000 });
     if (await p.locator('h1').count() !== 1)
       uxErrs.push('inline workspace added a second h1 on the merge landing page');
+    if (await p.locator('#ws-main .ws-head').count())
+      uxErrs.push('embedded merge workspace still repeats the tool heading');
+    if (await p.locator('#ws-main .ws-desc').count())
+      uxErrs.push('embedded merge workspace still repeats the tool description');
     await p.setInputFiles('#inp', [
       { name: 'one.pdf', mimeType: 'application/pdf', buffer: pdfBytes },
       { name: 'two.pdf', mimeType: 'application/pdf', buffer: pdfBytes },
@@ -779,12 +787,16 @@ async function withPage(viewport, fn) {
       uxErrs.push('PDF to Word page does not mention the 25 MB size limit');
     if (!(await p.locator('#tool-workspace').count()))
       uxErrs.push('PDF to Word page is missing the inline workspace');
+    if (await p.locator('.server-note').count())
+      uxErrs.push('PDF to Word page still repeats the server conversion paragraph');
     await p.goto('http://127.0.0.1:4399/office-to-pdf.html', { waitUntil: 'load' });
     const office = await p.textContent('body');
     if (!/deleted afterward/i.test(office || ''))
       uxErrs.push('Office to PDF page does not say the file is deleted afterward');
     if (!/25 MB/.test(office || ''))
       uxErrs.push('Office to PDF page does not mention the 25 MB size limit');
+    if (await p.locator('.server-note').count())
+      uxErrs.push('Office to PDF page still repeats the server conversion paragraph');
   });
   uxErrs.push(...conversion.map((e) => `conversion landing: ${e}`));
 }

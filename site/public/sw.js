@@ -18,7 +18,7 @@
    Bump VERSION whenever the engine files in /assets change, or returning
    visitors will keep running the cached copy. */
 
-const VERSION = 'pagitools-v1.3';
+const VERSION = 'pagitools-v1.4';
 
 /* Stable paths worth having before they are needed. Kept deliberately small:
    the WebAssembly engine is cached on first use, not at install. */

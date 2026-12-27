@@ -64,6 +64,7 @@ MAX_TOTAL_BYTES = MAX_TOTAL_UPLOAD_MB * 1024 * 1024
 MAX_FILES_PER_REQUEST = int(os.environ.get("MAX_FILES_PER_REQUEST", "20"))
 MAX_CONCURRENT_JOBS = max(1, int(os.environ.get("MAX_CONCURRENT_JOBS", "3")))
 RATE_LIMIT_PER_MIN = int(os.environ.get("RATE_LIMIT_PER_MIN", "20"))
+USAGE_RATE_LIMIT_PER_MIN = int(os.environ.get("USAGE_RATE_LIMIT_PER_MIN", "60"))
 LIBREOFFICE_TIMEOUT = int(os.environ.get("LIBREOFFICE_TIMEOUT", "120"))
 OCR_TIMEOUT = int(os.environ.get("OCR_TIMEOUT", "300"))
 PDF2DOCX_TIMEOUT = int(os.environ.get("PDF2DOCX_TIMEOUT", "120"))
@@ -327,6 +328,7 @@ class SlidingWindowLimiter:
 
 
 LIMITER = SlidingWindowLimiter(RATE_LIMIT_PER_MIN)
+USAGE_LIMITER = SlidingWindowLimiter(USAGE_RATE_LIMIT_PER_MIN)
 
 
 # ------------------------------------------------------------------- tools
@@ -1394,10 +1396,15 @@ async def limit_request_body(request: Request, call_next):
 @app.middleware("http")
 async def rate_limit_jobs(request: Request, call_next):
     path = request.url.path
-    if request.method == "POST" and (
-        path.startswith("/api/run/") or path == "/api/thumbs" or path == "/api/usage"
-    ):
+    if request.method == "POST" and (path.startswith("/api/run/") or path == "/api/thumbs"):
         if not LIMITER.allow(client_ip(request)):
+            return JSONResponse(
+                {"detail": "Too many requests"},
+                status_code=429,
+                headers={"Retry-After": "60"},
+            )
+    if request.method == "POST" and path == "/api/usage":
+        if not USAGE_LIMITER.allow(client_ip(request)):
             return JSONResponse(
                 {"detail": "Too many requests"},
                 status_code=429,

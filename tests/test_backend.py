@@ -27,6 +27,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from backend.main import (  # noqa: E402
     LIMITER,
+    USAGE_LIMITER,
     TOOLS,
     app,
     clamp_options,
@@ -149,6 +150,36 @@ class RateLimitTests(unittest.TestCase):
         for _ in range(8):
             r = client.get("/api/health", headers=headers)
             self.assertEqual(r.status_code, 200)
+
+    def test_usage_pings_do_not_consume_job_budget(self):
+        pdf = _tiny_pdf()
+        headers = {"X-Forwarded-For": "203.0.113.11"}
+        previous_jobs = LIMITER.limit
+        previous_usage = USAGE_LIMITER.limit
+        LIMITER.limit = 2
+        USAGE_LIMITER.limit = 3
+        try:
+            for _ in range(3):
+                r = client.post("/api/usage", json={"tool": "merge"}, headers=headers)
+                self.assertEqual(r.status_code, 200)
+            blocked = client.post("/api/usage", json={"tool": "merge"}, headers=headers)
+            self.assertEqual(blocked.status_code, 429)
+            thumbs = client.post(
+                "/api/thumbs",
+                files={"file": ("tiny.pdf", io.BytesIO(pdf), "application/pdf")},
+                headers=headers,
+            )
+            self.assertEqual(thumbs.status_code, 200)
+            run = client.post(
+                "/api/run/compress",
+                files={"files": ("tiny.pdf", io.BytesIO(pdf), "application/pdf")},
+                data={"options": "{}"},
+                headers=headers,
+            )
+            self.assertEqual(run.status_code, 200)
+        finally:
+            LIMITER.limit = previous_jobs
+            USAGE_LIMITER.limit = previous_usage
 
 
 class SanitizeAndClampTests(unittest.TestCase):
