@@ -75,21 +75,25 @@ const marquee = [
     <div class="hero-grain" aria-hidden="true"></div>
 
     <div class="wrap hero-inner">
-      <p class="eyebrow enter" style="--i:0">
-        {totalTools} tools &middot; {totalOptions} settings &middot; nothing uploaded
-      </p>
+      <div class="hero-intro" id="hero-intro">
+        <div class="hero-intro-inner">
+          <p class="eyebrow enter" style="--i:0">
+            {totalTools} tools &middot; {totalOptions} settings &middot; nothing uploaded
+          </p>
 
-      <h1 class="hero-title">
-        <span class="enter-width" style="--i:0">Free PDF and</span>
-        <span class="enter-width" style="--i:1">image tools</span>
-        <span class="enter-width accent" style="--i:2">in your browser.</span>
-      </h1>
+          <h1 class="hero-title">
+            <span class="enter-width" style="--i:0">Free PDF and</span>
+            <span class="enter-width" style="--i:1">image tools</span>
+            <span class="enter-width accent" style="--i:2">in your browser.</span>
+          </h1>
 
-      <p class="lede enter" style="--i:5">
-        Merge, split, compress, redact and OCR documents. Compress, convert
-        and resize photos. Every setting is on the page, and the tools run on
-        your own device &mdash; so nothing is ever uploaded.
-      </p>
+          <p class="lede enter" style="--i:5">
+            Merge, split, compress, redact and OCR documents. Compress, convert
+            and resize photos. Every setting is on the page, and the tools run on
+            your own device &mdash; so nothing is ever uploaded.
+          </p>
+        </div>
+      </div>
 
       {/* The drop panel is the primary call to action, not a decorative
           illustration beside one. */}
@@ -137,9 +141,14 @@ const marquee = [
               <b class="fn" id="picked-name"></b>
               <small class="fs" id="picked-size"></small>
             </span>
-            <button class="picked-clear" id="picked-clear" type="button">
-              Choose another file
-            </button>
+            <span class="picked-actions">
+              <button class="picked-back" id="picked-back" type="button">
+                Clear
+              </button>
+              <button class="picked-clear" id="picked-clear" type="button">
+                Choose another file
+              </button>
+            </span>
           </div>
           <p class="picked-lead" id="picked-lead">Choose what to do</p>
           <div class="picked-grid" id="picked-grid"></div>
@@ -380,6 +389,40 @@ const marquee = [
     text-align: center;
     padding-block: clamp(3.5rem, 8vw, 6.5rem) clamp(2.5rem, 5vw, 4rem);
     max-width: 1060px;
+    transition: padding var(--d-slow) var(--ease-out);
+  }
+
+  /* Collapse the intro once a file is chosen so the picker and tool
+     suggestions sit at the top of the viewport, under the sticky nav. */
+  .hero-intro {
+    display: grid;
+    grid-template-rows: 1fr;
+    width: 100%;
+    opacity: 1;
+    transition:
+      grid-template-rows var(--d-slow) var(--ease-out),
+      opacity var(--d-base) var(--ease-out);
+  }
+
+  .hero-intro-inner {
+    min-height: 0;
+    overflow: hidden;
+    /* Room for the rotated eyebrow mark so collapse does not clip it. */
+    padding-inline: 0.45rem;
+  }
+
+  .hero.is-picked .hero-intro {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .hero.is-picked .hero-inner {
+    padding-block: clamp(0.85rem, 2.4vw, 1.35rem) clamp(1.4rem, 3.5vw, 2.4rem);
+  }
+
+  .hero.is-picked .dropzone {
+    margin-top: 0;
   }
 
   .hero .eyebrow {
@@ -424,9 +467,6 @@ const marquee = [
   .dropzone {
     width: min(100%, 760px);
     margin-top: 2.5rem;
-  }
-
-  .dropzone {
     padding: 0.85rem;
     border-radius: var(--r-xl);
     border: 1.5px dashed color-mix(in srgb, #fff 34%, transparent);
@@ -434,6 +474,7 @@ const marquee = [
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     transition:
+      margin-top var(--d-slow) var(--ease-out),
       border-color var(--d-base) linear,
       background-color var(--d-base) linear,
       transform var(--d-base) var(--spring-soft),
@@ -596,6 +637,14 @@ const marquee = [
     font-size: var(--t-sm);
   }
 
+  .picked-actions {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .picked-back,
   .picked-clear {
     flex: none;
     appearance: none;
@@ -612,6 +661,8 @@ const marquee = [
       color var(--d-fast) linear;
   }
 
+  .picked-back:hover,
+  .picked-back:focus-visible,
   .picked-clear:hover,
   .picked-clear:focus-visible {
     background: #fff;
@@ -693,8 +744,12 @@ const marquee = [
     .picked-file {
       flex-wrap: wrap;
     }
-    .picked-clear {
+    .picked-actions {
       width: 100%;
+    }
+    .picked-back,
+    .picked-clear {
+      flex: 1 1 auto;
     }
     .picked-grid {
       grid-template-columns: 1fr;
@@ -1028,8 +1083,23 @@ const marquee = [
   const leadEl = document.getElementById('picked-lead');
   const grid = document.getElementById('picked-grid');
   const clearBtn = document.getElementById('picked-clear');
+  const backBtn = document.getElementById('picked-back');
+  const hero = document.querySelector('.hero');
+  const intro = document.getElementById('hero-intro');
 
-  if (zone && drop && input && idle && box && nameEl && sizeEl && leadEl && grid && clearBtn) {
+  if (zone && drop && input && idle && box && nameEl && sizeEl && leadEl && grid && clearBtn && backBtn) {
+    const setHeroPicked = (on: boolean) => {
+      hero?.classList.toggle('is-picked', on);
+      if (!intro) return;
+      intro.toggleAttribute('inert', on);
+      if (on) intro.setAttribute('aria-hidden', 'true');
+      else intro.removeAttribute('aria-hidden');
+    };
+
+    const scrollPickerIntoView = () => {
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, left: 0, behavior: reduce ? 'auto' : 'smooth' });
+    };
     for (const t of ['dragenter', 'dragover']) {
       addEventListener(t, (e) => {
         e.preventDefault();
@@ -1171,7 +1241,13 @@ const marquee = [
       zone!.classList.remove('has-file');
       input!.value = '';
       grid!.replaceChildren();
+      setHeroPicked(false);
     }
+
+    backBtn.addEventListener('click', () => {
+      reset();
+      drop!.focus();
+    });
 
     clearBtn.addEventListener('click', () => {
       reset();
@@ -1185,6 +1261,7 @@ const marquee = [
       drop!.hidden = true;
       box!.hidden = false;
       zone!.classList.add('has-file');
+      setHeroPicked(true);
 
       const total = files.reduce((a, x) => a + x.size, 0);
       nameEl!.textContent =
@@ -1199,6 +1276,8 @@ const marquee = [
         note.textContent =
           'Word, Excel and PowerPoint conversion needs PagiTools\' conversion API or the desktop edition. In the browser, drop a PDF, image or HEIC file instead.';
         grid!.append(note);
+        backBtn.focus();
+        scrollPickerIntoView();
         return;
       }
 
@@ -1220,6 +1299,9 @@ const marquee = [
         });
         grid!.append(b);
       }
+      const first = grid!.querySelector('button');
+      first?.focus();
+      scrollPickerIntoView();
     }
   }
 </script>
