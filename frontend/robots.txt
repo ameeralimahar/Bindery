@@ -38,4 +38,4 @@ Allow: /
 User-agent: Googlebot
 Allow: /
 
-Sitemap: https://ameeralimahar.github.io/Bindery/sitemap.xml
+Sitemap: https://pagitools.com/sitemap.xml
