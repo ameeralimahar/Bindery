@@ -19,7 +19,6 @@ const links = [
   <div class="wrap bar">
     <a class="logo" href="/" aria-label="PagiTools home">
       <span class="logo-full"><Logo variant="full" /></span>
-      <span class="logo-mark"><Logo variant="mark" /></span>
       <span class="word">PagiTools</span>
     </a>
 
@@ -113,21 +112,10 @@ const links = [
   .logo-full {
     display: inline-flex;
     height: 34px;
-  }
-
-  .logo-mark {
-    display: none;
-    width: 34px;
-    height: 34px;
-  }
-
-  .logo-full,
-  .logo-mark {
     transition: transform var(--d-slow) var(--spring);
   }
 
-  .logo:hover .logo-full,
-  .logo:hover .logo-mark {
+  .logo:hover .logo-full {
     transform: translateY(-1px);
   }
 
@@ -339,18 +327,17 @@ const links = [
       display: none;
     }
     .logo-full {
-      display: none;
+      height: 28px;
     }
-    .logo-mark {
-      display: inline-flex;
-      align-items: center;
+    .logo-full :global(.brand-logo-full) {
+      height: 28px;
     }
     .menu-toggle {
       display: grid;
-      margin-left: auto;
+      margin-left: 0;
     }
     .theme-toggle {
-      margin-left: 0;
+      margin-left: auto;
     }
     .mobile-nav:not([hidden]) {
       display: block;
