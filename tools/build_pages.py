@@ -22,7 +22,7 @@ import seo_content as C
 
 ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "frontend"
-SITE_URL = (sys.argv[1] if len(sys.argv) > 1 else "https://ameeralimahar.github.io/Bindery/").replace("http://", "https://", 1).rstrip("/") + "/"
+SITE_URL = (sys.argv[1] if len(sys.argv) > 1 else "https://pagitools.com/").replace("http://", "https://", 1).rstrip("/") + "/"
 # Search engines treat http:// and https:// as different pages, so always publish the https address (GitHub reports
 # http:// until "Enforce HTTPS" is switched on).
 if SITE_URL.startswith("http://") and not re.match(r"http://(localhost|127\.0\.0\.1)", SITE_URL):
@@ -161,8 +161,9 @@ def share_tags(title, desc, path):
             f'<meta property="og:type" content="website"><meta property="og:site_name" content="PagiTools"><meta property="og:locale" content="en_US">\n'
             f'<meta property="og:title" content="{q(title)}"><meta property="og:description" content="{q(desc)}">\n'
             f'<meta property="og:url" content="{url}"><meta property="og:image" content="{img}">\n'
-            f'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="PagiTools: free PDF tools that run in your browser">\n'
-            f'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{q(title)}"><meta name="twitter:description" content="{q(desc)}"><meta name="twitter:image" content="{img}">\n'
+            f'<meta property="og:image:secure_url" content="{img}"><meta property="og:image:type" content="image/png">\n'
+            f'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="PagiTools — Free PDF and image tools that run in your browser">\n'
+            f'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{q(title)}"><meta name="twitter:description" content="{q(desc)}"><meta name="twitter:image" content="{img}"><meta name="twitter:image:alt" content="PagiTools — Free PDF and image tools that run in your browser">\n'
             + verify_tags())
 
 

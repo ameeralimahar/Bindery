@@ -139,6 +139,13 @@ for (const page of pages) {
       ogSite: pick('meta[property="og:site_name"]'),
       ogUrl: pick('meta[property="og:url"]'),
       ogImage: pick('meta[property="og:image"]'),
+      ogImageSecure: pick('meta[property="og:image:secure_url"]'),
+      ogImageType: pick('meta[property="og:image:type"]'),
+      ogImageWidth: pick('meta[property="og:image:width"]'),
+      ogImageHeight: pick('meta[property="og:image:height"]'),
+      ogImageAlt: pick('meta[property="og:image:alt"]'),
+      twitterImage: pick('meta[name="twitter:image"]'),
+      twitterImageAlt: pick('meta[name="twitter:image:alt"]'),
       robots: pick('meta[name="robots"]'),
       brand: document.querySelector('.masthead .word')?.textContent?.trim() ?? '',
       h1s: [...document.querySelectorAll('h1')].map((h) => h.textContent.trim()),
@@ -172,6 +179,22 @@ for (const page of pages) {
     errs.push('page still uses the Bindery brand in title or description');
   if (!meta.ogTitle) errs.push('no og:title');
   if (!meta.ogImage) errs.push('no og:image');
+  else if (meta.ogImage !== 'https://pagitools.com/assets/og-image.png')
+    errs.push(`og:image must be https://pagitools.com/assets/og-image.png, got ${meta.ogImage}`);
+  if (meta.ogImageSecure !== 'https://pagitools.com/assets/og-image.png')
+    errs.push(`og:image:secure_url is ${meta.ogImageSecure}`);
+  if (meta.ogImageType !== 'image/png')
+    errs.push(`og:image:type is ${meta.ogImageType}`);
+  if (meta.ogImageWidth !== '1200' || meta.ogImageHeight !== '630')
+    errs.push(`og:image size is ${meta.ogImageWidth}x${meta.ogImageHeight}`);
+  if (meta.ogImageAlt !== 'PagiTools — Free PDF and image tools that run in your browser')
+    errs.push(`og:image:alt is ${meta.ogImageAlt}`);
+  if (meta.twitterImage !== 'https://pagitools.com/assets/og-image.png')
+    errs.push(`twitter:image must be https://pagitools.com/assets/og-image.png, got ${meta.twitterImage}`);
+  if (meta.twitterImageAlt !== 'PagiTools — Free PDF and image tools that run in your browser')
+    errs.push(`twitter:image:alt is ${meta.twitterImageAlt}`);
+  if (meta.ogUrl && !meta.ogUrl.startsWith('https://pagitools.com/'))
+    errs.push(`og:url is not the live domain: ${meta.ogUrl}`);
   if (meta.lang !== 'en') errs.push(`html lang is "${meta.lang}"`);
   if (meta.h1s.length !== 1) errs.push(`${meta.h1s.length} h1 elements (want exactly 1)`);
 
