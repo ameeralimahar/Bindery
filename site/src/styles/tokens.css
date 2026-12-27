@@ -54,9 +54,9 @@
   --ok: #0e8f5b;
   --bad: #c81e4a;
 
-  /* PagiTools wordmark: navy ink on light surfaces, light ink on dark. */
-  --logo-navy: #01193c;
-  --logo-teal: #01b1b8;
+  /* PagiTools wordmark: ink on light surfaces, light ink on dark. */
+  --logo-navy: #0a1033;
+  --logo-teal: #4733f0;
 
   /* The signature gradient. Used for the hero wash, focus rings on dark
      surfaces, and the animated rule under section headings. */
@@ -165,8 +165,8 @@
   --sheet-2: #141941;
   --blue: #6a78ff;
   --blue-d: #8d98ff;
-  --logo-navy: #f4f7fb;
-  --logo-teal: #01b1b8;
+  --logo-navy: #ffffff;
+  --logo-teal: #8d98ff;
 
   --e-1: 0 1px 2px rgb(0 0 0 / 0.4);
   --e-2: 0 2px 4px rgb(0 0 0 / 0.4), 0 6px 16px rgb(0 0 0 / 0.35);
@@ -189,8 +189,8 @@
     --sheet-2: #141941;
     --blue: #6a78ff;
     --blue-d: #8d98ff;
-    --logo-navy: #f4f7fb;
-    --logo-teal: #01b1b8;
+    --logo-navy: #ffffff;
+    --logo-teal: #8d98ff;
 
     --e-1: 0 1px 2px rgb(0 0 0 / 0.4);
     --e-2: 0 2px 4px rgb(0 0 0 / 0.4), 0 6px 16px rgb(0 0 0 / 0.35);
