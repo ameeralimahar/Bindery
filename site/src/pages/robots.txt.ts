@@ -2,7 +2,7 @@ import type { APIRoute } from 'astro';
 
 /* Generated rather than committed as a static file, so the sitemap URL can
    never drift from the configured site. v1's committed robots.txt still
-   pointed at the old github.io sitemap after the move to bindery.work.gd. */
+   pointed at the old github.io sitemap after the move to pagitools.com. */
 
 const AI_BOTS = [
   'GPTBot',
@@ -20,10 +20,10 @@ const AI_BOTS = [
 ];
 
 export const GET: APIRoute = ({ site }) => {
-  const base = (site?.href ?? 'https://bindery.work.gd/').replace(/\/$/, '');
+  const base = (site?.href ?? 'https://pagitools.com/').replace(/\/$/, '');
 
   const body = [
-    '# Bindery welcomes search engines and AI assistants.',
+    '# PagiTools welcomes search engines and AI assistants.',
     '# Remove a block below to opt a crawler out.',
     '',
     // The workspace carries a noindex meta tag instead of being disallowed

@@ -1,4 +1,4 @@
-# Bindery
+# PagiTools
 
 PDF and image tools with every setting exposed. One website, two editions:
 
@@ -23,7 +23,7 @@ npm run build
 
 **Cloudflare Pages / Netlify** — connect the repo, build command `cd site && npm ci && npm run build`, publish directory `site/dist`.
 
-Canonical links and the sitemap use `https://bindery.work.gd`. All in-app paths stay relative, so the site also works at a domain root or in a sub-folder.
+Canonical links and the sitemap use `https://pagitools.com`. All in-app paths stay relative, so the site also works at a domain root or in a sub-folder.
 
 ## What makes repeat visits fast
 
@@ -33,7 +33,7 @@ Canonical links and the sitemap use `https://bindery.work.gd`. All in-app paths 
 
 ## Search and AI-search visibility (SEO)
 
-The Astro build emits a landing page per browser tool, guides, About, Privacy, `sitemap.xml`, `robots.txt`, `llms.txt` and `llms-full.txt`, plus canonical links, share previews and structured data (JSON-LD). The homepage canonical is `https://bindery.work.gd/`. The workspace at `/tool.html` is `noindex` and is omitted from the sitemap. `npm run test:pages` in `site/` audits the built pages in a real browser.
+The Astro build emits a landing page per browser tool, guides, About, Privacy, `sitemap.xml`, `robots.txt`, `llms.txt` and `llms-full.txt`, plus canonical links, share previews and structured data (JSON-LD). The homepage canonical is `https://pagitools.com/`. Sitemap `<lastmod>` values come from the git last-commit date of each page's source files, and are omitted when that history is unavailable. The workspace at `/tool.html` is `noindex` and is omitted from the sitemap. `npm run test:pages` in `site/` audits the built pages in a real browser.
 
 ## Desktop edition (Windows)
 
@@ -43,7 +43,7 @@ Docker (full image with Tesseract and LibreOffice): `docker build -t bindery . &
 
 ## Public API on a small VM
 
-The static site at `https://bindery.work.gd` keeps the 21 browser tools on-device. PDF to Word and Office to PDF call `https://api.bindery.work.gd` when `site/public/edition.json` sets `apiBase`.
+The static site at `https://pagitools.com` keeps the 21 browser tools on-device. PDF to Word and Office to PDF call `https://api.pagitools.com` when `site/public/edition.json` sets `apiBase`.
 
 On a 1 OCPU / 1 GB Oracle Cloud VM:
 
@@ -51,7 +51,7 @@ On a 1 OCPU / 1 GB Oracle Cloud VM:
 docker compose up -d --build
 ```
 
-`docker-compose.yml` binds the API to `127.0.0.1:8000` only. Put Caddy in front with the sample in `deploy/Caddyfile` so `api.bindery.work.gd` terminates TLS and proxies to that port. The compose file sets upload, concurrency and rate-limit caps sized for that VM.
+`docker-compose.yml` binds the API to `127.0.0.1:8000` only. Put Caddy in front with the sample in `deploy/Caddyfile` so `api.pagitools.com` and `api.bindery.work.gd` terminate TLS and proxy to that port during the domain transition. CORS allows `https://pagitools.com`, `https://www.pagitools.com`, `https://bindery.work.gd` and `https://www.bindery.work.gd`. The compose file sets upload, concurrency and rate-limit caps sized for that VM.
 
 ## Tests
 
@@ -96,4 +96,4 @@ node tests/run.mjs
 
 ## Licence note
 
-The browser edition bundles MuPDF, licensed AGPL-3.0 (the desktop edition uses PyMuPDF, also AGPL). Publishing Bindery's source in a public repository with an AGPL-3.0 `LICENSE` file keeps you compliant. Keeping the code closed needs a commercial licence from Artifex. This is a pointer, not legal advice.
+The browser edition bundles MuPDF, licensed AGPL-3.0 (the desktop edition uses PyMuPDF, also AGPL). Publishing PagiTools' source in a public repository with an AGPL-3.0 `LICENSE` file keeps you compliant. Keeping the code closed needs a commercial licence from Artifex. This is a pointer, not legal advice.

@@ -1,7 +1,7 @@
-/* Bindery service worker: makes repeat visits instant and lets the tools work offline.
+/* PagiTools service worker: makes repeat visits instant and lets the tools work offline.
    - the PDF engine (vendor/) is cached on first use and never re-downloaded
    - pages and scripts are served from cache immediately and refreshed in the background */
-const VERSION = "bindery-v1";
+const VERSION = "pagitools-v1";
 const SHELL = ["index.html", "tools.html", "tool.html", "guide.html", "assets/style.css", "assets/app.js", "assets/engine.js", "assets/tool.js", "assets/tools.js",
   "assets/home.js", "assets/browser-engine.js", "assets/pdf-worker.js", "assets/pdf-core.js", "assets/tools.json", "assets/favicon.svg"];
 

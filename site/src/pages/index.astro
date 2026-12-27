@@ -4,7 +4,7 @@ import Icon from '../components/Icon.astro';
 import BentoTools from '../components/BentoTools.astro';
 import { pdfTools, imageTools, allTools, seoContent } from '../data/tools';
 
-const site = 'https://bindery.work.gd';
+const site = 'https://pagitools.com';
 
 const totalTools = pdfTools.length + imageTools.length;
 const totalOptions = allTools.reduce((n, t) => n + t.optCount, 0);
@@ -14,7 +14,7 @@ const homeFaq = seoContent.homeFaq as { q: string; a: string }[];
 const schema = [
   {
     '@type': 'SoftwareApplication',
-    name: 'Bindery',
+    name: 'PagiTools',
     url: `${site}/`,
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Any browser',
@@ -41,7 +41,7 @@ const chain = [
 const promises = [
   {
     title: 'Browser tools stay local',
-    body: 'The 21 browser tools run inside your browser with WebAssembly. PDF to Word and Office to PDF use Bindery\'s conversion API. In the desktop edition everything runs on a server at 127.0.0.1.',
+    body: 'The 21 browser tools run inside your browser with WebAssembly. PDF to Word and Office to PDF use PagiTools\' conversion API. In the desktop edition everything runs on a server at 127.0.0.1.',
   },
   {
     title: 'No account, no limits',
@@ -64,7 +64,7 @@ const marquee = [
 ---
 
 <Base
-  title="Bindery - free PDF and image tools in your browser"
+  title="PagiTools - free PDF and image tools in your browser"
   description="Free PDF and image tools that run in your browser. Merge, split, compress, redact and OCR PDFs, compress and convert images, and convert HEIC. Nothing is uploaded."
   path=""
   schema={schema}
@@ -254,7 +254,7 @@ const marquee = [
       <div class="sec-head draw-rule" style="grid-template-columns:1fr">
         <div>
           <p class="eyebrow">Common questions</p>
-          <h2>What is Bindery?</h2>
+          <h2>What is PagiTools?</h2>
         </div>
       </div>
 
@@ -1197,7 +1197,7 @@ const marquee = [
         const note = document.createElement('p');
         note.className = 'picked-note';
         note.textContent =
-          'Word, Excel and PowerPoint conversion needs Bindery\'s conversion API or the desktop edition. In the browser, drop a PDF, image or HEIC file instead.';
+          'Word, Excel and PowerPoint conversion needs PagiTools\' conversion API or the desktop edition. In the browser, drop a PDF, image or HEIC file instead.';
         grid!.append(note);
         return;
       }

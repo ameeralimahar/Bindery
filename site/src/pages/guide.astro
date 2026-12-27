@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import '../styles/content.css';
 
-const site = 'https://bindery.work.gd';
+const site = 'https://pagitools.com';
 
 const sections = [
   { id: 'ranges', label: 'Page ranges' },
@@ -33,12 +33,12 @@ const toolOptions: [string, string][] = [
   ['Booklet order', 'Pads the page count to a multiple of four and reorders the pages. Print double-sided, two pages per sheet, flipping on the short edge, then fold. Right binding is for right-to-left languages.'],
   ['Repair', 'Rebuilds a damaged file’s internal structure. The stronger rebuild option copies each page into a fresh file, which fixes more problems but drops bookmarks and form fields.'],
   ['Compare', 'Extracts the text of two PDFs and shows a side-by-side diff. It compares words, not layout or images.'],
-  ['Compress image', 'A quality slider, or a target file size that Bindery searches for by re-encoding until the result fits. It reports the quality it settled on.'],
+  ['Compress image', 'A quality slider, or a target file size that PagiTools searches for by re-encoding until the result fits. It reports the quality it settled on.'],
   ['View and strip EXIF', 'Lists every metadata tag found, including GPS coordinates, then removes them. For JPEG the image data itself is left untouched, so stripping costs no quality.'],
 ];
 
 const faq: [string, string][] = [
-  ['The server says it cannot be reached', 'If you run Bindery on your own computer, keep the run.bat window open and use http://127.0.0.1:8010.'],
+  ['The server says it cannot be reached', 'If you run PagiTools on your own computer, keep the run.bat window open and use http://127.0.0.1:8010.'],
   ['My PDF asks for a password', 'Every tool has a “This PDF is password protected” section under its options. Enter the password there. Use Unlock to remove the password for good.'],
   ['What is the file size limit?', 'On the website there is no fixed limit; your device’s memory decides. Files up to a few hundred MB usually work on a modern computer. In the desktop edition the limit is 100 MB per file by default.'],
   ['Why is the compressed file the same size?', 'Text-only PDFs have little to shrink. Try the high level or a custom DPI of 96 on scan-heavy files. If nothing helps, the tool returns your original rather than a bigger file.'],
@@ -65,7 +65,7 @@ const schema = [
 ---
 
 <Base
-  title="Reference - Bindery"
+  title="Reference - PagiTools"
   description="How the options work, page-range syntax, what to install for OCR and Office conversion, and what happens to your files."
   path="guide.html"
   schema={schema}
@@ -143,7 +143,7 @@ const schema = [
         <p>
           This section is for the desktop edition (run.bat). The website needs
           no setup; OCR works there automatically. PDF to Word and Office to
-          PDF use Bindery's conversion API when it is available, and stay
+          PDF use PagiTools' conversion API when it is available, and stay
           disabled if that API cannot be reached. In the desktop edition,
           three tools need extras and show a notice if one is missing.
         </p>
@@ -173,14 +173,14 @@ pip install ocrmypdf</pre>
           uploaded to a server. OCR downloads the recognition engine and
           language data from a public CDN the first time you use it, but the
           text and images of your document stay on your device. PDF to Word
-          and Office to PDF upload the chosen file to Bindery's conversion
+          and Office to PDF upload the chosen file to PagiTools' conversion
           API, because a browser cannot run that software. In the desktop
           edition (run.bat) a small server listens only on 127.0.0.1 and
           files never leave your computer.
         </p>
         <p>
           Fonts are served from this site rather than from Google Fonts, so
-          using Bindery does not reveal your IP address to a font provider. If
+          using PagiTools does not reveal your IP address to a font provider. If
           a font fails to load, the site falls back to system fonts and works
           the same.
         </p>
@@ -192,7 +192,7 @@ pip install ocrmypdf</pre>
         <p>
           Two tools cannot run in the browser: PDF to Word and Office to PDF.
           They need software a browser cannot host, so the website sends those
-          jobs to Bindery's conversion API when it is available.
+          jobs to PagiTools' conversion API when it is available.
         </p>
       </section>
 

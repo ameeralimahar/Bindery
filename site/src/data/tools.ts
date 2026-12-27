@@ -1,5 +1,5 @@
 /* ============================================================
-   Bindery v2 — build-time tool catalogue
+   PagiTools v2 — build-time tool catalogue
 
    tools.json is the single source of truth for which tools exist and what
    options each exposes. It is generated from TOOLS in backend/main.py by
@@ -89,7 +89,7 @@ const imageCopy: Record<string, ImageCopy> = {
     metaDesc:
       'Compress JPEG, PNG and WebP images in your browser. Set a quality level or a target file size. Nothing is uploaded.',
     intro:
-      'Make an image smaller without sending it anywhere. Pick a quality level, or give Bindery a target size and let it search for the highest quality that still fits — it tells you which quality it settled on, so you know what was given up.',
+      'Make an image smaller without sending it anywhere. Pick a quality level, or give PagiTools a target size and let it search for the highest quality that still fits — it tells you which quality it settled on, so you know what was given up.',
     tip: 'Target size mode is the one to use for upload limits. For photos, quality 75 to 82 is usually indistinguishable from the original at a fraction of the size; drop below 60 and edges around text start to smear.',
     faq: [
       {
@@ -98,7 +98,7 @@ const imageCopy: Record<string, ImageCopy> = {
       },
       {
         q: 'What is target file size mode?',
-        a: 'You enter a size, for example 500 KB, and Bindery re-encodes the image repeatedly, narrowing in on the highest quality that still fits under your limit. If even the lowest quality overshoots, it says so rather than quietly handing back an oversized file.',
+        a: 'You enter a size, for example 500 KB, and PagiTools re-encodes the image repeatedly, narrowing in on the highest quality that still fits under your limit. If even the lowest quality overshoots, it says so rather than quietly handing back an oversized file.',
       },
       {
         q: 'Which format compresses best?',
@@ -106,7 +106,7 @@ const imageCopy: Record<string, ImageCopy> = {
       },
       {
         q: 'Can it produce AVIF?',
-        a: 'Only if your browser can encode AVIF, which most still cannot — AVIF images open everywhere, but writing them is another matter. Bindery checks what the browser actually produced and tells you to pick WebP instead rather than handing you a PNG named .avif.',
+        a: 'Only if your browser can encode AVIF, which most still cannot — AVIF images open everywhere, but writing them is another matter. PagiTools checks what the browser actually produced and tells you to pick WebP instead rather than handing you a PNG named .avif.',
       },
     ],
   },
@@ -122,11 +122,11 @@ const imageCopy: Record<string, ImageCopy> = {
     faq: [
       {
         q: 'What happens to transparency?',
-        a: 'JPEG has no alpha channel. When you convert a transparent image to JPEG, Bindery composes it onto the background colour you choose, defaulting to white, so you never get unexpected black areas.',
+        a: 'JPEG has no alpha channel. When you convert a transparent image to JPEG, PagiTools composes it onto the background colour you choose, defaulting to white, so you never get unexpected black areas.',
       },
       {
         q: 'Can it convert to AVIF?',
-        a: 'Only where your browser supports AVIF encoding, which many do not yet. Reading AVIF works almost everywhere. If encoding is unavailable Bindery says so and suggests WebP, which is close in size and universally supported.',
+        a: 'Only where your browser supports AVIF encoding, which many do not yet. Reading AVIF works almost everywhere. If encoding is unavailable PagiTools says so and suggests WebP, which is close in size and universally supported.',
       },
       {
         q: 'Does converting lose quality?',
@@ -182,11 +182,11 @@ const imageCopy: Record<string, ImageCopy> = {
       'Rotate images by 90 degrees or any precise angle and flip them horizontally or vertically, in your browser. Nothing is uploaded.',
     intro:
       'Turn images the right way up. Use 90 degree steps for sideways photos, or a precise angle to straighten a crooked scan, choosing what fills the corners that rotation leaves empty.',
-    tip: 'If a photo looks correct on your phone but sideways everywhere else, the EXIF orientation flag is the culprit. Bindery applies that flag to the pixels for real, so the result is correct even in software that ignores it.',
+    tip: 'If a photo looks correct on your phone but sideways everywhere else, the EXIF orientation flag is the culprit. PagiTools applies that flag to the pixels for real, so the result is correct even in software that ignores it.',
     faq: [
       {
         q: 'Why do some photos appear rotated only in some apps?',
-        a: 'Cameras often store the image sideways plus an EXIF orientation flag telling viewers to turn it. Apps that ignore the flag show it sideways. Bindery reads the flag and applies it to the actual pixels.',
+        a: 'Cameras often store the image sideways plus an EXIF orientation flag telling viewers to turn it. Apps that ignore the flag show it sideways. PagiTools reads the flag and applies it to the actual pixels.',
       },
       {
         q: 'Why are there white corners after rotating?',
@@ -201,7 +201,7 @@ const imageCopy: Record<string, ImageCopy> = {
     metaDesc:
       'See the hidden EXIF metadata in your photos, including GPS coordinates, camera and timestamps, then strip it. Runs in your browser; nothing is uploaded.',
     intro:
-      'Photos carry more than the picture. EXIF metadata can record the exact coordinates where a shot was taken, the camera serial number and the timestamp. Bindery lists everything it finds, flags GPS coordinates prominently, and removes the lot on request.',
+      'Photos carry more than the picture. EXIF metadata can record the exact coordinates where a shot was taken, the camera serial number and the timestamp. PagiTools lists everything it finds, flags GPS coordinates prominently, and removes the lot on request.',
     tip: 'Check a photo before posting it publicly rather than after. Social networks usually strip metadata on upload, but files sent over email, chat or a cloud link normally keep it intact.',
     faq: [
       {
@@ -210,7 +210,7 @@ const imageCopy: Record<string, ImageCopy> = {
       },
       {
         q: 'Does stripping metadata reduce quality?',
-        a: 'For JPEG, no. Bindery removes the metadata segments and leaves the compressed image data completely untouched, so the result is pixel-identical. Other formats have to be re-encoded, which does cost a little quality; Bindery says so when that happens.',
+        a: 'For JPEG, no. PagiTools removes the metadata segments and leaves the compressed image data completely untouched, so the result is pixel-identical. Other formats have to be re-encoded, which does cost a little quality; PagiTools says so when that happens.',
       },
       {
         q: 'Is the metadata sent anywhere to be read?',
@@ -314,3 +314,63 @@ export const pdfGroupOrder = [
 export const imageGroupOrder = ['Optimize', 'Transform', 'Convert', 'Privacy'];
 
 export const seoContent = seo;
+
+/* Curated neighbours for landing pages. Each list is 3–4 tools a visitor
+   is likely to need next, rather than every other tool in the same family. */
+const RELATED_IDS: Record<string, string[]> = {
+  merge: ['split', 'organize', 'compress', 'images_to_pdf'],
+  split: ['merge', 'organize', 'compress', 'remove_blank'],
+  organize: ['merge', 'split', 'rotate', 'remove_blank'],
+  rotate: ['organize', 'crop', 'compress', 'ocr'],
+  crop: ['rotate', 'organize', 'compress', 'pdf_to_images'],
+  compress: ['split', 'pdf_to_images', 'ocr', 'repair'],
+  ocr: ['pdf_to_text', 'redact', 'compress', 'rotate'],
+  pdf_to_images: ['images_to_pdf', 'extract_images', 'compress', 'pdf_to_text'],
+  images_to_pdf: ['pdf_to_images', 'extract_images', 'merge', 'compress'],
+  pdf_to_text: ['ocr', 'pdf_to_images', 'compare', 'extract_images'],
+  watermark: ['page_numbers', 'protect', 'metadata', 'redact'],
+  page_numbers: ['watermark', 'booklet', 'organize', 'metadata'],
+  metadata: ['protect', 'redact', 'watermark', 'unlock'],
+  protect: ['unlock', 'redact', 'metadata', 'watermark'],
+  unlock: ['protect', 'repair', 'metadata', 'organize'],
+  redact: ['ocr', 'metadata', 'protect', 'compare'],
+  repair: ['compress', 'unlock', 'organize', 'ocr'],
+  extract_images: ['pdf_to_images', 'images_to_pdf', 'compress', 'pdf_to_text'],
+  remove_blank: ['organize', 'compress', 'split', 'ocr'],
+  booklet: ['organize', 'page_numbers', 'merge', 'rotate'],
+  compare: ['pdf_to_text', 'merge', 'redact', 'metadata'],
+  img_compress: ['img_convert', 'img_resize', 'img_heic', 'img_exif'],
+  img_convert: ['img_compress', 'img_heic', 'img_resize', 'img_crop'],
+  img_resize: ['img_compress', 'img_crop', 'img_convert', 'img_rotate'],
+  img_crop: ['img_resize', 'img_rotate', 'img_convert', 'img_compress'],
+  img_rotate: ['img_crop', 'img_resize', 'img_exif', 'img_convert'],
+  img_exif: ['img_compress', 'img_heic', 'img_convert', 'img_rotate'],
+  img_heic: ['img_convert', 'img_compress', 'img_exif', 'img_resize'],
+};
+
+export function relatedToolsFor(id: string): Tool[] {
+  const current = byId(id);
+  if (!current) return [];
+
+  const picked: Tool[] = [];
+  const seen = new Set<string>([id]);
+
+  for (const relatedId of RELATED_IDS[id] ?? []) {
+    const tool = byId(relatedId);
+    if (tool?.slug && !seen.has(tool.id)) {
+      picked.push(tool);
+      seen.add(tool.id);
+    }
+  }
+
+  if (picked.length < 3) {
+    for (const tool of landingTools) {
+      if (tool.family !== current.family || seen.has(tool.id) || !tool.slug) continue;
+      picked.push(tool);
+      seen.add(tool.id);
+      if (picked.length >= 4) break;
+    }
+  }
+
+  return picked.slice(0, 4);
+}

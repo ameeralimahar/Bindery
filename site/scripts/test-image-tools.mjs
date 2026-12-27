@@ -133,7 +133,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext();
 /* tool.html loads engine.js, which probes the live conversion API. Local
    origins are not in ALLOWED_ORIGINS, so stub those calls in this test. */
-await ctx.route('https://api.bindery.work.gd/**', async (route) => {
+await ctx.route('https://api.pagitools.com/**', async (route) => {
   const cors = {
     'access-control-allow-origin': '*',
     'access-control-allow-methods': 'GET, POST, OPTIONS',

@@ -50,6 +50,7 @@ UPLOAD_CHUNK = 64 * 1024
 HEAVY_TOOLS = {"ocr", "pdf_to_word", "office_to_pdf"}
 
 _DEFAULT_ORIGINS = (
+    "https://pagitools.com,https://www.pagitools.com,"
     "https://bindery.work.gd,https://www.bindery.work.gd,"
     "http://localhost:4321,http://127.0.0.1:4321,"
     "http://localhost:8010,http://127.0.0.1:8010,"

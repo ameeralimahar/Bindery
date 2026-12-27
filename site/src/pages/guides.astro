@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import { seoContent, byId, type Tool } from '../data/tools';
 import '../styles/content.css';
 
-const site = 'https://bindery.work.gd';
+const site = 'https://pagitools.com';
 
 interface Article {
   title: string;
@@ -33,7 +33,7 @@ const schema = [
   },
   {
     '@type': 'ItemList',
-    name: 'Bindery guides',
+    name: 'PagiTools guides',
     numberOfItems: articles.length,
     itemListElement: articles.map((a, i) => ({
       '@type': 'ListItem',
@@ -46,7 +46,7 @@ const schema = [
 ---
 
 <Base
-  title="PDF guides - Bindery"
+  title="PDF guides - PagiTools"
   description="Practical guides to merging, redacting, compressing and booklet-printing PDFs without uploading them anywhere."
   path="guides.html"
   schema={schema}

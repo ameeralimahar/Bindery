@@ -5,12 +5,12 @@ import { defineConfig } from 'astro/config';
    /sitemap.xml and that URL is already submitted to Search Console and Bing.
    src/pages/sitemap.xml.ts generates it at the original address instead. */
 
-/* Bindery v2.
+/* PagiTools v2.
    Output must keep the v1 URL shape: /merge-pdf.html, /tool.html, /guides.html ...
    Those URLs are indexed and listed in the old sitemap, so `format: 'file'` is
    load-bearing - switching to directory URLs would 404 every indexed page. */
 export default defineConfig({
-  site: 'https://bindery.work.gd',
+  site: 'https://pagitools.com',
   trailingSlash: 'never',
   build: {
     format: 'file',

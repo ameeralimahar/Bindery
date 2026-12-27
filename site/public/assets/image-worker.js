@@ -580,7 +580,7 @@ async function toolExif(file, opts) {
     }
   }
 
-  lines.push('', `Produced by Bindery on ${new Date().toISOString().slice(0, 10)}.`);
+  lines.push('', `Produced by PagiTools on ${new Date().toISOString().slice(0, 10)}.`);
 
   const text = lines.join('\n');
 

@@ -1,4 +1,4 @@
-# Bindery welcomes search engines and AI assistants. Remove a block below to opt a crawler out.
+# PagiTools welcomes search engines and AI assistants. Remove a block below to opt a crawler out.
 User-agent: *
 Allow: /
 

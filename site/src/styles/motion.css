@@ -1,5 +1,5 @@
 /* ============================================================
-   Bindery v2 — motion layer
+   PagiTools v2 — motion layer
    Built on native CSS: scroll-driven animations, view transitions,
    @starting-style. No animation library, so motion costs ~0 KB of JS
    and runs off the main thread.
@@ -99,7 +99,7 @@
     animation-delay: calc(var(--i, 0) * 80ms);
   }
 
-  /* Bindery's signature: the Anybody width axis opens up as the
+  /* PagiTools' signature: the Anybody width axis opens up as the
      headline lands. Carried over from v1 and pushed further. */
   .enter-width {
     animation: open-width var(--d-slower) var(--ease-out) both;

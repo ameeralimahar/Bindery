@@ -1,5 +1,5 @@
 /* ============================================================
-   Bindery v2 — self-hosted type
+   PagiTools v2 — self-hosted type
 
    v1 pulled these from fonts.googleapis.com, which cost a blocking
    stylesheet plus DNS + TLS to two extra origins on every page, and
@@ -13,7 +13,7 @@
    ============================================================ */
 
 /* Anybody — display face. Carries both the weight and width axes,
-   because the animated width morph is Bindery's typographic signature. */
+   because the animated width morph is PagiTools' typographic signature. */
 @font-face {
   font-family: 'Anybody Variable';
   font-style: normal;

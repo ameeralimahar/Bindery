@@ -49,7 +49,7 @@ function choose(id, push = true) {
   S.opts = Object.fromEntries(t.opts.map(o => [o.name, o.default ?? (o.type === "checkbox" ? false : "")]));
   if (!t.multi && false) S.files = S.files.slice(0, 1);
   if (push) history.replaceState(null, "", "?id=" + id);
-  document.title = t.title + " - Bindery";
+  document.title = t.title + " - PagiTools";
   $$("#side button").forEach(b => b.setAttribute("aria-current", b.dataset.id === id));
   if (sideToggle) sideToggle.querySelector("span").textContent = "Change tool · " + t.title;
   if (!String(id).startsWith("img_")) Engine.warm(id);
@@ -64,8 +64,8 @@ function build() {
   main.innerHTML = `
     <div class="ws-head">${ICON(S.id, "big")}<h1>${t.title}</h1></div>
     <p class="ws-desc">${t.desc || ""}${t.multi ? "" : " Add several files to run the same job on each; you get a zip back."}</p>
-    ${Engine.usesCloud(S.id) ? `<div class="banner"><b>Runs on Bindery's cloud API.</b> PDF to Word and Office to PDF need software a browser cannot run, so this one conversion is uploaded to api.bindery.work.gd. The other 21 tools stay 100% in your browser.</div>` : ""}
-    ${missing ? `<div class="banner"><b>${Engine.unavailable(S.id) ? (Engine.apiBase ? "Conversion API unavailable." : "Not in the browser version.") : "Not available on this computer yet."}</b> ${Engine.unavailable(S.id) ? (Engine.apiBase ? "PDF to Word and Office to PDF need Bindery's conversion API, which could not be reached. The other tools still run in your browser." : "This tool needs the desktop edition. Start Bindery with run.bat on your own computer.") : need[1]}</div>` : ""}
+    ${Engine.usesCloud(S.id) ? `<div class="banner"><b>Runs on PagiTools' cloud API.</b> PDF to Word and Office to PDF need software a browser cannot run, so this one conversion is uploaded to api.pagitools.com. The other 21 tools stay 100% in your browser.</div>` : ""}
+    ${missing ? `<div class="banner"><b>${Engine.unavailable(S.id) ? (Engine.apiBase ? "Conversion API unavailable." : "Not in the browser version.") : "Not available on this computer yet."}</b> ${Engine.unavailable(S.id) ? (Engine.apiBase ? "PDF to Word and Office to PDF need PagiTools' conversion API, which could not be reached. The other tools still run in your browser." : "This tool needs the desktop edition. Start PagiTools with run.bat on your own computer.") : need[1]}</div>` : ""}
     <label class="dz" id="dz" tabindex="0"><b id="dz-t"></b><small id="dz-s"></small>
       <input class="sr" type="file" id="inp" multiple accept="${t.accept || ""}"></label>
     <div id="warn"></div>

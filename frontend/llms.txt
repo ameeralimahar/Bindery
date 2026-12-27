@@ -1,6 +1,6 @@
-# Bindery
+# PagiTools
 
-> Bindery is a free, private PDF toolkit that runs entirely in your web browser. It can merge, split, organize, compress, repair, OCR, redact, protect, watermark, number, compare and convert PDF files. Files are processed on your own device with WebAssembly and are never uploaded to a server. There is no account, no page limit and no watermark.
+> PagiTools is a free, private PDF toolkit that runs entirely in your web browser. It can merge, split, organize, compress, repair, OCR, redact, protect, watermark, number, compare and convert PDF files. Files are processed on your own device with WebAssembly and are never uploaded to a server. There is no account, no page limit and no watermark.
 
 Key facts: free; no account; no file uploads (processing happens in the browser with WebAssembly); works offline after the first visit; desktop edition adds PDF to Word and Office to PDF. Source code: https://github.com/ameeralimahar/Bindery
 
@@ -34,6 +34,6 @@ Key facts: free; no account; no file uploads (processing happens in the browser 
 - [How to print a PDF as a booklet](https://ameeralimahar.github.io/Bindery/how-to-print-a-pdf-as-a-booklet.html): Turn any PDF into a folded booklet. Learn how booklet page order works and the exact printer settings to use for double-sided printing.
 
 ## About
-- [About Bindery](https://ameeralimahar.github.io/Bindery/about.html): what it is, why it exists and how it works
+- [About PagiTools](https://ameeralimahar.github.io/Bindery/about.html): what it is, why it exists and how it works
 - [Privacy](https://ameeralimahar.github.io/Bindery/privacy.html): exactly what does and does not leave your device
 - [Guide](https://ameeralimahar.github.io/Bindery/guide.html): page-range syntax and option reference

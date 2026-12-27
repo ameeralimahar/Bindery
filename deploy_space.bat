@@ -1,8 +1,8 @@
 @echo off
-rem Deploys the Bindery v2 website to a free Hugging Face STATIC Space (no server needed).
+rem Deploys the PagiTools v2 website to a free Hugging Face STATIC Space (no server needed).
 if not "%~1"=="inner" ( cmd /k ""%~f0" inner" & exit /b )
 cd /d "%~dp0"
-title Deploy Bindery to Hugging Face
+title Deploy PagiTools to Hugging Face
 
 echo === Step 0: checking tools ===
 python --version || ( echo [FAILED] Python not found. & goto :end )
@@ -44,7 +44,7 @@ echo (If it says the repo already exists, that is fine.)
 echo.
 
 echo === Step 4: upload the website ===
-call hf upload %SPACE% .\site\dist . --repo-type space --exclude "404.html" --commit-message "Deploy Bindery" || ( echo [FAILED] Upload failed - read the error above. & goto :end )
+call hf upload %SPACE% .\site\dist . --repo-type space --exclude "404.html" --commit-message "Deploy PagiTools" || ( echo [FAILED] Upload failed - read the error above. & goto :end )
 echo [OK] uploaded
 echo.
 echo ================= SUCCESS =================

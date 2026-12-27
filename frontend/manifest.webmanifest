@@ -1,6 +1,6 @@
 {
- "name": "Bindery - PDF tools",
- "short_name": "Bindery",
+ "name": "PagiTools - PDF tools",
+ "short_name": "PagiTools",
  "description": "Merge, split, compress, redact, OCR and convert PDFs in your browser. Nothing is uploaded.",
  "start_url": "./index.html",
  "scope": "./",

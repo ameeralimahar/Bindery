@@ -4,7 +4,7 @@ import ToolGrid from '../components/ToolGrid.astro';
 import { pdfTools, pdfGroupOrder } from '../data/tools';
 import '../styles/content.css';
 
-const site = 'https://bindery.work.gd';
+const site = 'https://pagitools.com';
 const totalOptions = pdfTools.reduce((n, t) => n + t.optCount, 0);
 
 const schema = [
@@ -17,7 +17,7 @@ const schema = [
   },
   {
     '@type': 'ItemList',
-    name: 'Bindery PDF tools',
+    name: 'PagiTools PDF tools',
     numberOfItems: pdfTools.length,
     itemListElement: pdfTools
       .filter((t) => t.slug)
@@ -32,8 +32,8 @@ const schema = [
 ---
 
 <Base
-  title="All PDF tools - Bindery"
-  description={`Every Bindery PDF tool: ${pdfTools.length} tools and ${totalOptions} settings. Browser tools run on your device with nothing uploaded.`}
+  title="All PDF tools - PagiTools"
+  description={`Every PagiTools PDF tool: ${pdfTools.length} tools and ${totalOptions} settings. Browser tools run on your device with nothing uploaded.`}
   path="tools.html"
   schema={schema}
 >
@@ -51,7 +51,7 @@ const schema = [
     <h1>PDF tools</h1>
     <p class="lede">
       Browser tools run on your own device. PDF to Word and Office to PDF
-      run on Bindery's cloud API when it is available, because converting
+      run on PagiTools' cloud API when it is available, because converting
       to and from Office formats requires software a browser cannot run
       &mdash; those are marked. The other tools stay in your browser.
     </p>

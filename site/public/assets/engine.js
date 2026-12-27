@@ -97,7 +97,7 @@
     x.upload.onload = () => onProgress("work");
     x.onerror = () => rej(new Error(Engine.mode === "server"
       ? "Could not reach the server. Is run.bat still open?"
-      : "Could not reach Bindery's conversion API."));
+      : "Could not reach PagiTools' conversion API."));
     x.onload = async () => {
       if (x.status !== 200) { let d = "The job failed"; try { d = JSON.parse(await x.response.text()).detail || d; } catch {} return rej(new Error(d)); }
       res({ blob: x.response, name: x.getResponseHeader("X-Filename") || "result" });
