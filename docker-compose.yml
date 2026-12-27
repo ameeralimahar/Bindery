@@ -17,7 +17,16 @@ services:
       OCR_TIMEOUT: "300"
       PDF2DOCX_TIMEOUT: "120"
       USAGE_DB: "/data/usage.sqlite"
+      PLUS_DB: "/data/plus.sqlite"
       LOG_DIR: "/data/logs"
+      # PagiTools Plus stays off until PLUS_ENABLED=1 and Polar values are set
+      # on the VM. Do not commit tokens or the IP salt.
+      PLUS_ENABLED: "0"
+      PLUS_FREE_DAILY: "3"
+      PLUS_PAID_DAILY: "100"
+      PLUS_COUNTER_TTL_HOURS: "48"
+      PLUS_QUEUE_MAX: "8"
+      POLAR_SERVER: "sandbox"
     volumes:
       - bindery-data:/data
 

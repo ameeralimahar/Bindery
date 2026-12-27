@@ -49,7 +49,7 @@ TOOL_GUIDES = {
 HOME_FAQ = [
     ("What is PagiTools?", "PagiTools is a free PDF toolkit that runs inside your web browser. It merges, splits, compresses, redacts, OCRs, protects and converts PDFs without sending your files to a server."),
     ("Is PagiTools really free?", "Yes. There is no account, no page or file-count limit, no watermark and no paid tier."),
-    ("Are my files uploaded anywhere?", "The 21 browser tools run on your own device using WebAssembly, so those documents never leave it. PDF to Word and Office to PDF cannot run in a browser, so those two conversions upload the file to PagiTools' conversion API and return the result. The API does not keep the file after the job finishes."),
+    ("Are my files uploaded anywhere?", "The 28 browser tools run on your own device using WebAssembly, so those documents never leave it. PDF to Word and Office to PDF cannot run in a browser, so those two conversions upload the file to PagiTools' conversion API and return the result. The API does not keep the file after the job finishes."),
     ("Which PDF tools does PagiTools have?", "Merge, split, organize pages, remove blank pages, booklet order, rotate, crop, compress, repair, OCR, watermark, page numbers, metadata, protect, unlock, redact, PDF to images, extract images, images to PDF, PDF to text and compare."),
     ("Does PagiTools work offline?", "Yes, after your first visit. The site caches itself and can be installed as an app, so the tools keep working without an internet connection. OCR needs a connection the first time to download its language data."),
     ("What is the desktop edition?", "A version you run on your own computer with a small Python server. It has the same tools plus PDF to Word and Office to PDF, which need software a browser cannot run. On the website those two conversions use PagiTools' cloud API when it is available."),
@@ -70,10 +70,10 @@ ABOUT = """
 """
 
 PRIVACY = """
-<p class="answer">PagiTools keeps the 21 browser tools on your device. PDF to Word and Office to PDF upload the file to PagiTools' conversion API. This page explains exactly what does and does not leave your device.</p>
+<p class="answer">PagiTools keeps the 28 browser tools on your device. PDF to Word and Office to PDF upload the file to PagiTools' conversion API. This page explains exactly what does and does not leave your device.</p>
 <p><i>Last updated: 26 December 2026.</i></p>
 <h2>Your files</h2>
-<p>In the browser edition, the 21 WebAssembly and image tools run on your device. The files you choose are read by the page and processed in a background worker. They are not sent to PagiTools or to any third party. Results are created in your browser and downloaded from there. Closing the tab discards them.</p>
+<p>In the browser edition, the 28 WebAssembly and image tools run on your device. The files you choose are read by the page and processed in a background worker. They are not sent to PagiTools or to any third party. Results are created in your browser and downloaded from there. Closing the tab discards them.</p>
 <p>PDF to Word and Office to PDF cannot run in a browser. When PagiTools' conversion API is available, those two tools upload the file you chose to <code>api.pagitools.com</code>, convert it, and return the result. The API processes the job in memory and temporary files, then discards them. It does not keep a copy of your document after the response is sent. If the API is unreachable, those two tools stay disabled and nothing is uploaded.</p>
 <h2>What is stored on your device</h2>
 <p>To work offline, the site stores its own pages and the PDF engine in your browser cache. When you pick a file on the home page and open a tool, the file is held briefly in your browser's local database so the next page can open it, and it is removed as soon as it is read. PagiTools sets no tracking cookies.</p>

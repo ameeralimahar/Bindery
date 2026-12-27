@@ -3,13 +3,21 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import BentoTools from '../components/BentoTools.astro';
 import { pdfTools, imageTools, allTools, seoContent } from '../data/tools';
+import { PLUS_BUILD_ENABLED } from '../config';
 
 const site = 'https://pagitools.com';
 
 const totalTools = pdfTools.length + imageTools.length;
 const totalOptions = allTools.reduce((n, t) => n + t.optCount, 0);
 
-const homeFaq = seoContent.homeFaq as { q: string; a: string }[];
+const homeFaq = (seoContent.homeFaq as { q: string; a: string }[]).map((f) =>
+  PLUS_BUILD_ENABLED && f.q === 'Is PagiTools really free?'
+    ? {
+        q: f.q,
+        a: 'The 28 browser tools are free and unlimited, including batch processing. PDF to Word and Office to PDF include 3 free conversions a day. PagiTools Plus raises that cap and adds batch conversion and queue priority for those two server tools. There is still no account and no watermark.',
+      }
+    : f
+);
 
 const schema = [
   {
@@ -19,7 +27,12 @@ const schema = [
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Any browser',
     description: seoContent.entity,
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    offers: PLUS_BUILD_ENABLED
+      ? [
+          { '@type': 'Offer', price: '0', priceCurrency: 'USD', name: 'Free' },
+          { '@type': 'Offer', price: '5', priceCurrency: 'USD', name: 'PagiTools Plus monthly' },
+        ]
+      : { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   },
   {
     '@type': 'FAQPage',
@@ -41,7 +54,7 @@ const chain = [
 const promises = [
   {
     title: 'Browser tools stay local',
-    body: 'The 21 browser tools run inside your browser with WebAssembly. PDF to Word and Office to PDF use PagiTools\' conversion API. In the desktop edition everything runs on a server at 127.0.0.1.',
+    body: 'The 28 browser tools run inside your browser with WebAssembly. PDF to Word and Office to PDF use PagiTools\' conversion API. In the desktop edition everything runs on a server at 127.0.0.1.',
   },
   {
     title: 'No account, no limits',
@@ -236,7 +249,7 @@ const marquee = [
           <h2>Browser tools stay on your device.</h2>
         </div>
         <p class="lede">
-          The 21 browser tools have no upload step. PDF to Word and Office to
+          The 28 browser tools have no upload step. PDF to Word and Office to
           PDF use the conversion API, which deletes the file after the job.
         </p>
       </div>

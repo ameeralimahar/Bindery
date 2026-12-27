@@ -1,6 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import { seoContent } from '../data/tools';
+import { privacyHtml } from '../data/plusLegal';
+import { PLUS_BUILD_ENABLED } from '../config';
 import '../styles/content.css';
 
 const site = 'https://pagitools.com';
@@ -18,7 +20,9 @@ const schema = [
 
 <Base
   title="Privacy - PagiTools"
-  description="Exactly what does and does not leave your device when you use PagiTools."
+  description={PLUS_BUILD_ENABLED
+    ? "What leaves your device, how the free conversion counter works, and how Polar license keys are checked."
+    : "Exactly what does and does not leave your device when you use PagiTools."}
   path="privacy.html"
   schema={schema}
 >
@@ -33,7 +37,7 @@ const schema = [
   </div>
 
   <div class="wrap-narrow page-body">
-    <div class="content" set:html={seoContent.privacy} />
+    <div class="content" set:html={privacyHtml(seoContent.privacy)} />
   </div>
 </Base>
 

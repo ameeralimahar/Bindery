@@ -297,6 +297,12 @@ for (const loc of locs) {
 // Every indexable page should be in the sitemap.
 for (const page of pages) {
   if (page === '404.html' || page === 'tool.html') continue;
+  const html = await readFile(join(DIST, page), 'utf8');
+  if (/content="noindex/.test(html)) {
+    const expect = page === 'index.html' ? 'https://pagitools.com/' : `https://pagitools.com/${page}`;
+    if (locs.includes(expect)) sitemapErrs.push(`sitemap lists noindex ${page}`);
+    continue;
+  }
   const expect = page === 'index.html' ? 'https://pagitools.com/' : `https://pagitools.com/${page}`;
   if (!locs.includes(expect)) sitemapErrs.push(`page missing from sitemap: ${page}`);
 }
@@ -343,6 +349,8 @@ while (queue.length) {
 }
 for (const page of htmlFiles) {
   if (page === 'tool.html') continue;
+  const html = await readFile(join(DIST, page), 'utf8');
+  if (/content="noindex/.test(html)) continue;
   if (!depth.has(page)) graphErrs.push(`orphan page: ${page}`);
   else if (depth.get(page) > 3)
     graphErrs.push(`${page} is ${depth.get(page)} clicks from the homepage`);
@@ -805,14 +813,28 @@ async function withPage(viewport, fn) {
   const extras = await withPage({ width: 1280, height: 900 }, async (p) => {
     await p.goto('http://127.0.0.1:4399/contact.html', { waitUntil: 'load' });
     const contact = await p.textContent('body');
-    if (!/github\.com\/ameeralimahar\/Bindery\/issues/i.test(contact || ''))
-      uxErrs.push('contact page does not use GitHub issues');
-    if (/@/.test(contact || '') && /mailto:/i.test(await p.content()))
-      uxErrs.push('contact page invented an email address');
+    if (!/support@pagitools\.com/i.test(contact || ''))
+      uxErrs.push('contact page does not use the support email');
+    if (!/mailto:support@pagitools\.com/i.test(await p.content()))
+      uxErrs.push('contact page is missing the support mailto link');
+    await p.goto('http://127.0.0.1:4399/about.html', { waitUntil: 'load' });
+    const about = await p.content();
+    if (!/github\.com\/ameeralimahar\/Bindery/.test(about))
+      uxErrs.push('about page is missing the source-code link');
     await p.goto('http://127.0.0.1:4399/terms.html', { waitUntil: 'load' });
     const terms = await p.textContent('body');
+    const termsHtml = await p.content();
     if (!/AGPL-3.0/.test(terms || ''))
       uxErrs.push('terms page is missing the AGPL source notice');
+    if (!/github\.com\/ameeralimahar\/Bindery/.test(termsHtml))
+      uxErrs.push('terms page is missing the source-code link');
+    await p.goto('http://127.0.0.1:4399/pricing.html', { waitUntil: 'load' });
+    const pricingRobots = await p.$eval('meta[name="robots"]', (m) => m.getAttribute('content') || '').catch(() => '');
+    if (!/noindex/.test(pricingRobots))
+      uxErrs.push('pricing page must stay noindex while Plus is off');
+    const home = await p.goto('http://127.0.0.1:4399/', { waitUntil: 'load' }).then(() => p.content());
+    if (/href="\/pricing\.html"/.test(home))
+      uxErrs.push('homepage links to pricing while Plus is off');
     const footer = await p.$$eval('footer a[href]', (as) => as.map((a) => a.getAttribute('href') || ''));
     if (!footer.includes('/contact.html') || !footer.includes('/terms.html'))
       uxErrs.push('footer is missing Contact or Terms');

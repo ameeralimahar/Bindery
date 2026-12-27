@@ -70,7 +70,8 @@ function build() {
   main.innerHTML = `
     ${embed ? "" : `<div class="ws-head">${ICON(S.id, "big")}<h1>${t.title}</h1></div>
     <p class="ws-desc">${t.desc || ""}${t.multi ? "" : " Add several files to run the same job on each; you get a zip back."}</p>`}
-    ${Engine.usesCloud(S.id) ? `<div class="banner"><b>Runs on PagiTools' cloud API.</b> PDF to Word and Office to PDF need software a browser cannot run, so this one conversion is uploaded to api.pagitools.com. The other 21 tools stay 100% in your browser.</div>` : ""}
+    ${Engine.usesCloud(S.id) ? `<div class="banner"><b>Runs on PagiTools' cloud API.</b> PDF to Word and Office to PDF need software a browser cannot run, so this one conversion is uploaded to api.pagitools.com. The other 28 tools stay 100% in your browser.</div>` : ""}
+    ${Engine.usesCloud(S.id) && Engine.plusOn ? `<div class="banner" id="plus-allowance"></div>` : ""}
     ${missing ? `<div class="banner"><b>${Engine.unavailable(S.id) ? (Engine.apiBase ? "Conversion API unavailable." : "Not in the browser version.") : "Not available on this computer yet."}</b> ${Engine.unavailable(S.id) ? (Engine.apiBase ? "PDF to Word and Office to PDF need PagiTools' conversion API, which could not be reached. The other tools still run in your browser." : "This tool needs the desktop edition. Start PagiTools with run.bat on your own computer.") : need[1]}</div>` : ""}
     <label class="dz" id="dz" tabindex="0"><b id="dz-t"></b><small id="dz-s"></small>
       <input class="sr" type="file" id="inp" multiple accept="${t.accept || ""}"></label>
@@ -89,6 +90,22 @@ function build() {
   $("#run").addEventListener("click", run);
   $("#cancel").addEventListener("click", () => Engine.cancel());
   buildOptions(); refresh();
+  paintPlus();
+}
+async function paintPlus() {
+  const box = $("#plus-allowance");
+  if (!box || !Engine.plusOn || !Engine.usesCloud(S.id)) return;
+  try {
+    const s = await Engine.plusStatus();
+    if (!s.enabled) { box.hidden = true; return; }
+    const left = s.remaining;
+    const plan = s.paid ? "Plus" : "Free";
+    box.innerHTML = `<b>${plan} conversions left today: ${left} of ${s.limit}.</b> ` +
+      (s.paid ? "Batch conversion and queue priority are on." : `Free use is one file at a time. <a href="/pricing.html">Unlock PagiTools Plus</a> for a higher daily cap, batch conversion and queue priority.`) +
+      (s.license && s.license !== "missing" && s.license !== "valid" ? ` License status: ${esc(s.license)}.` : "");
+  } catch {
+    box.innerHTML = "<b>Could not read today's conversion allowance.</b>";
+  }
 }
 
 /* ---------- files ---------- */
@@ -281,6 +298,7 @@ function ready() {
   if (need && caps[need[0]] === false) return "Not available on this computer yet - see the notice above";
   if (n < (t.min || 1)) return `Add ${t.min && t.min > 1 ? "at least " + t.min + " files" : "a file"} to continue`;
   if (t.max && n > t.max) return `This tool takes at most ${t.max} files`;
+  if (Engine.plusOn && Engine.usesCloud(S.id) && n > 1 && !Engine.licenseKey()) return "Batch conversion for this tool needs PagiTools Plus";
   return "";
 }
 function drawInfo() {
@@ -295,6 +313,12 @@ function send() {
   const bar = $("#prog");
   return Engine.run(S.id, S.files.map(f => f.file), S.opts, p => {
     if (p === "work") { bar.className = "prog ind"; bar.style.width = ""; }
+    else if (p && typeof p === "object" && p.queue) {
+      bar.className = "prog ind"; bar.style.width = "";
+      $("#run").textContent = "Waiting in line (" + p.queue + ")...";
+      const info = $("#info");
+      if (info) info.textContent = "You're in line. Position " + p.queue + " of " + (p.waiting || p.queue) + ". Paid jobs go first.";
+    }
     else { bar.className = "prog"; bar.style.width = (p * 100) + "%"; }
   });
 }
@@ -311,7 +335,17 @@ async function run() {
       if (Engine.mode === "browser" && !Engine.needsServer(S.id)) Engine.noteUse?.(S.id);
     } catch { /* counting must not affect the tool */ }
     S.result = { ...r, url: URL.createObjectURL(r.blob), inBytes, tool: S.id };
-  } catch (e) { if (e.message !== "Cancelled") showErr([tools[S.id].title + " failed", e.message]); }
+    paintPlus();
+  } catch (e) {
+    if (e.message !== "Cancelled") {
+      const upgrade = Engine.plusOn && (e.status === 402 || /Plus|free conversions/i.test(e.message || ""));
+      showErr([tools[S.id].title + " failed", e.message]);
+      if (upgrade) {
+        $("#err").innerHTML += `<div class="banner plus-upgrade" id="plus-upgrade"><b>Today's free conversions are used up.</b><p>The 28 browser tools stay free. Unlock PagiTools Plus, or enter a license key on the pricing page.</p><p><a class="btn blue sm" href="/pricing.html">See PagiTools Plus</a></p></div>`;
+      }
+    }
+    paintPlus();
+  }
   S.busy = false; $("#cancel").hidden = true; $("#prog").className = "prog"; $("#prog").style.width = "0";
   drawInfo(); drawResult();
   if (S.result) $("#result").scrollIntoView({ behavior: "smooth", block: "start" });

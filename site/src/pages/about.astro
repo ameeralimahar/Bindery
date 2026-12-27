@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { seoContent } from '../data/tools';
+import { withSupportEmail } from '../data/plusLegal';
 import '../styles/content.css';
 
 const site = 'https://pagitools.com';
@@ -39,7 +40,7 @@ const schema = [
   </div>
 
   <div class="wrap-narrow page-body">
-    <div class="content" set:html={seoContent.about} />
+    <div class="content" set:html={withSupportEmail(seoContent.about)} />
 
     <section class="related">
       <h2>Start using it</h2>
