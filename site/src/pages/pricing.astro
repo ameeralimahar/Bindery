@@ -55,7 +55,8 @@ const schema = PLUS_BUILD_ENABLED
   schema={schema}
   noindex={!PLUS_BUILD_ENABLED}
 >
-  <div class="wrap-narrow page-head">
+  <div class="wrap-narrow pricing-body">
+    <div class="page-head">
     <nav class="crumbs" aria-label="Breadcrumb">
       <ol>
         <li><a href="/">Home</a></li>
@@ -64,13 +65,11 @@ const schema = PLUS_BUILD_ENABLED
     </nav>
     <h1>PagiTools Plus</h1>
     <p class="lede">
-      The 28 browser tools stay free and unlimited. Plus raises the daily cap
-      on PDF to Word and Office to PDF, unlocks batch conversion for those two
-      tools, and puts paid jobs ahead of free jobs in the server queue.
+      The 28 browser tools stay free and unlimited. Plus raises the daily
+      limit on PDF to Word and Office to PDF, unlocks batch conversion for
+      those two tools, and puts paid jobs ahead of free jobs in the server queue.
     </p>
-  </div>
-
-  <div class="wrap pricing-body">
+    </div>
     {
       !PLUS_BUILD_ENABLED && (
         <p class="banner-note">
@@ -110,7 +109,7 @@ const schema = PLUS_BUILD_ENABLED
       </ul>
       <h2>What Plus adds</h2>
       <ul>
-        <li>A fair-use cap of 100 server conversions per day.</li>
+        <li>Up to 100 server conversions per day.</li>
         <li>Batch conversion for PDF to Word and Office to PDF, returned as a zip.</li>
         <li>Priority over free jobs in the conversion queue.</li>
       </ul>
@@ -128,15 +127,14 @@ const schema = PLUS_BUILD_ENABLED
         <input id="plus-key" name="key" type="text" autocomplete="off" spellcheck="false" />
         <div class="key-actions">
           <button class="btn blue" type="submit">Save key</button>
-          <button class="btn ghost" type="button" id="plus-key-clear">Remove key from this browser</button>
+          <button class="btn ghost" type="button" id="plus-key-clear" hidden>Remove key from this browser</button>
         </div>
       </form>
       <p id="plus-key-status" class="key-status" role="status"></p>
     </section>
 
     <p class="small-note">
-      Polar is the merchant of record. Receipts, invoices, renewals and
-      cancellations are handled in Polar’s customer portal. Questions:
+      Polar handles payment, receipts, renewals and cancellations. Questions:
       <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>.
       Read the <a href="/terms.html">terms</a> and <a href="/privacy.html">privacy page</a>.
     </p>
@@ -146,6 +144,19 @@ const schema = PLUS_BUILD_ENABLED
 <style>
   .pricing-body {
     padding-bottom: clamp(3rem, 7vw, 6rem);
+  }
+
+  .pricing-body .page-head {
+    padding-inline: 0;
+    padding-top: clamp(2rem, 4vw, 3.2rem);
+    padding-bottom: 1.2rem;
+  }
+
+  .pricing-body h2,
+  .key-panel h2,
+  .compare h2 {
+    font-size: var(--t-lg);
+    margin-top: 0;
   }
 
   .banner-note {
@@ -160,8 +171,8 @@ const schema = PLUS_BUILD_ENABLED
   .price-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1rem;
-    margin: 1.6rem 0 2.2rem;
+    gap: 0.9rem;
+    margin: 0.4rem 0 1.6rem;
   }
 
   .price-card {
@@ -208,7 +219,15 @@ const schema = PLUS_BUILD_ENABLED
   }
 
   .compare {
-    margin-bottom: 2rem;
+    margin-bottom: 1.4rem;
+  }
+
+  .compare h2 + ul {
+    margin-top: 0.6rem;
+  }
+
+  .compare h2:nth-of-type(2) {
+    margin-top: 1.3rem;
   }
 
   .key-panel {
@@ -279,7 +298,10 @@ const schema = PLUS_BUILD_ENABLED
   const form = document.getElementById('plus-key-form') as HTMLFormElement | null;
   const input = document.getElementById('plus-key') as HTMLInputElement | null;
   const status = document.getElementById('plus-key-status');
-  const clearBtn = document.getElementById('plus-key-clear');
+  const clearBtn = document.getElementById('plus-key-clear') as HTMLButtonElement | null;
+  const showClear = (on: boolean) => {
+    if (clearBtn) clearBtn.hidden = !on;
+  };
 
   const setStatus = (text: string) => {
     if (status) status.textContent = text;
@@ -288,6 +310,7 @@ const schema = PLUS_BUILD_ENABLED
   try {
     const saved = localStorage.getItem(KEY);
     if (saved && input) input.value = saved;
+    showClear(Boolean(saved));
     if (saved) setStatus('A license key is saved in this browser.');
   } catch {}
 
@@ -329,6 +352,7 @@ const schema = PLUS_BUILD_ENABLED
     }
     try {
       localStorage.setItem(KEY, key);
+      showClear(true);
     } catch {
       setStatus('This browser blocked local storage, so the key could not be saved.');
       return;
@@ -339,10 +363,23 @@ const schema = PLUS_BUILD_ENABLED
       return;
     }
     try {
-      const r = await fetch(base + '/api/plus/status', {
-        headers: { 'X-License-Key': key },
-      });
+      let device = '';
+      try {
+        device = localStorage.getItem('pagitools-plus-device') || '';
+        if (!device) {
+          device = crypto.randomUUID();
+          localStorage.setItem('pagitools-plus-device', device);
+        }
+      } catch {}
+      const headers: Record<string, string> = { 'X-License-Key': key };
+      if (device) headers['X-Device-Id'] = device;
+      const savedAct = (() => { try { return localStorage.getItem('pagitools-plus-activation') || ''; } catch { return ''; } })();
+      if (savedAct) headers['X-License-Activation'] = savedAct;
+      const r = await fetch(base + '/api/plus/status', { headers });
       const j = await r.json();
+      if (j.activationId) {
+        try { localStorage.setItem('pagitools-plus-activation', j.activationId); } catch {}
+      }
       if (!j.enabled) {
         setStatus('Key saved. Plus is not enabled on the conversion API yet.');
         return;
@@ -352,6 +389,8 @@ const schema = PLUS_BUILD_ENABLED
       else if (j.license === 'revoked') setStatus('This key has been revoked.');
       else if (j.license === 'unavailable')
         setStatus('The license check is temporarily unavailable. The key is saved; try again shortly.');
+      else if (j.license === 'activation_limit')
+        setStatus('This key is already active on the maximum number of browsers.');
       else setStatus('This key is not valid.');
     } catch {
       setStatus('Key saved. The conversion API could not be reached to check it.');
@@ -361,8 +400,10 @@ const schema = PLUS_BUILD_ENABLED
   clearBtn?.addEventListener('click', () => {
     try {
       localStorage.removeItem(KEY);
+      localStorage.removeItem('pagitools-plus-activation');
     } catch {}
     if (input) input.value = '';
+    showClear(false);
     setStatus('The key was removed from this browser.');
   });
 </script>

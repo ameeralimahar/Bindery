@@ -31,6 +31,7 @@ POLAR_BASE = {
 
 # Tests replace this to avoid calling Polar.
 validate_override: Callable[[str], dict[str, Any]] | None = None
+activate_override: Callable[[str, str], dict[str, Any]] | None = None
 
 _LOCK = threading.Lock()
 _CONN: sqlite3.Connection | None = None
@@ -49,8 +50,9 @@ def polar_org() -> str:
     return (os.environ.get("POLAR_ORGANIZATION_ID") or "").strip()
 
 
-def polar_benefit() -> str:
-    return (os.environ.get("POLAR_BENEFIT_ID") or "").strip()
+def polar_benefit_ids() -> list[str]:
+    raw = (os.environ.get("POLAR_BENEFIT_IDS") or os.environ.get("POLAR_BENEFIT_ID") or "").strip()
+    return [part.strip() for part in raw.split(",") if part.strip()]
 
 
 def polar_server() -> str:
@@ -105,10 +107,18 @@ def counter_ttl_hours() -> int:
 
 
 def queue_max() -> int:
+    # One running job plus two waiters keeps a 120s conversion inside Caddy's 360s timeout.
     try:
-        return max(1, int(os.environ.get("PLUS_QUEUE_MAX", "8")))
+        return max(1, min(2, int(os.environ.get("PLUS_QUEUE_MAX", "2"))))
     except ValueError:
-        return 8
+        return 2
+
+
+def queue_wait_seconds() -> int:
+    try:
+        return max(30, int(os.environ.get("PLUS_QUEUE_WAIT_SECONDS", "180")))
+    except ValueError:
+        return 180
 
 
 def checkout_links() -> dict[str, str]:
@@ -272,16 +282,9 @@ def _cache_put(key_hash: str, payload: dict[str, Any], ttl: float | None = None)
     _CACHE[key_hash] = (time.time() + (ttl if ttl is not None else cache_seconds()), payload)
 
 
-def _polar_validate(key: str) -> dict[str, Any]:
-    body: dict[str, Any] = {
-        "key": key,
-        "organization_id": polar_org(),
-    }
-    benefit = polar_benefit()
-    if benefit:
-        body["benefit_id"] = benefit
+def _polar_request(path: str, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     req = urllib.request.Request(
-        polar_api_base() + "/v1/license-keys/validate",
+        polar_api_base() + path,
         data=json.dumps(body).encode("utf-8"),
         method="POST",
         headers={
@@ -294,28 +297,41 @@ def _polar_validate(key: str) -> dict[str, Any]:
     try:
         with urllib.request.urlopen(req, timeout=8) as resp:
             payload = json.loads(resp.read().decode("utf-8") or "{}")
+            return resp.status, payload if isinstance(payload, dict) else {}
     except urllib.error.HTTPError as exc:
-        if exc.code in (400, 403, 404):
-            detail = ""
-            try:
-                detail = json.loads(exc.read().decode("utf-8") or "{}").get("detail") or ""
-            except Exception:
-                detail = ""
-            text = str(detail).lower()
-            if "expir" in text:
-                return {"ok": False, "reason": "expired"}
-            if "revok" in text or "disabled" in text:
-                return {"ok": False, "reason": "revoked"}
-            return {"ok": False, "reason": "invalid"}
-        log.warning("polar license check failed with HTTP %s", exc.code)
-        return {"ok": False, "reason": "unavailable"}
+        detail: Any = ""
+        try:
+            detail = json.loads(exc.read().decode("utf-8") or "{}")
+        except Exception:
+            detail = {}
+        if isinstance(detail, dict):
+            return exc.code, detail
+        return exc.code, {"detail": str(detail)}
     except Exception:
-        log.warning("polar license check unavailable")
-        return {"ok": False, "reason": "unavailable"}
+        log.warning("polar license request unavailable")
+        return 0, {}
 
-    status = str(payload.get("status") or "").lower()
+
+def _reason_from_polar(status: int, payload: dict[str, Any]) -> dict[str, Any]:
+    detail = str(payload.get("detail") or "").lower()
+    if status == 0:
+        return {"ok": False, "reason": "unavailable"}
+    if status in (400, 403, 404):
+        if "activat" in detail:
+            return {"ok": False, "reason": "activation_required"}
+        if "expir" in detail:
+            return {"ok": False, "reason": "expired"}
+        if "revok" in detail or "disabled" in detail:
+            return {"ok": False, "reason": "revoked"}
+        if status == 403 and "limit" in detail:
+            return {"ok": False, "reason": "activation_limit"}
+        return {"ok": False, "reason": "invalid"}
+    if status >= 400:
+        log.warning("polar license check failed with HTTP %s", status)
+        return {"ok": False, "reason": "unavailable"}
+    key_status = str(payload.get("status") or "").lower()
     expires_at = payload.get("expires_at")
-    if status in {"revoked", "disabled"}:
+    if key_status in {"revoked", "disabled"}:
         return {"ok": False, "reason": "revoked"}
     if expires_at:
         try:
@@ -324,26 +340,89 @@ def _polar_validate(key: str) -> dict[str, Any]:
                 return {"ok": False, "reason": "expired"}
         except ValueError:
             pass
-    if status and status != "granted":
+    if key_status and key_status != "granted":
         return {"ok": False, "reason": "invalid"}
-    return {"ok": True, "reason": "valid"}
+    allowed = polar_benefit_ids()
+    benefit = str(payload.get("benefit_id") or "")
+    if allowed and benefit and benefit not in allowed:
+        return {"ok": False, "reason": "invalid"}
+    return {"ok": True, "reason": "valid", "benefit_id": benefit}
 
 
-def check_license(key: str) -> dict[str, Any]:
+def _polar_activate(key: str, device_id: str) -> dict[str, Any]:
+    status, payload = _polar_request(
+        "/v1/license-keys/activate",
+        {
+            "key": key,
+            "organization_id": polar_org(),
+            "label": "PagiTools browser",
+            "conditions": {"device": device_id[:80]},
+        },
+    )
+    if status in (200, 201) and payload.get("id"):
+        return {"ok": True, "activation_id": str(payload["id"])}
+    reason = _reason_from_polar(status, payload)
+    if reason.get("reason") == "invalid" and status == 403:
+        return {"ok": False, "reason": "activation_limit"}
+    return reason
+
+
+def _polar_validate(key: str, activation_id: str = "", device_id: str = "") -> dict[str, Any]:
+    body: dict[str, Any] = {
+        "key": key,
+        "organization_id": polar_org(),
+    }
+    if activation_id:
+        body["activation_id"] = activation_id
+        if device_id:
+            body["conditions"] = {"device": device_id[:80]}
+    status, payload = _polar_request("/v1/license-keys/validate", body)
+    result = _reason_from_polar(status, payload)
+    if result.get("ok"):
+        if activation_id:
+            result["activation_id"] = activation_id
+        return result
+    # Keys with Limit Activations cannot be validated until this browser is activated.
+    if result.get("reason") in {"activation_required", "invalid"} and device_id and not activation_id:
+        activated = _polar_activate(key, device_id)
+        if activated.get("ok") and activated.get("activation_id"):
+            return _polar_validate(key, str(activated["activation_id"]), device_id)
+        if activated.get("reason") in {"activation_limit", "expired", "revoked", "unavailable"}:
+            return activated
+    return result
+
+
+def check_license(key: str, activation_id: str = "", device_id: str = "") -> dict[str, Any]:
     """Validate a license key. Never logs the raw key."""
     key = (key or "").strip()
+    activation_id = (activation_id or "").strip()
+    device_id = (device_id or "").strip()
     if not key:
         return {"ok": False, "reason": "missing"}
     if len(key) > 200:
         return {"ok": False, "reason": "invalid"}
-    key_hash = hash_value("license:" + key)
+    key_hash = hash_value("license:" + key + ":" + activation_id + ":" + device_id)
     cached = _cache_get(key_hash)
     if cached is not None:
         return cached
     if validate_override is not None:
         result = validate_override(key)
+        if result.get("ok") and activation_id:
+            result = dict(result)
+            result["activation_id"] = activation_id
+        elif (
+            not result.get("ok")
+            and result.get("reason") == "activation_required"
+            and device_id
+            and activate_override is not None
+        ):
+            activated = activate_override(key, device_id)
+            if activated.get("ok"):
+                result = {"ok": True, "reason": "valid", "activation_id": activated.get("activation_id")}
+            else:
+                result = activated
     else:
-        result = _polar_validate(key)
+        result = _polar_validate(key, activation_id, device_id)
     ttl = 30.0 if result.get("reason") == "unavailable" else None
     _cache_put(key_hash, result, ttl)
     return result

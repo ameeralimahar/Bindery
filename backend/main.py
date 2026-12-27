@@ -36,7 +36,7 @@ from pydantic import BaseModel, Field
 
 from backend.usage import record as record_usage
 from backend import plus
-from backend.jobqueue import PriorityQueue, QueueFull
+from backend.jobqueue import JobConflict, PriorityQueue, QueueFull
 
 log = logging.getLogger("bindery")
 if not log.handlers:
@@ -388,6 +388,7 @@ class SlidingWindowLimiter:
 
 LIMITER = SlidingWindowLimiter(RATE_LIMIT_PER_MIN)
 USAGE_LIMITER = SlidingWindowLimiter(USAGE_RATE_LIMIT_PER_MIN)
+LICENSE_LIMITER = SlidingWindowLimiter(int(os.environ.get("PLUS_LICENSE_RATE_PER_MIN", "12")))
 
 
 # ------------------------------------------------------------------- tools
@@ -1291,6 +1292,17 @@ def _license_key(request: Request) -> str:
     return (request.headers.get("x-license-key") or "").strip()
 
 
+def _activation_id(request: Request) -> str:
+    return (request.headers.get("x-license-activation") or "").strip()
+
+
+def _device_id(request: Request) -> str:
+    raw = (request.headers.get("x-device-id") or "").strip()
+    if raw and re.fullmatch(r"[A-Za-z0-9._-]{8,80}", raw):
+        return raw
+    return ""
+
+
 def _job_id(request: Request) -> str:
     raw = (request.headers.get("x-job-id") or "").strip()
     if raw and re.fullmatch(r"[A-Za-z0-9._-]{8,80}", raw):
@@ -1298,11 +1310,19 @@ def _job_id(request: Request) -> str:
     return uuid.uuid4().hex
 
 
+def _plus_error(status: int, code: str, message: str) -> HTTPException:
+    return HTTPException(status, {"code": code, "message": message})
+
+
 def _plus_access(request: Request) -> dict:
     """Return Plus state for this request. Desktop edition never calls this path
     unless PLUS_ENABLED is on, which the desktop launcher does not set."""
     key = _license_key(request)
-    license_state = plus.check_license(key) if key else {"ok": False, "reason": "missing"}
+    license_state = (
+        plus.check_license(key, _activation_id(request), _device_id(request))
+        if key
+        else {"ok": False, "reason": "missing"}
+    )
     paid = bool(license_state.get("ok"))
     ip_bucket = "ip:" + plus.hash_value(client_ip(request))
     if paid:
@@ -1340,25 +1360,40 @@ async def run(tool: str, request: Request, files: list[UploadFile] = File(...), 
     multi, lo, hi = t.get("multi", False), t.get("min", 1), t.get("max", MAX_FILES_PER_REQUEST)
     hi = min(hi, MAX_FILES_PER_REQUEST)
     plus_on = plus.enabled() and tool in plus.SERVER_TOOLS
-    access = _plus_access(request) if plus_on else None
-    if plus_on and access is not None:
+    access = None
+    if plus_on:
+        access = await asyncio.to_thread(_plus_access, request)
         if access["key_present"] and access["license"].get("reason") == "unavailable" and not access["paid"]:
             if access["remaining"] <= 0:
-                raise HTTPException(
+                raise _plus_error(
                     503,
+                    "license_unavailable",
                     "License check is temporarily unavailable. Try again in a few minutes.",
                 )
         if not access["paid"] and len(loaded) > 1:
-            raise HTTPException(
+            raise _plus_error(
                 402,
+                "batch_plus",
                 "Batch conversion for this tool is part of PagiTools Plus. Convert one file, or unlock Plus.",
             )
         if access["paid"] and len(loaded) > hi:
             raise HTTPException(400, f"This tool needs {lo}-{hi if hi < MAX_FILES_PER_REQUEST else 'many'} file(s)")
-        if not access["paid"] and (len(loaded) < lo or len(loaded) > 1):
+        if not access["paid"] and len(loaded) < lo:
             raise HTTPException(400, f"This tool needs {lo}-1 file(s)")
-        if access["paid"] and (len(loaded) < lo):
+        if access["paid"] and len(loaded) < lo:
             raise HTTPException(400, f"This tool needs {lo}-{hi if hi < MAX_FILES_PER_REQUEST else 'many'} file(s)")
+        if access["remaining"] < len(loaded):
+            if access["paid"]:
+                raise _plus_error(
+                    402,
+                    "plus_limit",
+                    "Today's Plus conversion limit is reached. Try again tomorrow.",
+                )
+            raise _plus_error(
+                402,
+                "free_limit",
+                "Today's free conversions are used up. Unlock PagiTools Plus to continue.",
+            )
     elif len(loaded) < lo or len(loaded) > hi:
         raise HTTPException(400, f"This tool needs {lo}-{hi if hi < MAX_FILES_PER_REQUEST else 'many'} file(s)")
     def work():
@@ -1369,28 +1404,36 @@ async def run(tool: str, request: Request, files: list[UploadFile] = File(...), 
 
     reserved = 0
     job_id = _job_id(request)
-    queued = False
+    waiter = None
     try:
         # run in a worker thread so one long job never freezes other visitors;
         # the semaphore caps how many jobs run at once, and HEAVY ensures only
         # one LibreOffice / OCR / pdf2docx conversion runs at a time.
         if plus_on and access is not None:
-            try:
-                await PLUS_QUEUE.acquire(job_id, access["paid"])
-                queued = True
-            except QueueFull:
-                raise HTTPException(
-                    503,
-                    "The conversion queue is full. Please wait a minute and try again.",
-                )
             reserved = len(loaded)
             if not plus.reserve(access["bucket"], reserved, access["limit"]):
                 reserved = 0
-                raise HTTPException(
+                if access["paid"]:
+                    raise _plus_error(
+                        402,
+                        "plus_limit",
+                        "Today's Plus conversion limit is reached. Try again tomorrow.",
+                    )
+                raise _plus_error(
                     402,
-                    "Today's free conversions are used up. Unlock PagiTools Plus to continue."
-                    if not access["paid"]
-                    else "Today's Plus fair-use limit is reached. Try again tomorrow.",
+                    "free_limit",
+                    "Today's free conversions are used up. Unlock PagiTools Plus to continue.",
+                )
+            try:
+                waiter = await asyncio.wait_for(
+                    PLUS_QUEUE.acquire(job_id, access["paid"]),
+                    timeout=plus.queue_wait_seconds(),
+                )
+            except asyncio.TimeoutError:
+                raise _plus_error(
+                    503,
+                    "queue_timeout",
+                    "The conversion queue is taking too long. Please try again in a minute.",
                 )
         async with JOBS:
             if tool in HEAVY_TOOLS:
@@ -1399,6 +1442,22 @@ async def run(tool: str, request: Request, files: list[UploadFile] = File(...), 
             else:
                 results = await asyncio.to_thread(work)
     except HTTPException:
+        if reserved and access is not None:
+            plus.refund(access["bucket"], reserved)
+        raise
+    except JobConflict:
+        if reserved and access is not None:
+            plus.refund(access["bucket"], reserved)
+        raise _plus_error(409, "job_conflict", "That conversion is already queued.")
+    except QueueFull:
+        if reserved and access is not None:
+            plus.refund(access["bucket"], reserved)
+        raise _plus_error(
+            503,
+            "queue_full",
+            "The conversion queue is full. Please wait a minute and try again.",
+        )
+    except asyncio.CancelledError:
         if reserved and access is not None:
             plus.refund(access["bucket"], reserved)
         raise
@@ -1426,8 +1485,8 @@ async def run(tool: str, request: Request, files: list[UploadFile] = File(...), 
         log.exception("tool %s failed", tool)
         raise HTTPException(500, "The job failed")
     finally:
-        if queued:
-            await PLUS_QUEUE.release(job_id)
+        if waiter is not None:
+            await PLUS_QUEUE.release(waiter)
     record_usage(tool)
     extra = {}
     if plus_on and access is not None:
@@ -1513,10 +1572,10 @@ def plus_config():
 
 
 @app.get("/api/plus/status")
-def plus_status(request: Request):
+async def plus_status(request: Request):
     if not plus.enabled():
         return {"enabled": False}
-    access = _plus_access(request)
+    access = await asyncio.to_thread(_plus_access, request)
     license_info = access["license"]
     return {
         "enabled": True,
@@ -1526,6 +1585,7 @@ def plus_status(request: Request):
         "freeDaily": plus.free_daily(),
         "plusDaily": plus.paid_daily(),
         "license": license_info.get("reason") if access["key_present"] else "missing",
+        "activationId": license_info.get("activation_id") or "",
     }
 
 
@@ -1590,6 +1650,19 @@ async def rate_limit_jobs(request: Request, call_next):
         if not LIMITER.allow(client_ip(request)):
             return JSONResponse(
                 {"detail": "Too many requests"},
+                status_code=429,
+                headers={"Retry-After": "60"},
+            )
+    if (
+        request.headers.get("x-license-key")
+        and (
+            (request.method == "GET" and path == "/api/plus/status")
+            or (request.method == "POST" and path.startswith("/api/run/"))
+        )
+    ):
+        if not LICENSE_LIMITER.allow(client_ip(request)):
+            return JSONResponse(
+                {"detail": "Too many license checks"},
                 status_code=429,
                 headers={"Retry-After": "60"},
             )

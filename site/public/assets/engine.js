@@ -4,14 +4,37 @@
    hybrid  - browser mode plus an optional apiBase: the 21 WASM tools stay local,
              and server-only tools call the conversion API when it is reachable. */
 (() => {
-  const Engine = { mode: null, apiBase: "", apiOk: false, plusOn: false, plus: null };
+  const Engine = { mode: null, apiBase: "", apiOk: false, plusOn: false, plus: null, plusPaid: false };
   const PLUS_KEY = "pagitools-plus-key";
+  const PLUS_ACT = "pagitools-plus-activation";
+  const PLUS_DEV = "pagitools-plus-device";
   Engine.licenseKey = () => { try { return (localStorage.getItem(PLUS_KEY) || "").trim(); } catch { return ""; } };
-  Engine.setLicenseKey = key => { try { if (key) localStorage.setItem(PLUS_KEY, key); else localStorage.removeItem(PLUS_KEY); } catch {} };
+  Engine.activationId = () => { try { return (localStorage.getItem(PLUS_ACT) || "").trim(); } catch { return ""; } };
+  Engine.deviceId = () => {
+    try {
+      let id = (localStorage.getItem(PLUS_DEV) || "").trim();
+      if (!id) {
+        id = (crypto.randomUUID && crypto.randomUUID()) || ("dev-" + Date.now() + "-" + Math.random().toString(16).slice(2));
+        localStorage.setItem(PLUS_DEV, id);
+      }
+      return id;
+    } catch { return ""; }
+  };
+  Engine.setLicenseKey = key => {
+    try {
+      if (key) localStorage.setItem(PLUS_KEY, key);
+      else { localStorage.removeItem(PLUS_KEY); localStorage.removeItem(PLUS_ACT); }
+    } catch {}
+  };
+  Engine.setActivationId = id => { try { if (id) localStorage.setItem(PLUS_ACT, id); else localStorage.removeItem(PLUS_ACT); } catch {} };
   Engine.plusHeaders = () => {
     const h = {};
     const key = Engine.licenseKey();
     if (key) h["X-License-Key"] = key;
+    const act = Engine.activationId();
+    if (act) h["X-License-Activation"] = act;
+    const dev = Engine.deviceId();
+    if (dev) h["X-Device-Id"] = dev;
     return h;
   };
   const timeout = ms => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return c.signal; };
@@ -59,7 +82,10 @@
     if (!Engine.plusOn) return { enabled: false };
     const r = await fetch(Engine.apiBase + "/api/plus/status", { headers: Engine.plusHeaders() });
     if (!r.ok) throw new Error("Could not read the conversion allowance");
-    return r.json();
+    const j = await r.json();
+    Engine.plusPaid = !!j.paid;
+    if (j.activationId) Engine.setActivationId(j.activationId);
+    return j;
   };
   const browser = () => import("./browser-engine.js");
   const HIDE = { ocr: ["deskew", "rotate", "clean"] };   // options only the desktop OCR supports
@@ -121,10 +147,16 @@
     const fd = new FormData(); files.forEach(f => fd.append("files", f, f.name)); fd.append("options", JSON.stringify(opts));
     const x = xhr = new XMLHttpRequest(); x.open("POST", apiUrl("/api/run/" + id)); x.responseType = "blob";
     const jobId = (crypto.randomUUID && crypto.randomUUID()) || ("job-" + Date.now() + "-" + Math.random().toString(16).slice(2));
-    if (Engine.plusOn && NEEDS_SERVER.includes(id)) {
+    /* Send a stored key on every cloud conversion, even if the site Plus
+       check failed. The API ignores the header when Plus is off. */
+    if (Engine.mode === "browser" && NEEDS_SERVER.includes(id)) {
       x.setRequestHeader("X-Job-Id", jobId);
       const key = Engine.licenseKey();
       if (key) x.setRequestHeader("X-License-Key", key);
+      const act = Engine.activationId();
+      if (act) x.setRequestHeader("X-License-Activation", act);
+      const dev = Engine.deviceId();
+      if (dev) x.setRequestHeader("X-Device-Id", dev);
     }
     let poll = 0;
     const stopPoll = () => { if (poll) { clearInterval(poll); poll = 0; } };
@@ -137,6 +169,7 @@
           try {
             const q = await fetch(Engine.apiBase + "/api/queue/" + jobId).then(r => r.ok ? r.json() : null);
             if (q && q.state === "queued") onProgress({ queue: q.position, waiting: q.waiting });
+            else if (q && q.state === "running") onProgress("work");
           } catch { /* waiting message is optional */ }
         }, 1000);
       }
@@ -147,10 +180,17 @@
     x.onload = async () => {
       stopPoll();
       if (x.status !== 200) {
-        let d = "The job failed";
-        try { d = JSON.parse(await x.response.text()).detail || d; } catch {}
+        let d = "The job failed", code = "";
+        try {
+          const parsed = JSON.parse(await x.response.text());
+          if (parsed && typeof parsed.detail === "object" && parsed.detail) {
+            d = parsed.detail.message || d;
+            code = parsed.detail.code || "";
+          } else if (parsed && parsed.detail) d = parsed.detail;
+        } catch {}
         const err = new Error(d);
         err.status = x.status;
+        err.code = code;
         return rej(err);
       }
       res({ blob: x.response, name: x.getResponseHeader("X-Filename") || "result", remaining: x.getResponseHeader("X-Plus-Remaining") });

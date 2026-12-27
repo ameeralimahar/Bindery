@@ -162,7 +162,9 @@ class AllowanceTests(unittest.TestCase):
             self.assertEqual(r.headers.get("x-plus-remaining"), str(2 - i))
         blocked = self._convert()
         self.assertEqual(blocked.status_code, 402)
-        self.assertIn("free conversions", blocked.json()["detail"].lower())
+        detail = blocked.json()["detail"]
+        self.assertEqual(detail["code"], "free_limit")
+        self.assertIn("free conversions", detail["message"].lower())
 
     def test_failed_conversion_does_not_consume_allowance(self):
         def boom(files, opts):
@@ -196,7 +198,8 @@ class AllowanceTests(unittest.TestCase):
             headers={"X-Forwarded-For": "203.0.113.92"},
         )
         self.assertEqual(r.status_code, 402)
-        self.assertIn("Plus", r.json()["detail"])
+        self.assertEqual(r.json()["detail"]["code"], "batch_plus")
+        self.assertIn("Plus", r.json()["detail"]["message"])
 
     def test_plus_batch_and_higher_cap(self):
         pdf = _tiny_pdf()
@@ -299,11 +302,11 @@ class QueuePriorityTests(unittest.TestCase):
             release = asyncio.Event()
 
             async def job(job_id, paid, hold=False):
-                await queue.acquire(job_id, paid)
+                waiter = await queue.acquire(job_id, paid)
                 order.append(job_id)
                 if hold:
                     await release.wait()
-                await queue.release(job_id)
+                await queue.release(waiter)
 
             holder = asyncio.create_task(job("hold", False, hold=True))
             await asyncio.sleep(0.01)
@@ -319,6 +322,45 @@ class QueuePriorityTests(unittest.TestCase):
             release.set()
             await asyncio.gather(holder, free, paid)
             self.assertEqual(order, ["hold", "paidwait", "freewait"])
+
+        asyncio.run(scenario())
+
+    def test_cancelled_waiter_does_not_stall_the_queue(self):
+        async def scenario():
+            queue = PriorityQueue(bound=2)
+            release = asyncio.Event()
+
+            async def hold():
+                waiter = await queue.acquire("hold", False)
+                await release.wait()
+                await queue.release(waiter)
+
+            holder = asyncio.create_task(hold())
+            await asyncio.sleep(0.01)
+            waiting = asyncio.create_task(queue.acquire("gone", False))
+            await asyncio.sleep(0.01)
+            waiting.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await waiting
+            nxt = asyncio.create_task(queue.acquire("next", True))
+            await asyncio.sleep(0.01)
+            self.assertEqual(queue.snapshot("next")["state"], "queued")
+            release.set()
+            waiter = await nxt
+            await queue.release(waiter)
+            await holder
+
+        asyncio.run(scenario())
+
+    def test_duplicate_job_id_is_rejected(self):
+        from backend.jobqueue import JobConflict
+
+        async def scenario():
+            queue = PriorityQueue(bound=2)
+            first = await queue.acquire("same-id", False)
+            with self.assertRaises(JobConflict):
+                await queue.acquire("same-id", True)
+            await queue.release(first)
 
         asyncio.run(scenario())
 
