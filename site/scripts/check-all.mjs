@@ -261,6 +261,13 @@ for (const page of pages) {
         'split-pdf.html': 'how-to-compress-a-pdf-for-email.html',
         'make-pdf-booklet.html': 'how-to-print-a-pdf-as-a-booklet.html',
         'organize-pdf-pages.html': 'how-to-print-a-pdf-as-a-booklet.html',
+        'compress-image.html': 'how-to-compress-a-pdf-toward-200kb.html',
+        'heic-to-jpg.html': 'how-to-convert-heic-to-jpg.html',
+        'remove-exif-data.html': 'how-to-remove-photo-location-data.html',
+        'protect-pdf.html': 'how-to-password-protect-a-pdf.html',
+        'resize-image.html': 'how-to-resize-images-for-forms.html',
+        'pdf-to-word.html': 'how-to-convert-pdf-to-word.html',
+        'remove-blank-pages-from-pdf.html': 'how-to-remove-blank-pages-from-a-pdf.html',
       };
       const expectGuide = guidesFor[page];
       if (expectGuide && !related.guides.some((h) => h.endsWith(expectGuide)))
@@ -357,6 +364,8 @@ for (const loc of locs) {
       'guide.html',
       'about.html',
       'privacy.html',
+      'contact.html',
+      'terms.html',
     ].includes(file)
   ) {
     const listed =
@@ -531,7 +540,10 @@ async function withPage(viewport, fn) {
         buffer: pdfBytes,
       });
       await p.waitForSelector('#picked-grid button');
-      await p.waitForTimeout(700);
+      await p.waitForFunction(() => {
+        const intro = document.getElementById('hero-intro');
+        return !!intro && intro.getBoundingClientRect().height < 4 && Number(getComputedStyle(intro).opacity) < 0.05;
+      }, { timeout: 4000 });
       const picked = await heroPickState(p);
       if (!picked.picked) uxErrs.push(`${viewport.label}: hero did not enter the picked state`);
       if (!picked.introCollapsed)
@@ -552,7 +564,11 @@ async function withPage(viewport, fn) {
         );
 
       await p.click('#picked-back');
-      await p.waitForTimeout(700);
+      await p.waitForFunction(() => {
+        const intro = document.getElementById('hero-intro');
+        const title = document.querySelector('.hero-title');
+        return !!intro && intro.getBoundingClientRect().height > 80 && Number(getComputedStyle(intro).opacity) > 0.9 && !!title && title.getBoundingClientRect().height > 20;
+      }, { timeout: 4000 });
       const cleared = await heroPickState(p);
       if (cleared.picked) uxErrs.push(`${viewport.label}: hero stayed in the picked state after Clear`);
       if (!cleared.introRestored)
@@ -566,7 +582,10 @@ async function withPage(viewport, fn) {
         buffer: png,
       });
       await p.waitForSelector('#picked-grid button');
-      await p.waitForTimeout(700);
+      await p.waitForFunction(() => {
+        const intro = document.getElementById('hero-intro');
+        return !!intro && intro.getBoundingClientRect().height < 4 && Number(getComputedStyle(intro).opacity) < 0.05;
+      }, { timeout: 4000 });
       const imagePicked = await heroPickState(p);
       if (!imagePicked.introCollapsed)
         uxErrs.push(`${viewport.label}: hero intro stayed visible after picking an image`);
@@ -601,6 +620,16 @@ async function withPage(viewport, fn) {
 
     const menu = p.locator('.menu-toggle');
     if (!(await menu.isVisible())) uxErrs.push('mobile menu toggle is missing');
+    const logoFull = p.locator('.masthead .logo-full');
+    if (!(await logoFull.isVisible()))
+      uxErrs.push('mobile header does not show the full PAGITOOLS logo');
+    const theme = p.locator('.masthead .theme-toggle');
+    if (!(await theme.isVisible()))
+      uxErrs.push('mobile header is missing the light/dark toggle');
+    const themeBox = await theme.boundingBox();
+    const menuBox = await menu.boundingBox();
+    if (themeBox && menuBox && themeBox.x > menuBox.x)
+      uxErrs.push('mobile theme toggle should sit beside the menu button');
     await menu.click();
     const guides = p.locator('#mobile-nav a[href="/guides.html"]');
     if (!(await guides.isVisible()))
@@ -658,11 +687,69 @@ async function withPage(viewport, fn) {
 
 {
   const landing = await withPage({ width: 1280, height: 900 }, async (p) => {
-    await p.goto('http://127.0.0.1:4399/merge-pdf.html', { waitUntil: 'load' });
-    if (!(await p.locator('#tool-drop').count()))
-      uxErrs.push('merge landing page is missing the inline drop zone');
+    const wasm = [];
+    p.on('request', (r) => {
+      if (r.url().includes('mupdf-wasm')) wasm.push(r.url());
+    });
+    await p.goto('http://127.0.0.1:4399/merge-pdf.html', { waitUntil: 'networkidle' });
+    if (!(await p.locator('#tool-workspace').count()))
+      uxErrs.push('merge landing page is missing the inline workspace');
+    if (wasm.length)
+      uxErrs.push('merge landing page downloaded the MuPDF engine before interaction');
+    await p.click('#embed-dz');
+    await p.waitForSelector('#dz', { timeout: 15000 });
+    if (await p.locator('h1').count() !== 1)
+      uxErrs.push('inline workspace added a second h1 on the merge landing page');
+    await p.setInputFiles('#inp', [
+      { name: 'one.pdf', mimeType: 'application/pdf', buffer: pdfBytes },
+      { name: 'two.pdf', mimeType: 'application/pdf', buffer: pdfBytes },
+    ]);
+    await p.waitForSelector('#run:not([disabled])');
+    await p.click('#run');
+    await p.waitForSelector('.stamp', { timeout: 30000 });
   });
   uxErrs.push(...landing.map((e) => `landing: ${e}`));
+}
+
+{
+  const conversion = await withPage({ width: 1280, height: 900 }, async (p) => {
+    await p.goto('http://127.0.0.1:4399/pdf-to-word.html', { waitUntil: 'load' });
+    const body = await p.textContent('body');
+    if (!/deleted afterward/i.test(body || ''))
+      uxErrs.push('PDF to Word page does not say the file is deleted afterward');
+    if (!/25 MB/.test(body || ''))
+      uxErrs.push('PDF to Word page does not mention the 25 MB size limit');
+    if (!(await p.locator('#tool-workspace').count()))
+      uxErrs.push('PDF to Word page is missing the inline workspace');
+    await p.goto('http://127.0.0.1:4399/office-to-pdf.html', { waitUntil: 'load' });
+    const office = await p.textContent('body');
+    if (!/deleted afterward/i.test(office || ''))
+      uxErrs.push('Office to PDF page does not say the file is deleted afterward');
+    if (!/25 MB/.test(office || ''))
+      uxErrs.push('Office to PDF page does not mention the 25 MB size limit');
+  });
+  uxErrs.push(...conversion.map((e) => `conversion landing: ${e}`));
+}
+
+{
+  const extras = await withPage({ width: 1280, height: 900 }, async (p) => {
+    await p.goto('http://127.0.0.1:4399/contact.html', { waitUntil: 'load' });
+    const contact = await p.textContent('body');
+    if (!/github\.com\/ameeralimahar\/Bindery\/issues/i.test(contact || ''))
+      uxErrs.push('contact page does not use GitHub issues');
+    if (/@/.test(contact || '') && /mailto:/i.test(await p.content()))
+      uxErrs.push('contact page invented an email address');
+    await p.goto('http://127.0.0.1:4399/terms.html', { waitUntil: 'load' });
+    const terms = await p.textContent('body');
+    if (!/AGPL-3.0/.test(terms || ''))
+      uxErrs.push('terms page is missing the AGPL source notice');
+    const footer = await p.$$eval('footer a[href]', (as) => as.map((a) => a.getAttribute('href') || ''));
+    if (!footer.includes('/contact.html') || !footer.includes('/terms.html'))
+      uxErrs.push('footer is missing Contact or Terms');
+    if (footer.some((h) => /github\.com/i.test(h)))
+      uxErrs.push('footer still links to GitHub');
+  });
+  uxErrs.push(...extras.map((e) => `contact/terms: ${e}`));
 }
 
 if (uxErrs.length) problems.push(['ux', uxErrs]);

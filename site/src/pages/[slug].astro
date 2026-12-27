@@ -1,9 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import ToolDrop from '../components/ToolDrop.astro';
-import { seoContent, byId, relatedToolsFor, type Tool } from '../data/tools';
+import ToolWorkspace from '../components/ToolWorkspace.astro';
+import { seoContent, byId, relatedToolsFor, API_MAX_UPLOAD_MB, type Tool } from '../data/tools';
 import '../styles/content.css';
+import '../styles/workspace.css';
 
 /* One dynamic route for every flat page generated from written content:
    the tool landing pages and the how-to articles.
@@ -76,7 +77,9 @@ if (props.kind === 'tool') {
 
 const title =
   props.kind === 'tool'
-    ? `${tool!.h1} - free, in your browser | PagiTools`
+    ? tool!.desktopOnly
+      ? `${tool!.h1} | PagiTools`
+      : `${tool!.h1} - free, in your browser | PagiTools`
     : `${article!.title} | PagiTools`;
 
 const description =
@@ -172,7 +175,11 @@ const workspaceHref =
     {
       props.kind === 'tool' && (
         <p class="eyebrow">
-          {tool!.optCount} settings &middot; nothing uploaded
+          {
+            tool!.desktopOnly
+              ? `Server conversion · ${API_MAX_UPLOAD_MB} MB limit · deleted afterward`
+              : `${tool!.optCount} settings · stays on your device`
+          }
         </p>
       )
     }
@@ -184,12 +191,22 @@ const workspaceHref =
     </p>
 
     {
-      props.kind === 'tool' && !tool!.desktopOnly && <ToolDrop tool={tool!} />
+      props.kind === 'tool' && <ToolWorkspace tool={tool!} />
+    }
+
+    {
+      props.kind === 'tool' && tool!.desktopOnly && (
+        <p class="server-note">
+          This conversion cannot run in a browser. The file is sent to
+          PagiTools' conversion server, converted, and deleted afterward.
+          The public API accepts files up to {API_MAX_UPLOAD_MB} MB.
+        </p>
+      )
     }
 
     <p class="head-actions">
-      <a class="btn blue" href={workspaceHref}>
-        {props.kind === 'tool' ? `Open ${tool!.title}` : 'Open the workspace'}
+      <a class="btn ghost" href={workspaceHref}>
+        {props.kind === 'tool' ? `Open ${tool!.title} in the workspace` : 'Open the workspace'}
       </a>
       {
         props.kind === 'tool' && (
@@ -205,6 +222,17 @@ const workspaceHref =
     {
       props.kind === 'tool' ? (
         <>
+          {tool!.desktopOnly && (
+            <section class="content">
+              <h2 id="how-to">How to use this tool</h2>
+              <ol>
+                <li>Add the file in the workspace above, or drop it onto the page.</li>
+                <li>Run the conversion. The file is uploaded only for this job.</li>
+                <li>Download the result. Temporary files on the server are deleted afterward.</li>
+              </ol>
+            </section>
+          )}
+
           {tool!.tip && (
             <aside class="tip">
               <span class="tip-label">Tip</span>
@@ -291,5 +319,12 @@ const workspaceHref =
     width: 18px;
     height: 18px;
     color: var(--fg-soft);
+  }
+
+  .server-note {
+    margin-top: 1rem;
+    color: var(--fg-soft);
+    font-size: var(--t-sm);
+    max-width: var(--max-prose);
   }
 </style>

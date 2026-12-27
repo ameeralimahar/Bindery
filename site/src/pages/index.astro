@@ -65,7 +65,7 @@ const marquee = [
 
 <Base
   title="PagiTools - free PDF and image tools in your browser"
-  description="Free PDF and image tools that run in your browser. Merge, split, compress, redact and OCR PDFs, compress and convert images, and convert HEIC. Nothing is uploaded."
+  description="Free PDF and image tools. Browser tools run on your device. PDF to Word and Office to PDF are converted on the server and deleted afterward."
   path=""
   schema={schema}
 >
@@ -78,7 +78,7 @@ const marquee = [
       <div class="hero-intro" id="hero-intro">
         <div class="hero-intro-inner">
           <p class="eyebrow enter" style="--i:0">
-            {totalTools} tools &middot; {totalOptions} settings &middot; nothing uploaded
+            {totalTools} tools &middot; {totalOptions} settings &middot; browser tools stay local
           </p>
 
           <h1 class="hero-title">
@@ -89,8 +89,8 @@ const marquee = [
 
           <p class="lede enter" style="--i:5">
             Merge, split, compress, redact and OCR documents. Compress, convert
-            and resize photos. Every setting is on the page, and the tools run on
-            your own device &mdash; so nothing is ever uploaded.
+            and resize photos. Browser tools run on your own device. PDF to Word
+            and Office to PDF are converted on the server and deleted afterward.
           </p>
         </div>
       </div>
@@ -119,7 +119,7 @@ const marquee = [
             </span>
             <span class="drop-text">
               <b>Drop a file to start</b>
-              <small>PDF, image or HEIC — processed on this device</small>
+              <small>PDF, image or HEIC stay on this device. Office files use the server.</small>
             </span>
             <span class="drop-btn">Choose a file</span>
           </div>
@@ -233,11 +233,11 @@ const marquee = [
       <div class="sec-head draw-rule">
         <div>
           <p class="eyebrow">Privacy</p>
-          <h2>Your files stay on your device.</h2>
+          <h2>Browser tools stay on your device.</h2>
         </div>
         <p class="lede">
-          Not a policy promise &mdash; an architecture. There is no upload
-          endpoint to trust.
+          The 21 browser tools have no upload step. PDF to Word and Office to
+          PDF use the conversion API, which deletes the file after the job.
         </p>
       </div>
 

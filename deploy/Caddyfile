@@ -3,7 +3,12 @@
 #   sudo systemctl reload caddy
 #
 # The API container binds 127.0.0.1:8000, so only Caddy on this host can reach it.
-# Both hostnames stay active during the domain transition.
+# DNS for bindery.work.gd and www.bindery.work.gd must point at this VM for the
+# redirects below to work. api.bindery.work.gd stays an API hostname.
+
+bindery.work.gd, www.bindery.work.gd {
+	redir https://pagitools.com{uri} 301
+}
 
 api.pagitools.com, api.bindery.work.gd {
 	encode gzip

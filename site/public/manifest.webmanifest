@@ -1,7 +1,7 @@
 {
   "name": "PagiTools - PDF and image tools",
   "short_name": "PagiTools",
-  "description": "Merge, split, compress, redact and OCR PDFs, and compress, convert and resize images in your browser. Nothing is uploaded.",
+  "description": "Merge, split, compress, redact and OCR PDFs, and compress, convert and resize images. Browser tools stay on your device.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

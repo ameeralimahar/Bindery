@@ -1,0 +1,126 @@
+---
+import type { Tool } from '../data/tools';
+
+interface Props {
+  tool: Tool;
+}
+
+const { tool } = Astro.props;
+const accept = tool.accept || (tool.family === 'image' ? 'image/*' : '.pdf');
+const noun = tool.multi ? 'files' : 'a file';
+const cloud = tool.desktopOnly;
+---
+
+<section
+  class="ws ws-embed"
+  id="tool-workspace"
+  data-tool={tool.id}
+  data-accept={accept}
+  aria-label={`${tool.title} workspace`}
+>
+  <div id="ws-main">
+    <div class="ws-skel">
+      <label class="dz" id="embed-dz" tabindex="0">
+        <b>Drop {noun} here</b>
+        <small>
+          {
+            cloud
+              ? 'The file is sent to PagiTools for conversion and deleted afterward.'
+              : 'or click to choose. The engine loads when you start.'
+          }
+        </small>
+        <input
+          class="sr"
+          type="file"
+          id="embed-file"
+          multiple={tool.multi}
+          accept={accept}
+        />
+      </label>
+    </div>
+  </div>
+</section>
+
+<style>
+  .ws-embed {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    margin-top: 1.6rem;
+  }
+
+  .ws-embed :global(#ws-main) {
+    min-width: 0;
+  }
+</style>
+
+<script>
+  const root = document.getElementById('tool-workspace');
+  const input = document.getElementById('embed-file') as HTMLInputElement | null;
+  const zone = document.getElementById('embed-dz');
+
+  const loadScript = (src: string) =>
+    new Promise<void>((resolve, reject) => {
+      if (document.querySelector(`script[src="${src}"]`)) {
+        resolve();
+        return;
+      }
+      const el = document.createElement('script');
+      el.src = src;
+      el.defer = true;
+      el.onload = () => resolve();
+      el.onerror = () => reject(new Error(`Could not load ${src}`));
+      document.body.appendChild(el);
+    });
+
+  let starting: Promise<void> | null = null;
+
+  const start = (files?: File[]) => {
+    if (!root) return Promise.resolve();
+    if (files?.length) {
+      (window as unknown as { __pagiPendingFiles?: File[] }).__pagiPendingFiles = files;
+    }
+    if (starting) return starting;
+    document.body.dataset.embedTool = root.dataset.tool || '';
+    starting = (async () => {
+      await loadScript('/assets/engine.js');
+      await loadScript('/assets/app.js');
+      await loadScript('/assets/tool.js');
+    })();
+    return starting;
+  };
+
+  if (root && input && zone) {
+    const take = (list: FileList | File[] | null) => {
+      const files = list ? [...list] : [];
+      start(files);
+    };
+
+    zone.addEventListener('click', () => start());
+    zone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        input.click();
+      }
+    });
+    input.addEventListener('change', () => {
+      if (input.files?.length) take(input.files);
+    });
+    for (const t of ['dragenter', 'dragover']) {
+      zone.addEventListener(t, (e) => {
+        e.preventDefault();
+        zone.classList.add('over');
+      });
+    }
+    for (const t of ['dragleave', 'drop']) {
+      zone.addEventListener(t, (e) => {
+        e.preventDefault();
+        zone.classList.remove('over');
+      });
+    }
+    zone.addEventListener('drop', (e) => {
+      const files = (e as DragEvent).dataTransfer?.files;
+      if (files?.length) take(files);
+    });
+  }
+</script>

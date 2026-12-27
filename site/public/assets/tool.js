@@ -1,7 +1,9 @@
 (async () => {
 const { $, $$, GROUPS, ICON, fmt, getTools, parsePages, collapse, handoffTake, chrome } = B;
-chrome("work");
-const main = $("#main");
+const embed = document.body.dataset.embedTool || "";
+if (!embed) chrome("work");
+const main = embed ? $("#ws-main") : $("#main");
+if (!main) return;
 let tools, caps = {};
 try { tools = await getTools(); }
 catch { main.innerHTML = '<div class="err"><b>The server is not reachable.</b>Start it with run.bat, then open http://127.0.0.1:8010/tool.html.</div>'; return; }
@@ -25,9 +27,12 @@ function dropResult() { if (S.result && S.result.url) URL.revokeObjectURL(S.resu
 function dropPv() { ((S.pv && S.pv.thumbs) || []).forEach(u => { if (String(u).startsWith("blob:")) URL.revokeObjectURL(u); }); S.pv = null; }
 
 /* ---------- sidebar ---------- */
-$("#side").innerHTML = Object.keys(GROUPS).map(g => `<div><p class="side-group" style="--gc:${GROUPS[g].c}">${g}</p>` +
-  Object.values(tools).filter(t => t.group === g).map(t => `<button data-id="${t.id}" style="--gc:${GROUPS[g].c}">${ICON(t.id, "")}<span>${t.title}</span>${Engine.unavailable(t.id) ? '<span class="desk-badge">Desktop</span>' : Engine.usesCloud(t.id) ? '<span class="desk-badge">Cloud</span>' : ""}</button>`).join("") + "</div>").join("");
-$("#side").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { choose(b.dataset.id); closeSide(); } });
+const side = $("#side");
+if (side) {
+  side.innerHTML = Object.keys(GROUPS).map(g => `<div><p class="side-group" style="--gc:${GROUPS[g].c}">${g}</p>` +
+    Object.values(tools).filter(t => t.group === g).map(t => `<button data-id="${t.id}" style="--gc:${GROUPS[g].c}">${ICON(t.id, "")}<span>${t.title}</span>${Engine.unavailable(t.id) ? '<span class="desk-badge">Desktop</span>' : Engine.usesCloud(t.id) ? '<span class="desk-badge">Cloud</span>' : ""}</button>`).join("") + "</div>").join("");
+  side.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { choose(b.dataset.id); closeSide(); } });
+}
 const sidePanel = document.querySelector(".side-panel");
 const sideToggle = document.getElementById("side-toggle");
 function closeSide() {
@@ -48,11 +53,12 @@ function choose(id, push = true) {
   const t = tools[id];
   S.opts = Object.fromEntries(t.opts.map(o => [o.name, o.default ?? (o.type === "checkbox" ? false : "")]));
   if (!t.multi && false) S.files = S.files.slice(0, 1);
-  if (push) history.replaceState(null, "", "?id=" + id);
-  document.title = t.title + " - PagiTools";
+  if (push && !embed) history.replaceState(null, "", "?id=" + id);
+  if (!embed) document.title = t.title + " - PagiTools";
   $$("#side button").forEach(b => b.setAttribute("aria-current", b.dataset.id === id));
   if (sideToggle) sideToggle.querySelector("span").textContent = "Change tool · " + t.title;
-  if (!String(id).startsWith("img_")) Engine.warm(id);
+  /* Landing pages wait until a file is chosen before fetching the WASM engine. */
+  if (!embed && !String(id).startsWith("img_")) Engine.warm(id);
   build();
 }
 
@@ -61,8 +67,9 @@ function build() {
   const t = tools[S.id], gc = GROUPS[t.group].c;
   main.style.setProperty("--gc", gc);
   const need = NEEDS[S.id], missing = need && caps[need[0]] === false;
+  const heading = embed ? "h2" : "h1";
   main.innerHTML = `
-    <div class="ws-head">${ICON(S.id, "big")}<h1>${t.title}</h1></div>
+    <div class="ws-head">${ICON(S.id, "big")}<${heading}>${t.title}</${heading}></div>
     <p class="ws-desc">${t.desc || ""}${t.multi ? "" : " Add several files to run the same job on each; you get a zip back."}</p>
     ${Engine.usesCloud(S.id) ? `<div class="banner"><b>Runs on PagiTools' cloud API.</b> PDF to Word and Office to PDF need software a browser cannot run, so this one conversion is uploaded to api.pagitools.com. The other 21 tools stay 100% in your browser.</div>` : ""}
     ${missing ? `<div class="banner"><b>${Engine.unavailable(S.id) ? (Engine.apiBase ? "Conversion API unavailable." : "Not in the browser version.") : "Not available on this computer yet."}</b> ${Engine.unavailable(S.id) ? (Engine.apiBase ? "PDF to Word and Office to PDF need PagiTools' conversion API, which could not be reached. The other tools still run in your browser." : "This tool needs the desktop edition. Start PagiTools with run.bat on your own computer.") : need[1]}</div>` : ""}
@@ -103,6 +110,7 @@ function addFiles(list) {
   showErr(tooBig.length ? ["Too large for the browser version", fmt(MAX_BROWSER) + " is the most the browser can handle in one job. Skipped: " + tooBig.join(", ") + ". The desktop edition (run.bat) handles bigger files."]
     : rejected.length ? ["Some files were skipped", "This tool accepts " + (t.accept || "any file") + ". Skipped: " + rejected.join(", ")] : null);
   dropResult(); dropPv(); S.order = [];
+  if (S.files.length && !String(S.id).startsWith("img_")) Engine.warm(S.id);
   refresh();
 }
 function refresh() { drawDz(); drawTray(); drawPicker(); drawInfo(); drawResult(); }
@@ -298,6 +306,11 @@ async function run() {
   const inBytes = S.files.reduce((a, f) => a + f.file.size, 0);
   try {
     const r = await send();
+    /* Browser-run jobs never hit /api/run, so the page sends a count ping.
+       Cloud conversions are counted by the API after a successful job. */
+    try {
+      if (Engine.mode === "browser" && !Engine.needsServer(S.id)) Engine.noteUse?.(S.id);
+    } catch { /* counting must not affect the tool */ }
     S.result = { ...r, url: URL.createObjectURL(r.blob), inBytes, tool: S.id };
   } catch (e) { if (e.message !== "Cancelled") showErr([tools[S.id].title + " failed", e.message]); }
   S.busy = false; $("#cancel").hidden = true; $("#prog").className = "prog"; $("#prog").style.width = "0";
@@ -328,9 +341,13 @@ addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "En
 addEventListener("dragover", e => e.preventDefault());
 addEventListener("drop", e => { if (!e.target.closest?.("#dz")) { e.preventDefault(); if (e.dataTransfer.files.length) addFiles([...e.dataTransfer.files]); } });
 const qs = new URLSearchParams(location.search);
-choose(qs.get("id") || "merge", false);
+choose(embed || qs.get("id") || "merge", false);
 $$("#side button").forEach(b => b.setAttribute("aria-current", b.dataset.id === S.id));
-if (qs.get("handoff")) {
+const pending = window.__pagiPendingFiles;
+if (pending && pending.length) {
+  window.__pagiPendingFiles = null;
+  addFiles(pending);
+} else if (qs.get("handoff")) {
   const files = await handoffTake();
   if (files.length) addFiles(files);
 }

@@ -40,7 +40,7 @@ const toolOptions: [string, string][] = [
 const faq: [string, string][] = [
   ['The server says it cannot be reached', 'If you run PagiTools on your own computer, keep the run.bat window open and use http://127.0.0.1:8010.'],
   ['My PDF asks for a password', 'Every tool has a “This PDF is password protected” section under its options. Enter the password there. Use Unlock to remove the password for good.'],
-  ['What is the file size limit?', 'On the website there is no fixed limit; your device’s memory decides. Files up to a few hundred MB usually work on a modern computer. In the desktop edition the limit is 100 MB per file by default.'],
+  ['What is the file size limit?', 'For the browser tools there is no fixed limit; your device’s memory decides. PDF to Word and Office to PDF use the public conversion API, which accepts files up to 25 MB each and 50 MB in total per request. In the desktop edition the limit is 100 MB per file by default.'],
   ['Why is the compressed file the same size?', 'Text-only PDFs have little to shrink. Try the high level or a custom DPI of 96 on scan-heavy files. If nothing helps, the tool returns your original rather than a bigger file.'],
   ['Why is a tool slow or does the tab freeze?', 'The website runs on your device, so large files and OCR use your own processor. Work happens in a background thread so the page stays usable. If a very large file fails, try the desktop edition.'],
 ];

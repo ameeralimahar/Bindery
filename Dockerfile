@@ -25,7 +25,7 @@ COPY --from=site /src/site/dist ./site/dist
 
 # Hugging Face Spaces runs containers as user 1000 and expects port 7860.
 # Other hosts (Render, Railway) set PORT themselves, which overrides this default.
-RUN useradd -m -u 1000 app && chown -R app /app
+RUN useradd -m -u 1000 app && mkdir -p /data && chown -R app /app /data
 USER app
 ENV PORT=7860
 

@@ -32,9 +32,7 @@ const cards = FEATURED.map((f) => ({
 })).filter((c) => c.tool);
 
 // Everything else becomes a compact chip, so nothing is hidden from the home page.
-const rest = allTools.filter(
-  (t) => !featuredIds.includes(t.id) && !t.desktopOnly
-);
+const rest = allTools.filter((t) => !featuredIds.includes(t.id));
 
 const href = (t: Tool) => (t.slug ? `/${t.slug}.html` : `/tool.html?id=${t.id}`);
 ---

@@ -133,6 +133,18 @@ export const GET: APIRoute = ({ site }) => {
       changefreq: 'yearly',
       sources: ['site/src/pages/privacy.astro', 'site/src/data/seo.json', ...SHARED_SOURCES],
     },
+    {
+      loc: `${base}/contact.html`,
+      priority: 0.4,
+      changefreq: 'yearly',
+      sources: ['site/src/pages/contact.astro', 'site/src/data/seo.json', ...SHARED_SOURCES],
+    },
+    {
+      loc: `${base}/terms.html`,
+      priority: 0.4,
+      changefreq: 'yearly',
+      sources: ['site/src/pages/terms.astro', 'site/src/data/seo.json', ...SHARED_SOURCES],
+    },
     ...landingTools.map((t) => ({
       loc: `${base}/${t.slug}.html`,
       priority: 0.8,

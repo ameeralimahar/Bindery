@@ -16,3 +16,10 @@ services:
       LIBREOFFICE_TIMEOUT: "120"
       OCR_TIMEOUT: "300"
       PDF2DOCX_TIMEOUT: "120"
+      USAGE_DB: "/data/usage.sqlite"
+      LOG_DIR: "/data/logs"
+    volumes:
+      - bindery-data:/data
+
+volumes:
+  bindery-data:
