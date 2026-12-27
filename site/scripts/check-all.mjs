@@ -22,7 +22,7 @@ const DIST = resolve('dist');
    Playwright runs on http://127.0.0.1:4399, so a real health probe is a
    CORS error. Stub the API so this audit stays deterministic and does not
    depend on the Oracle VM. Production CORS stays strict. */
-const API_ORIGIN = 'https://api.bindery.work.gd';
+const API_ORIGIN = 'https://api.pagitools.com';
 const API_CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-methods': 'GET, POST, OPTIONS',
@@ -31,7 +31,7 @@ const API_CORS = {
 
 const isConversionApi = (url) => {
   try {
-    return new URL(url).hostname === 'api.bindery.work.gd';
+    return new URL(url).hostname === 'api.pagitools.com';
   } catch {
     return false;
   }
@@ -136,9 +136,11 @@ for (const page of pages) {
       description: pick('meta[name="description"]'),
       canonical: pick('link[rel="canonical"]', 'href'),
       ogTitle: pick('meta[property="og:title"]'),
+      ogSite: pick('meta[property="og:site_name"]'),
       ogUrl: pick('meta[property="og:url"]'),
       ogImage: pick('meta[property="og:image"]'),
       robots: pick('meta[name="robots"]'),
+      brand: document.querySelector('.masthead .word')?.textContent?.trim() ?? '',
       h1s: [...document.querySelectorAll('h1')].map((h) => h.textContent.trim()),
       jsonld: [...document.querySelectorAll('script[type="application/ld+json"]')].map(
         (s) => s.textContent
@@ -156,12 +158,18 @@ for (const page of pages) {
   else if (meta.description.length < 50) errs.push(`description too short (${meta.description.length})`);
   else if (meta.description.length > 300) errs.push(`description over 300 chars (${meta.description.length})`);
   if (!meta.canonical) errs.push('no canonical link');
-  else if (!meta.canonical.startsWith('https://bindery.work.gd/'))
+  else if (!meta.canonical.startsWith('https://pagitools.com/'))
     errs.push(`canonical is not the live domain: ${meta.canonical}`);
-  if (page === 'index.html' && meta.canonical !== 'https://bindery.work.gd/')
-    errs.push(`homepage canonical must be https://bindery.work.gd/, got ${meta.canonical}`);
-  if (page === 'index.html' && meta.ogUrl !== 'https://bindery.work.gd/')
-    errs.push(`homepage og:url must be https://bindery.work.gd/, got ${meta.ogUrl}`);
+  if (page === 'index.html' && meta.canonical !== 'https://pagitools.com/')
+    errs.push(`homepage canonical must be https://pagitools.com/, got ${meta.canonical}`);
+  if (page === 'index.html' && meta.ogUrl !== 'https://pagitools.com/')
+    errs.push(`homepage og:url must be https://pagitools.com/, got ${meta.ogUrl}`);
+  if (meta.ogSite !== 'PagiTools')
+    errs.push(`og:site_name must be PagiTools, got ${meta.ogSite}`);
+  if (meta.brand !== 'PagiTools')
+    errs.push(`masthead brand must be PagiTools, got ${meta.brand}`);
+  if (/\bBindery\b/.test(meta.title) || /\bBindery\b/.test(meta.description ?? ''))
+    errs.push('page still uses the Bindery brand in title or description');
   if (!meta.ogTitle) errs.push('no og:title');
   if (!meta.ogImage) errs.push('no og:image');
   if (meta.lang !== 'en') errs.push(`html lang is "${meta.lang}"`);
@@ -200,6 +208,49 @@ for (const page of pages) {
   if (footerGithub.length)
     errs.push(`footer still links to GitHub: ${footerGithub.join(', ')}`);
 
+  if (page === 'tool.html' && !/noindex/.test(meta.robots ?? ''))
+    errs.push('workspace must stay noindex');
+
+  if (page !== 'index.html' && page !== 'tool.html' && page !== '404.html') {
+    const related = await p.evaluate(() => {
+      const section = document.querySelector('[data-related]');
+      if (!section) return null;
+      const hrefs = [...section.querySelectorAll('a.chip-link')]
+        .map((a) => a.getAttribute('href') || '')
+        .filter((h) => h.endsWith('.html') && !h.endsWith('/tools.html') && h !== '/tools.html');
+      return {
+        kind: section.getAttribute('data-related'),
+        hrefs,
+        primary: section.querySelector('[data-primary="true"]')?.getAttribute('href') ?? null,
+        guides: [...document.querySelectorAll('.related a.chip-link')]
+          .map((a) => a.getAttribute('href') || '')
+          .filter((h) => /how-to-/.test(h)),
+      };
+    });
+    if (related?.kind === 'tool') {
+      if (related.hrefs.length < 3 || related.hrefs.length > 4)
+        errs.push(`tool page should link to 3–4 related tools, got ${related.hrefs.length}`);
+      const guidesFor = {
+        'merge-pdf.html': 'how-to-merge-pdfs-without-uploading-them.html',
+        'redact-pdf.html': 'how-to-redact-a-pdf-properly.html',
+        'ocr-pdf.html': 'how-to-redact-a-pdf-properly.html',
+        'compress-pdf.html': 'how-to-compress-a-pdf-for-email.html',
+        'split-pdf.html': 'how-to-compress-a-pdf-for-email.html',
+        'make-pdf-booklet.html': 'how-to-print-a-pdf-as-a-booklet.html',
+        'organize-pdf-pages.html': 'how-to-print-a-pdf-as-a-booklet.html',
+      };
+      const expectGuide = guidesFor[page];
+      if (expectGuide && !related.guides.some((h) => h.endsWith(expectGuide)))
+        errs.push(`tool page is missing its matching guide ${expectGuide}`);
+    }
+    if (related?.kind === 'article') {
+      if (!related.primary)
+        errs.push('guide page is missing a primary tool link');
+      if (related.hrefs.length < 2)
+        errs.push('guide page should link to its primary tool and related tools');
+    }
+  }
+
   if (errs.length) problems.push([page, [...new Set(errs)]]);
   await p.close();
 }
@@ -209,19 +260,91 @@ const sitemapErrs = [];
 const sitemap = await readFile(join(DIST, 'sitemap.xml'), 'utf8');
 const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 for (const loc of locs) {
-  const path = loc.replace('https://bindery.work.gd', '') || '/';
+  const path = loc.replace('https://pagitools.com', '') || '/';
   const key = path === '/' ? '/index.html' : path;
   if (!existsSync(join(DIST, key))) sitemapErrs.push(`sitemap lists a missing page: ${loc}`);
 }
 // Every indexable page should be in the sitemap.
 for (const page of pages) {
   if (page === '404.html' || page === 'tool.html') continue;
-  const expect = page === 'index.html' ? 'https://bindery.work.gd/' : `https://bindery.work.gd/${page}`;
+  const expect = page === 'index.html' ? 'https://pagitools.com/' : `https://pagitools.com/${page}`;
   if (!locs.includes(expect)) sitemapErrs.push(`page missing from sitemap: ${page}`);
 }
 if (locs.some((loc) => loc.endsWith('/tool.html')))
   sitemapErrs.push('sitemap lists noindex /tool.html');
+const lastmods = [...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]);
+if (lastmods.some((d) => !/^\d{4}-\d{2}-\d{2}$/.test(d)))
+  sitemapErrs.push('sitemap lastmod is not an ISO date');
+if (lastmods.length && lastmods.length !== locs.length)
+  sitemapErrs.push('sitemap lastmod is present on some URLs but not others');
+const robotsTxt = await readFile(join(DIST, 'robots.txt'), 'utf8');
+if (!robotsTxt.includes('Sitemap: https://pagitools.com/sitemap.xml'))
+  sitemapErrs.push('robots.txt sitemap URL is not https://pagitools.com/sitemap.xml');
+const edition = JSON.parse(await readFile(join(DIST, 'edition.json'), 'utf8'));
+if (edition.apiBase !== 'https://api.pagitools.com')
+  sitemapErrs.push(`edition.json apiBase is ${edition.apiBase}`);
 if (sitemapErrs.length) problems.push(['sitemap.xml', sitemapErrs]);
+
+/* ---- internal linking: every indexable page within 3 clicks of home ---- */
+const graphErrs = [];
+const htmlFiles = pages.filter((f) => f !== '404.html');
+const outbound = new Map();
+for (const page of htmlFiles) {
+  const html = await readFile(join(DIST, page), 'utf8');
+  const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  const next = new Set();
+  for (const href of hrefs) {
+    if (/^(https?:|#|mailto:|tel:)/.test(href)) continue;
+    const path = href.split('#')[0].split('?')[0];
+    const key = !path || path === '/' ? 'index.html' : path.replace(/^\//, '');
+    if (key.endsWith('.html')) next.add(key);
+  }
+  outbound.set(page, next);
+}
+const depth = new Map([['index.html', 0]]);
+const queue = ['index.html'];
+while (queue.length) {
+  const cur = queue.shift();
+  for (const nxt of outbound.get(cur) ?? []) {
+    if (depth.has(nxt) || !outbound.has(nxt)) continue;
+    depth.set(nxt, depth.get(cur) + 1);
+    queue.push(nxt);
+  }
+}
+for (const page of htmlFiles) {
+  if (page === 'tool.html') continue;
+  if (!depth.has(page)) graphErrs.push(`orphan page: ${page}`);
+  else if (depth.get(page) > 3)
+    graphErrs.push(`${page} is ${depth.get(page)} clicks from the homepage`);
+}
+const toolsHtml = await readFile(join(DIST, 'tools.html'), 'utf8');
+const imageHtml = await readFile(join(DIST, 'image-tools.html'), 'utf8');
+const guidesHtml = await readFile(join(DIST, 'guides.html'), 'utf8');
+for (const loc of locs) {
+  const file = loc.replace('https://pagitools.com/', '') || 'index.html';
+  if (file === 'index.html' || !file.endsWith('.html')) continue;
+  if (file.startsWith('how-to-')) {
+    if (!guidesHtml.includes(`/${file}`) && !guidesHtml.includes(file))
+      graphErrs.push(`guides index is missing ${file}`);
+  } else if (
+    ![
+      'tools.html',
+      'image-tools.html',
+      'guides.html',
+      'guide.html',
+      'about.html',
+      'privacy.html',
+    ].includes(file)
+  ) {
+    const listed =
+      toolsHtml.includes(`/${file}`) ||
+      toolsHtml.includes(file) ||
+      imageHtml.includes(`/${file}`) ||
+      imageHtml.includes(file);
+    if (!listed) graphErrs.push(`tool landing page is not listed on an index: ${file}`);
+  }
+}
+if (graphErrs.length) problems.push(['linking', graphErrs]);
 
 /* ---- UX, mobile, CLS and end-to-end flows ---- */
 const uxErrs = [];
@@ -234,7 +357,7 @@ function makePdf() {
   res.put('Font', fonts);
   doc.insertPage(
     -1,
-    doc.addPage([0, 0, 300, 300], 0, res, 'BT /F1 18 Tf 40 160 Td (Bindery) Tj ET')
+    doc.addPage([0, 0, 300, 300], 0, res, 'BT /F1 18 Tf 40 160 Td (PagiTools) Tj ET')
   );
   return Buffer.from(doc.saveToBuffer('compress=yes').asUint8Array());
 }
@@ -277,10 +400,19 @@ async function withPage(viewport, fn) {
         }
       }).observe({ type: 'layout-shift', buffered: true });
     });
+    const wasm = [];
+    p.on('request', (r) => {
+      if (r.url().includes('mupdf-wasm')) wasm.push(r.url());
+    });
     await p.goto('http://127.0.0.1:4399/index.html', { waitUntil: 'networkidle' });
     await p.waitForTimeout(1000);
     const cls = await p.evaluate(() => window.__cls || 0);
     if (cls > 0.1) uxErrs.push(`homepage CLS ${cls.toFixed(3)} is above 0.1`);
+    if (wasm.length)
+      uxErrs.push('homepage downloaded the MuPDF engine before a tool was used');
+    const brand = await p.locator('.masthead .word').textContent();
+    if (brand?.trim() !== 'PagiTools')
+      uxErrs.push(`homepage wordmark is "${brand}"`);
 
     await p.setInputFiles('#file', {
       name: 'a.pdf',

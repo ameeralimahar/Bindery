@@ -1,4 +1,4 @@
-// Bindery browser-engine test suite. Run:  node tests/run.mjs
+// PagiTools browser-engine test suite. Run:  node tests/run.mjs
 // Builds its own PDFs with MuPDF, so it needs no Python and no network.
 import * as mupdf from "../frontend/assets/vendor/mupdf/mupdf.js";
 import { createCore, zipStore } from "../site/public/assets/pdf-core.js";

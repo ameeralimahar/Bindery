@@ -37,7 +37,7 @@ function choose(id, push = true) {
   S.opts = Object.fromEntries(t.opts.map(o => [o.name, o.default ?? (o.type === "checkbox" ? false : "")]));
   if (!t.multi && false) S.files = S.files.slice(0, 1);
   if (push) history.replaceState(null, "", "?id=" + id);
-  document.title = t.title + " - Bindery";
+  document.title = t.title + " - PagiTools";
   $$("#side button").forEach(b => b.setAttribute("aria-current", b.dataset.id === id));
   build();
 }
@@ -50,7 +50,7 @@ function build() {
   main.innerHTML = `
     <div class="ws-head">${ICON(S.id, "big")}<h1>${t.title}</h1></div>
     <p class="ws-desc">${t.desc || ""}${t.multi ? "" : " Add several files to run the same job on each; you get a zip back."}</p>
-    ${missing ? `<div class="banner"><b>${Engine.unavailable(S.id) ? "Not in the browser version." : "Not available on this computer yet."}</b> ${Engine.unavailable(S.id) ? "This tool needs the desktop edition: download Bindery from GitHub and start it with run.bat." : need[1]}</div>` : ""}
+    ${missing ? `<div class="banner"><b>${Engine.unavailable(S.id) ? "Not in the browser version." : "Not available on this computer yet."}</b> ${Engine.unavailable(S.id) ? "This tool needs the desktop edition: download PagiTools from GitHub and start it with run.bat." : need[1]}</div>` : ""}
     <label class="dz" id="dz" tabindex="0"><b id="dz-t"></b><small id="dz-s"></small>
       <input class="sr" type="file" id="inp" multiple accept="${t.accept || ""}"></label>
     <div id="warn"></div>

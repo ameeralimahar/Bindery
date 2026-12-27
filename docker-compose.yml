@@ -12,7 +12,7 @@ services:
       MAX_TOTAL_UPLOAD_MB: "50"
       MAX_FILES_PER_REQUEST: "20"
       RATE_LIMIT_PER_MIN: "20"
-      ALLOWED_ORIGINS: "https://bindery.work.gd,https://www.bindery.work.gd"
+      ALLOWED_ORIGINS: "https://pagitools.com,https://www.pagitools.com,https://bindery.work.gd,https://www.bindery.work.gd"
       LIBREOFFICE_TIMEOUT: "120"
       OCR_TIMEOUT: "300"
       PDF2DOCX_TIMEOUT: "120"

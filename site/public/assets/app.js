@@ -1,4 +1,4 @@
-/* Bindery shared module: layout chrome, icons, API helpers, page-range grammar, file handoff. */
+/* PagiTools shared module: layout chrome, icons, API helpers, page-range grammar, file handoff. */
 (() => {
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -149,12 +149,12 @@ function legacyChrome(active) {
   const cur = k => active === k ? ' aria-current="page"' : "";
   const h = $("#site-header");
   if (h) h.outerHTML = `<header class="top"><div class="wrap bar">
-    <a class="logo" href="index.html">${logo}<span>Bindery</span></a>
+    <a class="logo" href="index.html">${logo}<span>PagiTools</span></a>
     <nav aria-label="Main"><a href="tools.html"${cur("tools")}>All tools</a><a href="tool.html"${cur("work")}>Workspace</a><a href="guide.html"${cur("guide")}>Guide</a></nav>
     <a class="btn primary sm" href="tool.html">Start a job</a></div></header>`;
   const f = $("#site-footer");
   if (f) f.outerHTML = `<footer class="foot"><div class="wrap foot-grid">
-    <div><a class="logo" href="index.html" style="color:var(--ink)">${logo}<span>Bindery</span></a>
+    <div><a class="logo" href="index.html" style="color:var(--ink)">${logo}<span>PagiTools</span></a>
     <p class="small">PDF tools with every setting exposed. No account, nothing stored, no page limits.</p></div>
     <div><h4>Organize</h4><a href="tool.html?id=merge">Merge</a><a href="tool.html?id=split">Split</a><a href="tool.html?id=organize">Organize pages</a><a href="tool.html?id=rotate">Rotate</a></div>
     <div><h4>Convert and secure</h4><a href="tool.html?id=compress">Compress</a><a href="tool.html?id=pdf_to_word">PDF to Word</a><a href="tool.html?id=protect">Protect</a><a href="tool.html?id=redact">Redact</a></div>

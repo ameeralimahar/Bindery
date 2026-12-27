@@ -3,12 +3,12 @@ import Base from '../layouts/Base.astro';
 import { seoContent } from '../data/tools';
 import '../styles/content.css';
 
-const site = 'https://bindery.work.gd';
+const site = 'https://pagitools.com';
 
 const schema = [
   {
     '@type': 'AboutPage',
-    name: 'About Bindery',
+    name: 'About PagiTools',
     url: `${site}/about.html`,
     mainEntity: { '@id': `${site}/#org` },
   },
@@ -23,8 +23,8 @@ const schema = [
 ---
 
 <Base
-  title="About Bindery"
-  description="What Bindery is, why it exists, how it works, and who made it."
+  title="About PagiTools"
+  description="What PagiTools is, why it exists, how it works, and who made it."
   path="about.html"
   schema={schema}
 >
@@ -35,7 +35,7 @@ const schema = [
         <li aria-current="page">About</li>
       </ol>
     </nav>
-    <h1>About Bindery</h1>
+    <h1>About PagiTools</h1>
   </div>
 
   <div class="wrap-narrow page-body">

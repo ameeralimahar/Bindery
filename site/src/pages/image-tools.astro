@@ -4,7 +4,7 @@ import ToolGrid from '../components/ToolGrid.astro';
 import { imageTools, imageGroupOrder } from '../data/tools';
 import '../styles/content.css';
 
-const site = 'https://bindery.work.gd';
+const site = 'https://pagitools.com';
 const totalOptions = imageTools.reduce((n, t) => n + t.optCount, 0);
 
 const schema = [
@@ -17,7 +17,7 @@ const schema = [
   },
   {
     '@type': 'ItemList',
-    name: 'Bindery image tools',
+    name: 'PagiTools image tools',
     numberOfItems: imageTools.length,
     itemListElement: imageTools.map((t, i) => ({
       '@type': 'ListItem',
@@ -30,7 +30,7 @@ const schema = [
 ---
 
 <Base
-  title="Free image tools in your browser - Bindery"
+  title="Free image tools in your browser - PagiTools"
   description="Compress, convert, resize, crop and rotate images, convert HEIC to JPEG, and strip EXIF metadata. Runs in your browser; nothing is uploaded."
   path="image-tools.html"
   schema={schema}

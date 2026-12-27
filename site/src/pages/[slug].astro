@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import ToolDrop from '../components/ToolDrop.astro';
-import { landingTools, seoContent, byId, type Tool } from '../data/tools';
+import { seoContent, byId, relatedToolsFor, type Tool } from '../data/tools';
 import '../styles/content.css';
 
 /* One dynamic route for every flat page generated from written content:
@@ -41,7 +41,7 @@ type Props =
   | { kind: 'article'; articleSlug: string };
 
 const props = Astro.props as Props;
-const site = 'https://bindery.work.gd';
+const site = 'https://pagitools.com';
 const { slug } = Astro.params;
 
 const articles = seoContent.articles as Record<string, Article>;
@@ -55,16 +55,7 @@ let relatedGuides: { slug: string; title: string }[] = [];
 
 if (props.kind === 'tool') {
   tool = byId(props.toolId)!;
-
-  // Related tools: same group first, then the rest of the same family.
-  related = landingTools
-    .filter((t) => t.id !== tool!.id && t.family === tool!.family)
-    .sort((a, b) => {
-      const ag = a.group === tool!.group ? 0 : 1;
-      const bg = b.group === tool!.group ? 0 : 1;
-      return ag - bg;
-    })
-    .slice(0, 6);
+  related = relatedToolsFor(tool.id);
 
   relatedGuides = (toolGuides[tool.id] ?? []).map((s) => ({
     slug: s,
@@ -75,12 +66,18 @@ if (props.kind === 'tool') {
   related = article.tools
     .map((id) => byId(id))
     .filter((t): t is Tool => Boolean(t?.slug));
+  if (related.length < 3 && related[0]) {
+    for (const extra of relatedToolsFor(related[0].id)) {
+      if (!related.some((t) => t.id === extra.id)) related.push(extra);
+      if (related.length >= 4) break;
+    }
+  }
 }
 
 const title =
   props.kind === 'tool'
-    ? `${tool!.h1} - free, in your browser | Bindery`
-    : `${article!.title} | Bindery`;
+    ? `${tool!.h1} - free, in your browser | PagiTools`
+    : `${article!.title} | PagiTools`;
 
 const description =
   props.kind === 'tool' ? tool!.metaDesc! : article!.desc;
@@ -117,7 +114,7 @@ const schema: Record<string, unknown>[] = [crumbSchema];
 if (props.kind === 'tool') {
   schema.push({
     '@type': 'SoftwareApplication',
-    name: `Bindery - ${tool!.h1}`,
+    name: `PagiTools - ${tool!.h1}`,
     url: `${site}/${slug}.html`,
     applicationCategory: 'UtilitiesApplication',
     operatingSystem: 'Any browser',
@@ -251,14 +248,24 @@ const workspaceHref =
       )
     }
 
-    <section class="related">
-      <h2>{props.kind === 'tool' ? 'Related tools' : 'Tools used in this guide'}</h2>
+    <section class="related" data-related={props.kind}>
+      <h2>
+        {props.kind === 'tool'
+          ? 'Related tools'
+          : 'Primary tool and related tools'}
+      </h2>
       <div class="row">
         {
-          related.map((t) => (
-            <a class="chip-link" href={`/${t.slug}.html`}>
+          related.map((t, i) => (
+            <a
+              class="chip-link"
+              href={`/${t.slug}.html`}
+              data-primary={props.kind === 'article' && i === 0 ? 'true' : undefined}
+            >
               <Icon id={t.id} />
-              {t.h1 ?? t.title}
+              {props.kind === 'article' && i === 0
+                ? `Open ${t.h1 ?? t.title}`
+                : (t.h1 ?? t.title)}
             </a>
           ))
         }

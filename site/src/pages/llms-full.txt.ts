@@ -20,7 +20,7 @@ const stripTags = (html: string) =>
     .trim();
 
 export const GET: APIRoute = ({ site }) => {
-  const base = (site?.href ?? 'https://bindery.work.gd/').replace(/\/$/, '');
+  const base = (site?.href ?? 'https://pagitools.com/').replace(/\/$/, '');
 
   const articles = seoContent.articles as Record<
     string,
@@ -28,7 +28,7 @@ export const GET: APIRoute = ({ site }) => {
   >;
 
   const out: string[] = [
-    '# Bindery - full content',
+    '# PagiTools - full content',
     '',
     `> ${seoContent.entity}`,
     '',

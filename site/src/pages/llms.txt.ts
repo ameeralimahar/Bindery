@@ -6,7 +6,7 @@ import { pdfTools, imageTools, seoContent } from '../data/tools';
    that does not exist or miss one that does. */
 
 export const GET: APIRoute = ({ site }) => {
-  const base = (site?.href ?? 'https://bindery.work.gd/').replace(/\/$/, '');
+  const base = (site?.href ?? 'https://pagitools.com/').replace(/\/$/, '');
   const link = (slug: string) => `${base}/${slug}.html`;
 
   const articles = seoContent.articles as Record<
@@ -15,12 +15,12 @@ export const GET: APIRoute = ({ site }) => {
   >;
 
   const lines = [
-    '# Bindery',
+    '# PagiTools',
     '',
     `> ${seoContent.entity}`,
     '',
     'Key facts: free; no account; the 21 browser tools process files in the ' +
-      'browser with WebAssembly; PDF to Word and Office to PDF use Bindery\'s ' +
+      'browser with WebAssembly; PDF to Word and Office to PDF use PagiTools\' ' +
       'conversion API when it is available; works offline after the first visit ' +
       'for the browser tools. ' +
       `Source code: ${seoContent.repo}`,
@@ -42,7 +42,7 @@ export const GET: APIRoute = ({ site }) => {
     `- [All PDF tools](${link('tools')}): the full categorised list.`,
     `- [All image tools](${link('image-tools')}): the full categorised list.`,
     `- [Reference](${link('guide')}): page-range syntax, what each option does, setup for OCR and Office conversion.`,
-    `- [About](${link('about')}): what Bindery is and why it exists.`,
+    `- [About](${link('about')}): what PagiTools is and why it exists.`,
     `- [Privacy](${link('privacy')}): exactly what does and does not leave your device.`,
     '',
     '## Conversion API tools',
@@ -50,7 +50,7 @@ export const GET: APIRoute = ({ site }) => {
       .filter((t) => t.desktopOnly)
       .map(
         (t) =>
-          `- ${t.title}: ${t.desc} Needs software a browser cannot run, so the website uses Bindery's conversion API when it is available.`
+          `- ${t.title}: ${t.desc} Needs software a browser cannot run, so the website uses PagiTools' conversion API when it is available.`
       ),
     '',
   ];

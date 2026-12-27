@@ -1,4 +1,4 @@
-"""Written content for Bindery's search and AI-search pages.
+"""Written content for PagiTools' search and AI-search pages.
 Everything here must stay true to how the product actually works: the 21
 browser tools stay on-device; PDF to Word and Office to PDF use the
 conversion API when it is configured.
@@ -9,7 +9,7 @@ PUBLISHED = "2026-12-26"
 REPO = "https://github.com/ameeralimahar/Bindery"
 
 TAGLINE = "Free PDF tools that run in your browser"
-ENTITY = ("Bindery is a free, private PDF toolkit that runs entirely in your web browser. It can merge, split, organize, compress, "
+ENTITY = ("PagiTools is a free, private PDF toolkit that runs entirely in your web browser. It can merge, split, organize, compress, "
           "repair, OCR, redact, protect, watermark, number, compare and convert PDF files. Files are processed on your own device "
           "with WebAssembly and are never uploaded to a server. There is no account, no page limit and no watermark.")
 
@@ -47,22 +47,22 @@ TOOL_GUIDES = {
 }
 
 HOME_FAQ = [
-    ("What is Bindery?", "Bindery is a free PDF toolkit that runs inside your web browser. It merges, splits, compresses, redacts, OCRs, protects and converts PDFs without sending your files to a server."),
-    ("Is Bindery really free?", "Yes. There is no account, no page or file-count limit, no watermark and no paid tier."),
-    ("Are my files uploaded anywhere?", "The 21 browser tools run on your own device using WebAssembly, so those documents never leave it. PDF to Word and Office to PDF cannot run in a browser, so those two conversions upload the file to Bindery's conversion API and return the result. The API does not keep the file after the job finishes."),
-    ("Which PDF tools does Bindery have?", "Merge, split, organize pages, remove blank pages, booklet order, rotate, crop, compress, repair, OCR, watermark, page numbers, metadata, protect, unlock, redact, PDF to images, extract images, images to PDF, PDF to text and compare."),
-    ("Does Bindery work offline?", "Yes, after your first visit. The site caches itself and can be installed as an app, so the tools keep working without an internet connection. OCR needs a connection the first time to download its language data."),
-    ("What is the desktop edition?", "A version you run on your own computer with a small Python server. It has the same tools plus PDF to Word and Office to PDF, which need software a browser cannot run. On the website those two conversions use Bindery's cloud API when it is available."),
+    ("What is PagiTools?", "PagiTools is a free PDF toolkit that runs inside your web browser. It merges, splits, compresses, redacts, OCRs, protects and converts PDFs without sending your files to a server."),
+    ("Is PagiTools really free?", "Yes. There is no account, no page or file-count limit, no watermark and no paid tier."),
+    ("Are my files uploaded anywhere?", "The 21 browser tools run on your own device using WebAssembly, so those documents never leave it. PDF to Word and Office to PDF cannot run in a browser, so those two conversions upload the file to PagiTools' conversion API and return the result. The API does not keep the file after the job finishes."),
+    ("Which PDF tools does PagiTools have?", "Merge, split, organize pages, remove blank pages, booklet order, rotate, crop, compress, repair, OCR, watermark, page numbers, metadata, protect, unlock, redact, PDF to images, extract images, images to PDF, PDF to text and compare."),
+    ("Does PagiTools work offline?", "Yes, after your first visit. The site caches itself and can be installed as an app, so the tools keep working without an internet connection. OCR needs a connection the first time to download its language data."),
+    ("What is the desktop edition?", "A version you run on your own computer with a small Python server. It has the same tools plus PDF to Word and Office to PDF, which need software a browser cannot run. On the website those two conversions use PagiTools' cloud API when it is available."),
 ]
 
 ABOUT = """
-<p class="answer">Bindery is a free PDF toolkit that runs in your browser. Your files stay on your device.</p>
+<p class="answer">PagiTools is a free PDF toolkit that runs in your browser. Your files stay on your device.</p>
 <h2>Why it exists</h2>
-<p>Most online PDF tools ask you to upload your file to a server, limit how much you can do for free, and hide the settings that matter. Bindery was built to do the opposite: process everything locally, never ask for an account, and expose the advanced options, such as splitting by file size, redacting with regular expressions and setting AES-256 permissions.</p>
+<p>Most online PDF tools ask you to upload your file to a server, limit how much you can do for free, and hide the settings that matter. PagiTools was built to do the opposite: process everything locally, never ask for an account, and expose the advanced options, such as splitting by file size, redacting with regular expressions and setting AES-256 permissions.</p>
 <h2>How it works</h2>
-<p>Bindery uses <a href="https://mupdf.com">MuPDF</a>, a well-established PDF engine, compiled to WebAssembly so it runs inside your browser. OCR uses Tesseract.js. When you pick a file for a browser tool, it is read by the page itself and handed to a background worker on your device. Those files are not sent to a server to be processed.</p>
+<p>PagiTools uses <a href="https://mupdf.com">MuPDF</a>, a well-established PDF engine, compiled to WebAssembly so it runs inside your browser. OCR uses Tesseract.js. When you pick a file for a browser tool, it is read by the page itself and handed to a background worker on your device. Those files are not sent to a server to be processed.</p>
 <h2>Two editions</h2>
-<p>The website is the browser edition. PDF to Word and Office to PDF run on Bindery's conversion API when it is available, because a browser cannot host LibreOffice or pdf2docx. A desktop edition, started with a small Python server on your own computer, can run those same conversions locally. Both share the same interface.</p>
+<p>The website is the browser edition. PDF to Word and Office to PDF run on PagiTools' conversion API when it is available, because a browser cannot host LibreOffice or pdf2docx. A desktop edition, started with a small Python server on your own computer, can run those same conversions locally. Both share the same interface.</p>
 <h2>Open source</h2>
 <p>The source code is public on <a href="https://github.com/ameeralimahar/Bindery">GitHub</a>. You can read exactly what runs, report problems, or suggest tools by opening an issue there.</p>
 <h2>Contact</h2>
@@ -70,25 +70,25 @@ ABOUT = """
 """
 
 PRIVACY = """
-<p class="answer">Bindery keeps the 21 browser tools on your device. PDF to Word and Office to PDF upload the file to Bindery's conversion API. This page explains exactly what does and does not leave your device.</p>
+<p class="answer">PagiTools keeps the 21 browser tools on your device. PDF to Word and Office to PDF upload the file to PagiTools' conversion API. This page explains exactly what does and does not leave your device.</p>
 <p><i>Last updated: 26 December 2026.</i></p>
 <h2>Your files</h2>
-<p>In the browser edition, the 21 WebAssembly and image tools run on your device. The files you choose are read by the page and processed in a background worker. They are not sent to Bindery or to any third party. Results are created in your browser and downloaded from there. Closing the tab discards them.</p>
-<p>PDF to Word and Office to PDF cannot run in a browser. When Bindery's conversion API is available, those two tools upload the file you chose to <code>api.bindery.work.gd</code>, convert it, and return the result. The API processes the job in memory and temporary files, then discards them. It does not keep a copy of your document after the response is sent. If the API is unreachable, those two tools stay disabled and nothing is uploaded.</p>
+<p>In the browser edition, the 21 WebAssembly and image tools run on your device. The files you choose are read by the page and processed in a background worker. They are not sent to PagiTools or to any third party. Results are created in your browser and downloaded from there. Closing the tab discards them.</p>
+<p>PDF to Word and Office to PDF cannot run in a browser. When PagiTools' conversion API is available, those two tools upload the file you chose to <code>api.pagitools.com</code>, convert it, and return the result. The API processes the job in memory and temporary files, then discards them. It does not keep a copy of your document after the response is sent. If the API is unreachable, those two tools stay disabled and nothing is uploaded.</p>
 <h2>What is stored on your device</h2>
-<p>To work offline, the site stores its own pages and the PDF engine in your browser cache. When you pick a file on the home page and open a tool, the file is held briefly in your browser's local database so the next page can open it, and it is removed as soon as it is read. Bindery sets no tracking cookies.</p>
+<p>To work offline, the site stores its own pages and the PDF engine in your browser cache. When you pick a file on the home page and open a tool, the file is held briefly in your browser's local database so the next page can open it, and it is removed as soon as it is read. PagiTools sets no tracking cookies.</p>
 <h2>Network requests</h2>
 <ul>
 <li><b>The website itself</b> is delivered by GitHub Pages. Like any web host, it may keep standard server logs, such as your IP address and the pages requested, under its own privacy policy.</li>
 <li><b>Fonts</b> are served from this site itself, not from Google Fonts or any other third party, so no font request reveals your IP address to anyone but the web host. If a font fails to load, the site uses system fonts and works the same.</li>
 <li><b>OCR</b> downloads the Tesseract.js engine and language data from the jsDelivr content network the first time you use it. Only the engine is downloaded; your document is not sent.</li>
 <li><b>HEIC conversion</b> loads a decoder from this site the first time you use that one tool, because browsers do not include one. Your photo is decoded on your device and is not sent anywhere.</li>
-<li><b>PDF to Word and Office to PDF</b> send the chosen file to Bindery's conversion API at <code>api.bindery.work.gd</code>. Like any web host, that server may keep standard request logs, such as your IP address. The other tools do not make this request.</li>
+<li><b>PDF to Word and Office to PDF</b> send the chosen file to PagiTools' conversion API at <code>api.pagitools.com</code>. Like any web host, that server may keep standard request logs, such as your IP address. The other tools do not make this request.</li>
 </ul>
 <h2>Analytics and advertising</h2>
-<p>Bindery currently runs no analytics and no advertising. If that changes, this page will be updated first.</p>
+<p>PagiTools currently runs no analytics and no advertising. If that changes, this page will be updated first.</p>
 <h2>Desktop edition</h2>
-<p>When you run Bindery on your own computer, the local server listens only on your machine (127.0.0.1) and your files do not leave it.</p>
+<p>When you run PagiTools on your own computer, the local server listens only on your machine (127.0.0.1) and your files do not leave it.</p>
 <h2>Questions</h2>
 <p>Ask through <a href="https://github.com/ameeralimahar/Bindery/issues">GitHub issues</a>.</p>
 """
@@ -98,7 +98,7 @@ ARTICLES = {
     "how-to-merge-pdfs-without-uploading-them": {
         "title": "How to merge PDFs without uploading them",
         "desc": "Most online PDF mergers send your files to a server. Here is how to combine PDFs privately in your browser, and how to check nothing is uploaded.",
-        "summary": "You can merge PDFs without uploading them by using a tool that runs in your browser. Bindery combines your files on your own device, so contracts, IDs and reports never reach a server.",
+        "summary": "You can merge PDFs without uploading them by using a tool that runs in your browser. PagiTools combines your files on your own device, so contracts, IDs and reports never reach a server.",
         "tools": ["merge", "organize", "compress"],
         "body": """
 <h2>Why uploads matter</h2>
@@ -126,12 +126,12 @@ ARTICLES = {
     "how-to-redact-a-pdf-properly": {
         "title": "How to redact a PDF properly",
         "desc": "Drawing a black box over text does not remove it. Learn how to permanently redact a PDF, what else to clean up, and how to check the result.",
-        "summary": "To redact a PDF properly, the hidden text must be deleted from the file, not just covered. Bindery searches for your terms or patterns and removes the matching text permanently.",
+        "summary": "To redact a PDF properly, the hidden text must be deleted from the file, not just covered. PagiTools searches for your terms or patterns and removes the matching text permanently.",
         "tools": ["redact", "ocr", "metadata"],
         "body": """
 <h2>Why black boxes are not enough</h2>
 <p>A common mistake is to draw a black rectangle over sensitive text in a PDF editor. The rectangle is a separate shape sitting on top of the page. The original text is still in the file underneath, and anyone can select it, copy it or search for it. Real redaction removes the underlying text and then marks the area.</p>
-<h2>How to redact a PDF with Bindery</h2>
+<h2>How to redact a PDF with PagiTools</h2>
 <ol>
 <li>If the PDF is a scan, run <a href="ocr-pdf.html">OCR</a> first. A scan is only a picture, so there is no text to search until OCR adds it.</li>
 <li>Open <a href="redact-pdf.html">Redact PDF</a> and add your PDF.</li>
@@ -143,7 +143,7 @@ ARTICLES = {
 <p>Open the redacted file and try to select, copy or search for the text you removed. If nothing comes up, the text is gone. Check every page, since a term that appears in a footer or a different spelling can be missed.</p>
 <h2>Do not forget the rest of the file</h2>
 <ul>
-<li><b>Metadata:</b> the author name, title and software used can identify you. Bindery strips these by default after redacting, and you can also use <a href="edit-pdf-metadata.html">Edit PDF metadata</a>.</li>
+<li><b>Metadata:</b> the author name, title and software used can identify you. PagiTools strips these by default after redacting, and you can also use <a href="edit-pdf-metadata.html">Edit PDF metadata</a>.</li>
 <li><b>Bookmarks and comments:</b> these can contain the same sensitive words.</li>
 <li><b>Images:</b> text inside a picture is not searchable. Blur or remove the image instead.</li>
 </ul>
@@ -154,7 +154,7 @@ ARTICLES = {
     "how-to-compress-a-pdf-for-email": {
         "title": "How to compress a PDF for email",
         "desc": "Make a PDF small enough to email. Learn why PDFs get large, which compression level to choose, and when to split the file instead.",
-        "summary": "To compress a PDF for email, reduce the size of its images, because images are usually most of the file. Bindery downsamples and recompresses them, and gives your original back if it cannot make the file smaller.",
+        "summary": "To compress a PDF for email, reduce the size of its images, because images are usually most of the file. PagiTools downsamples and recompresses them, and gives your original back if it cannot make the file smaller.",
         "tools": ["compress", "split", "remove_blank"],
         "body": """
 <h2>Why PDFs get large</h2>
@@ -169,7 +169,7 @@ ARTICLES = {
 <ul>
 <li><b>Scans of text:</b> start with high. If small print becomes hard to read, use medium.</li>
 <li><b>Photos you may print:</b> use low or medium.</li>
-<li><b>Text-only PDFs:</b> there is little to gain. Bindery will return your original rather than a larger file.</li>
+<li><b>Text-only PDFs:</b> there is little to gain. PagiTools will return your original rather than a larger file.</li>
 </ul>
 <h2>If it is still too large</h2>
 <ul>
@@ -184,7 +184,7 @@ ARTICLES = {
     "how-to-print-a-pdf-as-a-booklet": {
         "title": "How to print a PDF as a booklet",
         "desc": "Turn any PDF into a folded booklet. Learn how booklet page order works and the exact printer settings to use for double-sided printing.",
-        "summary": "To print a PDF as a booklet, the pages must be reordered so that a folded stack reads in sequence. Bindery pads the document to a multiple of four and reorders it, then you print double-sided with two pages per sheet.",
+        "summary": "To print a PDF as a booklet, the pages must be reordered so that a folded stack reads in sequence. PagiTools pads the document to a multiple of four and reorders it, then you print double-sided with two pages per sheet.",
         "tools": ["booklet", "organize", "page_numbers"],
         "body": """
 <h2>How booklet order works</h2>
@@ -193,7 +193,7 @@ ARTICLES = {
 <ol>
 <li>Open <a href="make-pdf-booklet.html">Booklet order</a> and add your PDF.</li>
 <li>Choose the binding: left for most languages, right for right-to-left languages.</li>
-<li>Run it. If your document does not have a multiple of four pages, Bindery adds blank pages at the end.</li>
+<li>Run it. If your document does not have a multiple of four pages, PagiTools adds blank pages at the end.</li>
 <li>Download the result and open it in your PDF viewer.</li>
 </ol>
 <h2>Printer settings</h2>

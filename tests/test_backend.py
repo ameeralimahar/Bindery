@@ -18,7 +18,7 @@ os.environ["MAX_UPLOAD_MB"] = "1"
 os.environ["MAX_TOTAL_UPLOAD_MB"] = "2"
 os.environ["MAX_FILES_PER_REQUEST"] = "3"
 os.environ["RATE_LIMIT_PER_MIN"] = "1000"
-os.environ["ALLOWED_ORIGINS"] = "https://bindery.work.gd,https://www.bindery.work.gd,http://localhost:4321"
+os.environ["ALLOWED_ORIGINS"] = "https://pagitools.com,https://www.pagitools.com,https://bindery.work.gd,https://www.bindery.work.gd,http://localhost:4321"
 os.environ["MAX_CONCURRENT_JOBS"] = "1"
 
 from fastapi.testclient import TestClient  # noqa: E402
@@ -74,10 +74,17 @@ class CorsTests(unittest.TestCase):
         self.assertIn("X-Filename", exposed)
         self.assertIn("Content-Disposition", exposed)
 
+    def test_pagitools_origins_are_allowed(self):
+        for origin in ("https://pagitools.com", "https://www.pagitools.com"):
+            r = client.get("/api/health", headers={"Origin": origin})
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.headers.get("access-control-allow-origin"), origin)
+
     def test_unknown_origin_is_not_reflected(self):
         r = client.get("/api/health", headers={"Origin": "https://evil.example"})
         self.assertEqual(r.status_code, 200)
         self.assertNotEqual(r.headers.get("access-control-allow-origin"), "https://evil.example")
+        self.assertNotEqual(r.headers.get("access-control-allow-origin"), "*")
 
 
 class UploadLimitTests(unittest.TestCase):

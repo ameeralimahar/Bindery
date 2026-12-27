@@ -31,7 +31,7 @@ const {
   noindex = false,
 } = Astro.props;
 
-const site = Astro.site?.href.replace(/\/$/, '') ?? 'https://bindery.work.gd';
+const site = Astro.site?.href.replace(/\/$/, '') ?? 'https://pagitools.com';
 const rawPath = path.replace(/^\//, '');
 const canonical =
   rawPath === '' || rawPath === 'index.html' ? `${site}/` : `${site}/${rawPath}`;
@@ -42,14 +42,14 @@ const baseSchema = [
   {
     '@type': 'Organization',
     '@id': `${site}/#org`,
-    name: 'Bindery',
+    name: 'PagiTools',
     url: `${site}/`,
     logo: `${site}/assets/icon-512.png`,
   },
   {
     '@type': 'WebSite',
     '@id': `${site}/#site`,
-    name: 'Bindery',
+    name: 'PagiTools',
     url: `${site}/`,
     publisher: { '@id': `${site}/#org` },
   },
@@ -96,7 +96,7 @@ const graph = {
     <meta name="theme-color" content="#070a1c" media="(prefers-color-scheme: dark)" />
 
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Bindery" />
+    <meta property="og:site_name" content="PagiTools" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />

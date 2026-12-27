@@ -1,10 +1,11 @@
-# Sample Caddy config for the Bindery conversion API on an Oracle Cloud VM.
+# Sample Caddy config for the PagiTools conversion API on an Oracle Cloud VM.
 # Install Caddy, copy this file to /etc/caddy/Caddyfile, then:
 #   sudo systemctl reload caddy
 #
 # The API container binds 127.0.0.1:8000, so only Caddy on this host can reach it.
+# Both hostnames stay active during the domain transition.
 
-api.bindery.work.gd {
+api.pagitools.com, api.bindery.work.gd {
 	encode gzip
 
 	request_body {

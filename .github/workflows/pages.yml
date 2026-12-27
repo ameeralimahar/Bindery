@@ -26,6 +26,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Full history so sitemap <lastmod> can use real per-file commit dates.
+          fetch-depth: 0
       - uses: actions/configure-pages@v5
         id: pages
 

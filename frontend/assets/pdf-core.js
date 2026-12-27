@@ -1,4 +1,4 @@
-/* Bindery browser engine: every PDF tool implemented on MuPDF (WebAssembly).
+/* PagiTools browser engine: every PDF tool implemented on MuPDF (WebAssembly).
    Pure ES module with no DOM access, so it runs in a Web Worker and in Node (for tests).
    createCore(mupdf) -> { run(tool, files, opts, progress), thumbs(file, start, count, width, password) }
    files: [{name, data: Uint8Array}]   returns: [{name, data: Uint8Array}] */

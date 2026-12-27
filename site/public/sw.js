@@ -1,4 +1,4 @@
-/* Bindery service worker — makes repeat visits instant and lets the tools
+/* PagiTools service worker — makes repeat visits instant and lets the tools
    work offline.
 
    v2 note on why the precache list looks different from v1's:
@@ -18,7 +18,7 @@
    Bump VERSION whenever the engine files in /assets change, or returning
    visitors will keep running the cached copy. */
 
-const VERSION = 'bindery-v2.2';
+const VERSION = 'pagitools-v1';
 
 /* Stable paths worth having before they are needed. Kept deliberately small:
    the WebAssembly engine is cached on first use, not at install. */
