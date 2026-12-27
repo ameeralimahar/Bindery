@@ -18,7 +18,7 @@
    Bump VERSION whenever the engine files in /assets change, or returning
    visitors will keep running the cached copy. */
 
-const VERSION = 'pagitools-v1';
+const VERSION = 'pagitools-v1.1';
 
 /* Stable paths worth having before they are needed. Kept deliberately small:
    the WebAssembly engine is cached on first use, not at install. */
@@ -33,6 +33,9 @@ const SHELL = [
   '/assets/tool.js',
   '/assets/tools.json',
   '/assets/favicon.svg',
+  '/assets/favicon-32.png',
+  '/assets/apple-touch-icon.png',
+  '/favicon.ico',
   '/assets/fonts/anybody-latin-wdth.woff2',
   '/assets/fonts/hanken-latin-wght.woff2',
 ];

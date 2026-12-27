@@ -1,0 +1,39 @@
+---
+import logoSvg from '../assets/brand/pagitools-logo.svg?raw';
+import markSvg from '../assets/brand/pagitools-mark.svg?raw';
+
+interface Props {
+  variant?: 'full' | 'mark';
+  class?: string;
+}
+
+const { variant = 'full', class: className } = Astro.props;
+const svg = variant === 'mark' ? markSvg : logoSvg;
+---
+
+<span class:list={['brand-logo', `brand-logo-${variant}`, className]} set:html={svg} />
+
+<style>
+  .brand-logo {
+    display: inline-flex;
+    align-items: center;
+    line-height: 0;
+    height: 100%;
+  }
+
+  .brand-logo-full {
+    height: 34px;
+  }
+
+  .brand-logo-mark {
+    width: 34px;
+    height: 34px;
+  }
+
+  .brand-logo :global(svg) {
+    display: block;
+    height: 100%;
+    width: auto;
+    max-width: none;
+  }
+</style>

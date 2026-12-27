@@ -31,8 +31,9 @@ body.leaving::before{animation:curtainIn .32s var(--ease) both}
 .top{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1.5px solid var(--ink)}
 .bar{display:flex;align-items:center;gap:2rem;height:68px}
 .logo{display:flex;align-items:center;gap:.6rem;text-decoration:none;font:800 1.45rem/1 var(--display);font-variation-settings:"wdth" 120;letter-spacing:-.02em}
-.logo svg{width:28px;height:28px;transition:transform .5s var(--ease)}
-.logo:hover svg{transform:rotate(-8deg) translateY(-2px)}
+.logo img,.logo svg{height:32px;width:auto;transition:transform .5s var(--ease)}
+.logo span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.logo:hover img,.logo:hover svg{transform:translateY(-1px)}
 .bar nav{display:flex;gap:1.6rem;margin-left:auto;margin-right:.5rem}
 .bar nav a{text-decoration:none;font-weight:600;font-size:.97rem;position:relative;padding:.3rem 0}
 .bar nav a::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:3px;background:var(--blue);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}

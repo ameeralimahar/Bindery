@@ -1,4 +1,6 @@
 ---
+import Logo from './Logo.astro';
+
 const year = new Date().getFullYear();
 
 const columns = [
@@ -42,36 +44,7 @@ const columns = [
     <div class="foot-grid">
       <div class="foot-brand">
         <a class="logo" href="/" aria-label="PagiTools home">
-          <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-            <rect
-              x="4.5"
-              y="2.5"
-              width="17"
-              height="24"
-              rx="2"
-              stroke="currentColor"
-              stroke-width="2.4"></rect>
-            <path
-              d="M10 2.5v24"
-              stroke="currentColor"
-              stroke-width="2.4"
-              stroke-linecap="round"></path>
-            <rect
-              x="12.5"
-              y="18.5"
-              width="17"
-              height="11"
-              rx="2"
-              fill="var(--bg)"
-              stroke="currentColor"
-              stroke-width="2.4"></rect>
-            <path
-              d="M16.5 24h9"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"></path>
-          </svg>
-          <span>PagiTools</span>
+          <Logo variant="full" />
         </a>
         <p class="small">
           PDF and image tools with every setting exposed. No account, no page
@@ -126,21 +99,12 @@ const columns = [
   .logo {
     display: inline-flex;
     align-items: center;
-    gap: 0.55rem;
     text-decoration: none;
-    font: 800 1.3rem/1 var(--display);
-    font-variation-settings: 'wdth' 118;
-    letter-spacing: -0.03em;
-    color: var(--blue);
+    height: 32px;
   }
 
-  .logo span {
-    color: var(--fg);
-  }
-
-  .logo svg {
-    width: 27px;
-    height: 27px;
+  .logo :global(.brand-logo) {
+    height: 32px;
   }
 
   .small {

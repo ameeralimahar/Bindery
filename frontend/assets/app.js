@@ -111,7 +111,7 @@ function toc(el, tools, { q = "", group = "" } = {}) {
 
 /* header + footer */
 function chrome(active) {
-  const logo = `<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 2h13l7 7v17H4z" fill="#2332FF" stroke="#0A1033" stroke-width="1.8" stroke-linejoin="round"/><path d="M17 2v7h7" fill="#FFE14D" stroke="#0A1033" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 15h10M9 19h10M9 23h6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+  const logo = `<img src="assets/pagitools-logo.svg" alt="" width="164" height="32">`;
   const cur = k => active === k ? ' aria-current="page"' : "";
   const h = $("#site-header");
   if (h) h.outerHTML = `<header class="top"><div class="wrap bar">
