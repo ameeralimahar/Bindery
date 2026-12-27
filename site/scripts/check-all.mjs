@@ -463,6 +463,121 @@ async function withPage(viewport, fn) {
 }
 
 {
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64'
+  );
+
+  async function heroPickState(p) {
+    return p.evaluate(() => {
+      const vis = (el) => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        const s = getComputedStyle(el);
+        return {
+          top: r.top,
+          bottom: r.bottom,
+          height: r.height,
+          opacity: Number(s.opacity),
+        };
+      };
+      const intro = document.getElementById('hero-intro');
+      const lead = document.getElementById('picked-lead');
+      const firstTool = document.querySelector('#picked-grid button');
+      const nav = document.querySelector('.masthead');
+      const idle = document.getElementById('drop-idle');
+      const title = document.querySelector('.hero-title');
+      const vh = window.innerHeight;
+      const inView = (box) =>
+        !!box && box.top >= 0 && box.bottom <= vh + 1 && box.height > 8;
+      return {
+        picked: document.querySelector('.hero')?.classList.contains('is-picked') ?? false,
+        intro: vis(intro),
+        title: vis(title),
+        lead: vis(lead),
+        firstTool: vis(firstTool),
+        nav: vis(nav),
+        idleHidden: idle?.hidden ?? null,
+        pickedHidden: document.getElementById('picked')?.hidden ?? null,
+        scrollY: window.scrollY,
+        vh,
+        leadInView: inView(vis(lead)),
+        firstToolInView: inView(vis(firstTool)),
+        introCollapsed:
+          !!intro &&
+          intro.getBoundingClientRect().height < 4 &&
+          Number(getComputedStyle(intro).opacity) < 0.05,
+        introRestored:
+          !!intro &&
+          intro.getBoundingClientRect().height > 80 &&
+          Number(getComputedStyle(intro).opacity) > 0.9 &&
+          !!title &&
+          title.getBoundingClientRect().height > 20,
+      };
+    });
+  }
+
+  for (const viewport of [
+    { width: 1440, height: 900, label: 'desktop' },
+    { width: 390, height: 844, label: 'mobile' },
+  ]) {
+    const errs = await withPage(viewport, async (p) => {
+      await p.goto('http://127.0.0.1:4399/index.html', { waitUntil: 'networkidle' });
+      await p.waitForSelector('#hero-intro');
+      await p.evaluate(() => window.scrollTo(0, 180));
+      await p.setInputFiles('#file', {
+        name: 'a.pdf',
+        mimeType: 'application/pdf',
+        buffer: pdfBytes,
+      });
+      await p.waitForSelector('#picked-grid button');
+      await p.waitForTimeout(700);
+      const picked = await heroPickState(p);
+      if (!picked.picked) uxErrs.push(`${viewport.label}: hero did not enter the picked state`);
+      if (!picked.introCollapsed)
+        uxErrs.push(
+          `${viewport.label}: hero intro stayed visible after picking a file (height ${Math.round(picked.intro?.height ?? -1)}px)`
+        );
+      if (!picked.nav || picked.nav.height < 40 || picked.nav.top > 2)
+        uxErrs.push(`${viewport.label}: top navbar is missing after picking a file`);
+      if (picked.scrollY > 8)
+        uxErrs.push(`${viewport.label}: page did not scroll to the top after picking a file`);
+      if (!picked.leadInView)
+        uxErrs.push(
+          `${viewport.label}: "Choose what to do" is not in view after picking a file (top ${Math.round(picked.lead?.top ?? -1)}px)`
+        );
+      if (!picked.firstToolInView)
+        uxErrs.push(
+          `${viewport.label}: first tool option is not in view after picking a file (bottom ${Math.round(picked.firstTool?.bottom ?? -1)}px)`
+        );
+
+      await p.click('#picked-back');
+      await p.waitForTimeout(700);
+      const cleared = await heroPickState(p);
+      if (cleared.picked) uxErrs.push(`${viewport.label}: hero stayed in the picked state after Clear`);
+      if (!cleared.introRestored)
+        uxErrs.push(`${viewport.label}: hero intro did not restore after Clear`);
+      if (cleared.idleHidden) uxErrs.push(`${viewport.label}: drop zone did not return after Clear`);
+      if (!cleared.pickedHidden) uxErrs.push(`${viewport.label}: picked card stayed visible after Clear`);
+
+      await p.setInputFiles('#file', {
+        name: 'pixel.png',
+        mimeType: 'image/png',
+        buffer: png,
+      });
+      await p.waitForSelector('#picked-grid button');
+      await p.waitForTimeout(700);
+      const imagePicked = await heroPickState(p);
+      if (!imagePicked.introCollapsed)
+        uxErrs.push(`${viewport.label}: hero intro stayed visible after picking an image`);
+      if (!imagePicked.leadInView)
+        uxErrs.push(`${viewport.label}: image tool options are not in view after picking a file`);
+    });
+    uxErrs.push(...errs.map((e) => `homepage hero ${viewport.label}: ${e}`));
+  }
+}
+
+{
   const errs = await withPage({ width: 390, height: 844 }, async (p) => {
     await p.addInitScript(() => {
       window.__cls = 0;
