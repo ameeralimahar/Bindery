@@ -61,6 +61,10 @@ export interface Tool {
 
 const DESKTOP_ONLY = ['pdf_to_word', 'office_to_pdf'];
 
+/** Public conversion API caps from docker-compose.yml (MAX_UPLOAD_MB / MAX_TOTAL_UPLOAD_MB). */
+export const API_MAX_UPLOAD_MB = 25;
+export const API_MAX_TOTAL_MB = 50;
+
 const catalogue = rawTools as unknown as Record<string, RawTool>;
 
 const copy = seo.copy as Record<
@@ -287,7 +291,7 @@ export const imageTools: Tool[] = allTools.filter((t) => t.family === 'image');
 export const byId = (id: string): Tool | undefined =>
   allTools.find((t) => t.id === id);
 
-/** Tools that have a landing page, which excludes the two desktop-only ones. */
+/** Tools that have a landing page. */
 export const landingTools: Tool[] = allTools.filter((t) => t.slug !== null);
 
 /* Group presentation. Accent colours carry over from v1 so the grouping
@@ -346,6 +350,8 @@ const RELATED_IDS: Record<string, string[]> = {
   img_rotate: ['img_crop', 'img_resize', 'img_exif', 'img_convert'],
   img_exif: ['img_compress', 'img_heic', 'img_convert', 'img_rotate'],
   img_heic: ['img_convert', 'img_compress', 'img_exif', 'img_resize'],
+  pdf_to_word: ['office_to_pdf', 'pdf_to_text', 'ocr', 'compress'],
+  office_to_pdf: ['pdf_to_word', 'pdf_to_images', 'compress', 'merge'],
 };
 
 export function relatedToolsFor(id: string): Tool[] {

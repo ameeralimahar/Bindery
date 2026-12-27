@@ -20,16 +20,20 @@ os.environ["MAX_FILES_PER_REQUEST"] = "3"
 os.environ["RATE_LIMIT_PER_MIN"] = "1000"
 os.environ["ALLOWED_ORIGINS"] = "https://pagitools.com,https://www.pagitools.com,https://bindery.work.gd,https://www.bindery.work.gd,http://localhost:4321"
 os.environ["MAX_CONCURRENT_JOBS"] = "1"
+os.environ["USAGE_DB"] = str(Path(__file__).resolve().parent / "_usage_test.sqlite")
+os.environ["LOG_DIR"] = str(Path(__file__).resolve().parent / "_log_test")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
 from backend.main import (  # noqa: E402
     LIMITER,
+    USAGE_LIMITER,
     TOOLS,
     app,
     clamp_options,
     sanitize_filename,
 )
+from backend.usage import reset_for_tests, rows as usage_rows  # noqa: E402
 
 client = TestClient(app)
 
@@ -147,6 +151,36 @@ class RateLimitTests(unittest.TestCase):
             r = client.get("/api/health", headers=headers)
             self.assertEqual(r.status_code, 200)
 
+    def test_usage_pings_do_not_consume_job_budget(self):
+        pdf = _tiny_pdf()
+        headers = {"X-Forwarded-For": "203.0.113.11"}
+        previous_jobs = LIMITER.limit
+        previous_usage = USAGE_LIMITER.limit
+        LIMITER.limit = 2
+        USAGE_LIMITER.limit = 3
+        try:
+            for _ in range(3):
+                r = client.post("/api/usage", json={"tool": "merge"}, headers=headers)
+                self.assertEqual(r.status_code, 200)
+            blocked = client.post("/api/usage", json={"tool": "merge"}, headers=headers)
+            self.assertEqual(blocked.status_code, 429)
+            thumbs = client.post(
+                "/api/thumbs",
+                files={"file": ("tiny.pdf", io.BytesIO(pdf), "application/pdf")},
+                headers=headers,
+            )
+            self.assertEqual(thumbs.status_code, 200)
+            run = client.post(
+                "/api/run/compress",
+                files={"files": ("tiny.pdf", io.BytesIO(pdf), "application/pdf")},
+                data={"options": "{}"},
+                headers=headers,
+            )
+            self.assertEqual(run.status_code, 200)
+        finally:
+            LIMITER.limit = previous_jobs
+            USAGE_LIMITER.limit = previous_usage
+
 
 class SanitizeAndClampTests(unittest.TestCase):
     def test_filename_sanitization(self):
@@ -222,6 +256,59 @@ class ErrorHardeningTests(unittest.TestCase):
             self.assertEqual(r.json()["detail"], "The job failed")
         finally:
             TOOLS["compress"]["fn"] = original
+
+
+class UsageCountTests(unittest.TestCase):
+    def setUp(self):
+        reset_for_tests()
+        db = Path(os.environ["USAGE_DB"])
+        if db.exists():
+            db.unlink()
+
+    def test_usage_event_counts_tool_only(self):
+        r = client.post(
+            "/api/usage",
+            json={"tool": "merge"},
+            headers={"Origin": "https://pagitools.com", "X-Forwarded-For": "203.0.113.40"},
+        )
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json(), {"ok": True})
+        stored = usage_rows()
+        self.assertEqual(len(stored), 1)
+        day, tool, count = stored[0]
+        self.assertEqual(tool, "merge")
+        self.assertEqual(count, 1)
+        self.assertRegex(day, r"^\d{4}-\d{2}-\d{2}$")
+
+    def test_usage_rejects_unknown_tool_and_extra_fields_are_ignored(self):
+        r = client.post("/api/usage", json={"tool": "not_a_tool"})
+        self.assertEqual(r.status_code, 400)
+        r = client.post(
+            "/api/usage",
+            json={"tool": "compress", "filename": "secret.pdf", "ip": "1.2.3.4"},
+        )
+        self.assertEqual(r.status_code, 200)
+        stored = usage_rows()
+        self.assertEqual(stored[0][1], "compress")
+        blob = Path(os.environ["USAGE_DB"]).read_bytes()
+        self.assertNotIn(b"secret.pdf", blob)
+        self.assertNotIn(b"1.2.3.4", blob)
+
+    def test_usage_is_not_public(self):
+        r = client.get("/api/usage")
+        self.assertEqual(r.status_code, 404)
+
+    def test_successful_run_increments_count(self):
+        pdf = _tiny_pdf()
+        r = client.post(
+            "/api/run/compress",
+            files={"files": ("in.pdf", io.BytesIO(pdf), "application/pdf")},
+            data={"options": "{}"},
+            headers={"X-Forwarded-For": "203.0.113.41"},
+        )
+        self.assertEqual(r.status_code, 200)
+        tools = {tool: count for _, tool, count in usage_rows()}
+        self.assertGreaterEqual(tools.get("compress", 0), 1)
 
 
 if __name__ == "__main__":

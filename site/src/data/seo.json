@@ -2,7 +2,7 @@
  "published": "2026-12-26",
  "repo": "https://github.com/ameeralimahar/Bindery",
  "tagline": "Free PDF tools that run in your browser",
- "entity": "PagiTools is a free, private PDF toolkit that runs entirely in your web browser. It can merge, split, organize, compress, repair, OCR, redact, protect, watermark, number, compare and convert PDF files. Files are processed on your own device with WebAssembly and are never uploaded to a server. There is no account, no page limit and no watermark.",
+ "entity": "PagiTools is a free PDF and image toolkit. The 21 browser tools run on your own device with WebAssembly or the browser's image codecs, so those files are not uploaded. PDF to Word and Office to PDF send the chosen file to PagiTools' conversion API, which converts it and deletes the temporary files afterward. There is no account, no page limit and no watermark.",
  "tips": {
   "merge": "Drop the files in the order you want, or sort them by file name. Adding a bookmark per file makes a long merged document much easier to navigate.",
   "split": "To send a long report in parts, use the size mode with a limit just under your email's attachment cap, for example 20 MB.",
@@ -24,7 +24,9 @@
   "repair": "Try the standard repair first. Use rebuild mode only if the file still fails, because it drops bookmarks and form fields.",
   "extract_images": "Choose Original to keep JPEG quality exactly as embedded, or PNG to get lossless copies of every image.",
   "remove_blank": "Scan with a clean background for the best detection. If faint pages remain, raise the sensitivity one step.",
-  "booklet": "Print on both sides, 2 pages per sheet, flipping on the short edge. Test with a four-page file before printing a long one."
+  "booklet": "Print on both sides, 2 pages per sheet, flipping on the short edge. Test with a four-page file before printing a long one.",
+  "pdf_to_word": "Start from a text PDF rather than a scan. If the PDF is a scan, run OCR first so the converter has real text to work with, then convert.",
+  "office_to_pdf": "Export a copy rather than your only original. After conversion, use Compress PDF if the result is larger than you need for email."
  },
  "toolGuides": {
   "merge": [
@@ -34,25 +36,63 @@
    "how-to-redact-a-pdf-properly"
   ],
   "ocr": [
-   "how-to-redact-a-pdf-properly"
+   "how-to-redact-a-pdf-properly",
+   "how-to-ocr-a-scanned-pdf"
   ],
   "compress": [
-   "how-to-compress-a-pdf-for-email"
+   "how-to-compress-a-pdf-for-email",
+   "how-to-compress-a-pdf-toward-200kb"
   ],
   "split": [
-   "how-to-compress-a-pdf-for-email"
+   "how-to-compress-a-pdf-for-email",
+   "how-to-compress-a-pdf-toward-200kb"
   ],
   "booklet": [
    "how-to-print-a-pdf-as-a-booklet"
   ],
   "organize": [
    "how-to-print-a-pdf-as-a-booklet"
+  ],
+  "img_compress": [
+   "how-to-compress-a-pdf-toward-200kb",
+   "how-to-resize-images-for-forms"
+  ],
+  "img_heic": [
+   "how-to-convert-heic-to-jpg"
+  ],
+  "img_exif": [
+   "how-to-remove-photo-location-data"
+  ],
+  "protect": [
+   "how-to-password-protect-a-pdf"
+  ],
+  "img_resize": [
+   "how-to-resize-images-for-forms"
+  ],
+  "pdf_to_word": [
+   "how-to-convert-pdf-to-word"
+  ],
+  "remove_blank": [
+   "how-to-remove-blank-pages-from-a-pdf"
+  ],
+  "office_to_pdf": [
+   "how-to-convert-pdf-to-word"
+  ],
+  "pdf_to_text": [
+   "how-to-ocr-a-scanned-pdf",
+   "how-to-convert-pdf-to-word"
+  ],
+  "unlock": [
+   "how-to-password-protect-a-pdf"
+  ],
+  "img_crop": [
+   "how-to-resize-images-for-forms"
   ]
  },
  "homeFaq": [
   {
    "q": "What is PagiTools?",
-   "a": "PagiTools is a free PDF toolkit that runs inside your web browser. It merges, splits, compresses, redacts, OCRs, protects and converts PDFs without sending your files to a server."
+   "a": "PagiTools is a free PDF and image toolkit. Most tools run inside your web browser. PDF to Word and Office to PDF use a conversion server because a browser cannot run that software."
   },
   {
    "q": "Is PagiTools really free?",
@@ -60,23 +100,23 @@
   },
   {
    "q": "Are my files uploaded anywhere?",
-   "a": "The 21 browser tools run on your own device using WebAssembly, so those documents never leave it. PDF to Word and Office to PDF cannot run in a browser, so those two conversions upload the file to PagiTools' conversion API and return the result. The API does not keep the file after the job finishes."
+   "a": "The 21 browser tools run on your own device, so those documents never leave it. PDF to Word and Office to PDF upload the file to PagiTools' conversion API at api.pagitools.com. The API writes temporary files for the job, returns the result, and deletes those files afterward. It does not keep a copy of your document."
   },
   {
    "q": "Which PDF tools does PagiTools have?",
-   "a": "Merge, split, organize pages, remove blank pages, booklet order, rotate, crop, compress, repair, OCR, watermark, page numbers, metadata, protect, unlock, redact, PDF to images, extract images, images to PDF, PDF to text and compare."
+   "a": "Merge, split, organize pages, remove blank pages, booklet order, rotate, crop, compress, repair, OCR, watermark, page numbers, metadata, protect, unlock, redact, PDF to images, extract images, images to PDF, PDF to text, compare, PDF to Word and Office to PDF."
   },
   {
    "q": "Does PagiTools work offline?",
-   "a": "Yes, after your first visit. The site caches itself and can be installed as an app, so the tools keep working without an internet connection. OCR needs a connection the first time to download its language data."
+   "a": "The browser tools do, after your first visit. The site caches itself and can be installed as an app. OCR needs a connection the first time to download its language data. PDF to Word and Office to PDF need the conversion API, so they do not work offline."
   },
   {
    "q": "What is the desktop edition?",
    "a": "A version you run on your own computer with a small Python server. It has the same tools plus PDF to Word and Office to PDF, which need software a browser cannot run. On the website those two conversions use PagiTools' cloud API when it is available."
   }
  ],
- "about": "\n<p class=\"answer\">PagiTools is a free PDF toolkit that runs in your browser. Your files stay on your device.</p>\n<h2>Why it exists</h2>\n<p>Most online PDF tools ask you to upload your file to a server, limit how much you can do for free, and hide the settings that matter. PagiTools was built to do the opposite: process everything locally, never ask for an account, and expose the advanced options, such as splitting by file size, redacting with regular expressions and setting AES-256 permissions.</p>\n<h2>How it works</h2>\n<p>PagiTools uses <a href=\"https://mupdf.com\">MuPDF</a>, a well-established PDF engine, compiled to WebAssembly so it runs inside your browser. OCR uses Tesseract.js. When you pick a file for a browser tool, it is read by the page itself and handed to a background worker on your device. Those files are not sent to a server to be processed.</p>\n<h2>Two editions</h2>\n<p>The website is the browser edition. PDF to Word and Office to PDF run on PagiTools' conversion API when it is available, because a browser cannot host LibreOffice or pdf2docx. A desktop edition, started with a small Python server on your own computer, can run those same conversions locally. Both share the same interface.</p>\n<h2>Open source</h2>\n<p>The source code is public on <a href=\"https://github.com/ameeralimahar/Bindery\">GitHub</a>. You can read exactly what runs, report problems, or suggest tools by opening an issue there.</p>\n<h2>Contact</h2>\n<p>Bug reports, ideas and questions are welcome as <a href=\"https://github.com/ameeralimahar/Bindery/issues\">GitHub issues</a>.</p>\n",
- "privacy": "\n<p class=\"answer\">PagiTools keeps the 21 browser tools on your device. PDF to Word and Office to PDF upload the file to PagiTools' conversion API. This page explains exactly what does and does not leave your device.</p>\n<p><i>Last updated: 27 December 2026.</i></p>\n<h2>Your files</h2>\n<p>In the browser edition, the 21 WebAssembly and image tools run on your device. The files you choose are read by the page and processed in a background worker. They are not sent to PagiTools or to any third party. Results are created in your browser and downloaded from there. Closing the tab discards them.</p>\n<p>PDF to Word and Office to PDF cannot run in a browser. When PagiTools' conversion API is available, those two tools upload the file you chose to <code>api.pagitools.com</code>, convert it, and return the result. The API processes the job in memory and temporary files, then discards them. It does not keep a copy of your document after the response is sent. If the API is unreachable, those two tools stay disabled and nothing is uploaded.</p>\n<h2>What is stored on your device</h2>\n<p>To work offline, the site stores its own pages and the PDF engine in your browser cache. When you pick a file on the home page and open a tool, the file is held briefly in your browser's local database so the next page can open it, and it is removed as soon as it is read. PagiTools sets no tracking cookies.</p>\n<h2>Network requests</h2>\n<ul>\n<li><b>The website itself</b> is delivered by GitHub Pages. Like any web host, it may keep standard server logs, such as your IP address and the pages requested, under its own privacy policy.</li>\n<li><b>Fonts</b> are served from this site itself, not from Google Fonts or any other third party, so no font request reveals your IP address to anyone but the web host. If a font fails to load, the site uses system fonts and works the same.</li>\n<li><b>OCR</b> downloads the Tesseract.js engine and language data from the jsDelivr content network the first time you use it. Only the engine is downloaded; your document is not sent.</li>\n<li><b>HEIC conversion</b> loads a decoder from this site the first time you use that one tool, because browsers do not include one. Your photo is decoded on your device and is not sent anywhere.</li>\n<li><b>PDF to Word and Office to PDF</b> send the chosen file to PagiTools' conversion API at <code>api.pagitools.com</code>. Like any web host, that server may keep standard request logs, such as your IP address. The other tools do not make this request.</li>\n</ul>\n<h2>Analytics and advertising</h2>\n<p>PagiTools currently runs no analytics and no advertising. If that changes, this page will be updated first.</p>\n<h2>Desktop edition</h2>\n<p>When you run PagiTools on your own computer, the local server listens only on your machine (127.0.0.1) and your files do not leave it.</p>\n<h2>Questions</h2>\n<p>Ask through <a href=\"https://github.com/ameeralimahar/Bindery/issues\">GitHub issues</a>.</p>\n",
+ "about": "\n<p class=\"answer\">PagiTools is a free PDF and image toolkit. Browser tools stay on your device. PDF to Word and Office to PDF are converted on a server and deleted afterward.</p>\n<h2>Why it exists</h2>\n<p>Most online PDF tools ask you to upload your file to a server, limit how much you can do for free, and hide the settings that matter. PagiTools was built to do the opposite for the tools a browser can run: process those files locally, never ask for an account, and expose the advanced options, such as splitting by file size, redacting with regular expressions and setting AES-256 permissions.</p>\n<h2>How it works</h2>\n<p>PagiTools uses <a href=\"https://mupdf.com\">MuPDF</a>, a well-established PDF engine, compiled to WebAssembly so it runs inside your browser. OCR uses Tesseract.js. When you pick a file for a browser tool, it is read by the page itself and handed to a background worker on your device. Those files are not sent to a server to be processed.</p>\n<p>PDF to Word and Office to PDF cannot run in a browser. Those two tools send the chosen file to PagiTools' conversion API. The API converts the file, returns the result, and deletes the temporary files afterward.</p>\n<h2>Two editions</h2>\n<p>The website is the browser edition, with the two Office conversions handled by the conversion API when it is available. A desktop edition, started with a small Python server on your own computer, can run those same conversions locally. Both share the same interface.</p>\n<h2>Open source</h2>\n<p>The source code is public on <a href=\"https://github.com/ameeralimahar/Bindery\">GitHub</a>. You can read exactly what runs, report problems, or suggest tools by opening an issue there. PagiTools bundles MuPDF, which is licensed under the AGPL-3.0. The corresponding source for the published site is the public repository above.</p>\n<h2>Contact</h2>\n<p>Bug reports, ideas and questions are welcome as <a href=\"https://github.com/ameeralimahar/Bindery/issues\">GitHub issues</a>. See the <a href=\"/contact.html\">contact page</a>.</p>\n",
+ "privacy": "\n<p class=\"answer\">PagiTools keeps the 21 browser tools on your device. PDF to Word and Office to PDF upload the file to PagiTools' conversion API, which deletes the temporary files after conversion. This page explains exactly what does and does not leave your device.</p>\n<p><i>Last updated: 27 December 2026.</i></p>\n<h2>Your files</h2>\n<p>In the browser edition, the 21 WebAssembly and image tools run on your device. The files you choose are read by the page and processed in a background worker. They are not sent to PagiTools or to any third party. Results are created in your browser and downloaded from there. Closing the tab discards them.</p>\n<p>PDF to Word and Office to PDF cannot run in a browser. When PagiTools' conversion API is available, those two tools upload the file you chose to <code>api.pagitools.com</code>, convert it, and return the result. The public API accepts files up to 25 MB each and 50 MB in total per request. The converter writes the upload to a temporary directory, runs the conversion, reads the result into the response, and deletes that directory when the job ends. It does not keep a copy of your document after the response is sent. If the API is unreachable, those two tools stay disabled and nothing is uploaded.</p>\n<h2>What is stored on your device</h2>\n<p>To work offline, the site stores its own pages and the PDF engine in your browser cache. When you pick a file on the home page and open a tool, the file is held briefly in your browser's local database so the next page can open it, and it is removed as soon as it is read. PagiTools sets no tracking cookies.</p>\n<h2>Network requests</h2>\n<ul>\n<li><b>The website itself</b> is delivered by GitHub Pages. Like any web host, it may keep standard server logs, such as your IP address and the pages requested, under its own privacy policy.</li>\n<li><b>Fonts</b> are served from this site itself, not from Google Fonts or any other third party, so no font request reveals your IP address to anyone but the web host. If a font fails to load, the site uses system fonts and works the same.</li>\n<li><b>OCR</b> downloads the Tesseract.js engine and language data from the jsDelivr content network the first time you use it. Only the engine is downloaded; your document is not sent.</li>\n<li><b>HEIC conversion</b> loads a decoder from this site the first time you use that one tool, because browsers do not include one. Your photo is decoded on your device and is not sent anywhere.</li>\n<li><b>PDF to Word and Office to PDF</b> send the chosen file to PagiTools' conversion API at <code>api.pagitools.com</code>. Like any web host, that server may keep standard request logs, such as your IP address. The other tools do not upload files.</li>\n<li><b>Anonymous usage counts</b> — after a tool finishes, the site may send a tiny count event that contains only the tool name. The conversion API stores a daily total per tool in a small database. These counts do not include IP addresses, file names, user IDs or file contents. If the count event fails, the tool still works.</li>\n</ul>\n<h2>Analytics and advertising</h2>\n<p>PagiTools runs no advertising and no third-party analytics. The only usage measurement is the anonymous daily tool count described above. If that changes, this page will be updated first.</p>\n<h2>Desktop edition</h2>\n<p>When you run PagiTools on your own computer, the local server listens only on your machine (127.0.0.1) and your files do not leave it.</p>\n<h2>Questions</h2>\n<p>Ask through <a href=\"https://github.com/ameeralimahar/Bindery/issues\">GitHub issues</a>.</p>\n",
  "articles": {
   "how-to-merge-pdfs-without-uploading-them": {
    "title": "How to merge PDFs without uploading them",
@@ -125,6 +165,102 @@
     "merge"
    ],
    "body": "\n<h2>How booklet order works</h2>\n<p>A booklet is made from sheets folded in half. Each sheet holds four pages: two on the front and two on the back. The outer sheet carries the first and last pages, the next sheet carries the second and second-to-last, and so on. Because of this, the number of pages must be a multiple of four, and the pages must be arranged out of order so they read correctly once folded.</p>\n<h2>Step by step</h2>\n<ol>\n<li>Open <a href=\"make-pdf-booklet.html\">Booklet order</a> and add your PDF.</li>\n<li>Choose the binding: left for most languages, right for right-to-left languages.</li>\n<li>Run it. If your document does not have a multiple of four pages, PagiTools adds blank pages at the end.</li>\n<li>Download the result and open it in your PDF viewer.</li>\n</ol>\n<h2>Printer settings</h2>\n<ul>\n<li>Print double-sided (duplex).</li>\n<li>Choose 2 pages per sheet, landscape.</li>\n<li>Flip on the short edge.</li>\n<li>Print, stack the sheets in order, fold the stack in half, and staple along the fold.</li>\n</ul>\n<h2>Tips</h2>\n<ul>\n<li>Test with a four-page document first to make sure your printer's duplex direction is right.</li>\n<li>Add page numbers before reordering with <a href=\"add-page-numbers-to-pdf.html\">Add page numbers</a>, so the numbers follow the original order.</li>\n<li>Use a thicker paper for covers, and expect the inner pages to creep outward slightly in thick booklets.</li>\n</ul>\n"
+  },
+  "how-to-compress-a-pdf-toward-200kb": {
+   "title": "How to compress a PDF toward 200KB",
+   "desc": "PagiTools cannot promise a PDF will land on 200KB. Here is how to shrink a PDF as far as the compressor can, and when to use image tools instead.",
+   "summary": "Compress PDF on PagiTools uses quality presets, not a guaranteed target size. Start with the high preset, drop unused pages, and if a form needs a photo under 200KB, compress the image itself.",
+   "tools": [
+    "compress",
+    "img_compress",
+    "remove_blank",
+    "split"
+   ],
+   "body": "\n<h2>What the PDF compressor can and cannot do</h2>\n<p>Many upload forms ask for a PDF under 200KB. PagiTools' <a href=\"compress-pdf.html\">Compress PDF</a> tool does not take a target size. It downsamples and recompresses images with a low, medium or high preset, or with a custom DPI and JPEG quality. If compression would not make the file smaller, you get the original back.</p>\n<p>That is different from <a href=\"compress-image.html\">Compress image</a>, which can search for the highest quality that still fits a size you type, such as 200 KB.</p>\n<h2>How to shrink a PDF as far as this tool can</h2>\n<ol>\n<li>Open <a href=\"compress-pdf.html\">Compress PDF</a> and add the file. The work stays on your device.</li>\n<li>Try the high preset first. If small print becomes hard to read, step back to medium.</li>\n<li>If the file is still large, remove empty pages with <a href=\"remove-blank-pages-from-pdf.html\">Remove blank pages</a> and drop pages you do not need with Organize PDF pages.</li>\n<li>Run Compress PDF again on the cleaned file.</li>\n</ol>\n<h2>When 200KB is a hard limit</h2>\n<ul>\n<li>If the upload is a photo or a scan saved as JPEG or PNG, use <a href=\"compress-image.html\">Compress image</a> in target-size mode and enter 200.</li>\n<li>If the PDF is many pages of scans, <a href=\"split-pdf.html\">Split PDF</a> can cut it into parts. Each part may still be over 200KB; the compressor cannot guarantee otherwise.</li>\n<li>Text-only PDFs are already small. Compression mostly helps files full of photos or scans.</li>\n</ul>\n<h2>Privacy</h2>\n<p>Compress PDF and Compress image run in your browser. The file is not uploaded.</p>\n"
+  },
+  "how-to-convert-heic-to-jpg": {
+   "title": "How to convert HEIC to JPG",
+   "desc": "iPhone photos saved as HEIC often will not open on Windows or on older sites. Convert them to JPEG in your browser without uploading the pictures.",
+   "summary": "Convert HEIC to JPEG with PagiTools' HEIC tool. The decoder loads from this site; the photo itself is converted on your device.",
+   "tools": [
+    "img_heic",
+    "img_convert",
+    "img_compress",
+    "img_exif"
+   ],
+   "body": "\n<h2>Why HEIC files fail to open</h2>\n<p>iPhones save photos as HEIC because the format is smaller than JPEG. Windows and many websites still expect JPEG, so the same picture looks like a broken file. Converting a copy to JPEG makes it open almost everywhere.</p>\n<h2>Convert HEIC to JPG with PagiTools</h2>\n<ol>\n<li>Open <a href=\"heic-to-jpg.html\">HEIC to JPEG</a>.</li>\n<li>Drop one photo or a whole batch. The first use downloads a decoder of about 1.5 MB from this site. The photos are not uploaded.</li>\n<li>Leave the output format as JPEG unless you specifically need PNG or WebP.</li>\n<li>Quality 90 or above keeps the picture close to the original. Download the result, or the zip if you converted several files.</li>\n</ol>\n<h2>After converting</h2>\n<ul>\n<li>If a form also has a size limit, run <a href=\"compress-image.html\">Compress image</a> on the JPEG.</li>\n<li>If you will post the photo publicly, check <a href=\"remove-exif-data.html\">EXIF data</a> first. Converting format is not the same as stripping location metadata.</li>\n<li>Keep the original HEIC if you care about storage. JPEG copies are usually larger.</li>\n</ul>\n<h2>Limits</h2>\n<p>Live Photos store a still and a short video. This tool converts the still image only.</p>\n"
+  },
+  "how-to-remove-photo-location-data": {
+   "title": "How to remove photo location data",
+   "desc": "Phone photos can store the GPS coordinates of where they were taken. See the EXIF tags, then strip them in your browser before you share the file.",
+   "summary": "Use View and strip EXIF to list GPS and camera tags, then remove them. For JPEG the image pixels stay untouched.",
+   "tools": [
+    "img_exif",
+    "img_compress",
+    "img_heic",
+    "img_convert"
+   ],
+   "body": "\n<h2>What location data looks like</h2>\n<p>A photo can carry EXIF metadata: the time it was taken, the camera model, and often the GPS coordinates of the shot. A picture taken at home can therefore reveal a home address. Social networks often strip this on upload. Files sent by email, chat or a shared folder usually keep it.</p>\n<h2>See and remove the tags</h2>\n<ol>\n<li>Open <a href=\"remove-exif-data.html\">View and strip EXIF</a>.</li>\n<li>Add the photo. The file is parsed in your browser, which is the point: uploading a picture to find out whether it leaks your location would defeat the check.</li>\n<li>Leave the mode on Report first. If GPS coordinates are present, the report flags them.</li>\n<li>Switch the mode to Strip and run the tool again. Download the cleaned file.</li>\n</ol>\n<h2>What stripping does to quality</h2>\n<p>For JPEG, PagiTools removes the metadata segments and leaves the compressed image data untouched, so the picture is pixel-identical. Other formats have to be re-encoded, which costs a little quality; the tool says so when that happens.</p>\n<h2>Related steps</h2>\n<ul>\n<li>iPhone HEIC files can be converted with <a href=\"heic-to-jpg.html\">HEIC to JPEG</a>, then stripped.</li>\n<li>If you also need a smaller file, compress after stripping with <a href=\"compress-image.html\">Compress image</a>.</li>\n</ul>\n"
+  },
+  "how-to-ocr-a-scanned-pdf": {
+   "title": "How to OCR a scanned PDF",
+   "desc": "A scan is a picture of a page, so you cannot search or copy the text. Add a text layer with OCR in your browser, then extract or redact.",
+   "summary": "OCR PDF adds an invisible text layer over scanned pages so the document becomes searchable. Recognition runs on your device.",
+   "tools": [
+    "ocr",
+    "pdf_to_text",
+    "redact",
+    "compress"
+   ],
+   "body": "\n<h2>How to tell a PDF is a scan</h2>\n<p>Open the file and try to select a word. If nothing highlights, the page is an image. Search will also fail. OCR reads the picture and writes the recognised text into the PDF as an invisible layer, so the page still looks the same but can be searched and copied.</p>\n<h2>Run OCR with PagiTools</h2>\n<ol>\n<li>Open <a href=\"ocr-pdf.html\">OCR PDF</a> and add the scan. The first use downloads the OCR engine and language data; the document is not uploaded.</li>\n<li>Leave the language as <code>eng</code> for English, or enter other Tesseract codes such as <code>deu</code> or <code>fra</code>.</li>\n<li>Tick Force OCR only when a page already has a bad text layer that you want replaced.</li>\n<li>Run the tool and download the searchable PDF.</li>\n</ol>\n<h2>After OCR</h2>\n<ul>\n<li>Use <a href=\"pdf-to-text.html\">PDF to text</a> if you need the words as a plain file.</li>\n<li>Use <a href=\"redact-pdf.html\">Redact PDF</a> only after OCR. A scan has no text to search until the text layer exists.</li>\n<li>Scans are often large. <a href=\"compress-pdf.html\">Compress PDF</a> afterward if you need to email the result.</li>\n</ul>\n<h2>Limits</h2>\n<p>OCR works best on clear scans of about 200 DPI or more. Handwriting, stamps and skewed pages produce more mistakes. Always proofread anything important.</p>\n"
+  },
+  "how-to-password-protect-a-pdf": {
+   "title": "How to password-protect a PDF",
+   "desc": "Lock a PDF with AES-256, set a separate owner password, and choose whether people can print, copy or edit. The file stays on your device.",
+   "summary": "Protect PDF encrypts a file with AES-256. You can require a password to open it, and a second password to control printing, copying and editing.",
+   "tools": [
+    "protect",
+    "unlock",
+    "redact",
+    "metadata"
+   ],
+   "body": "\n<h2>Open password and owner password</h2>\n<p>An open password is what someone types to view the file. An owner password controls permissions: printing, copying text and editing. You can set one or both. PagiTools uses AES-256, the strongest standard PDF encryption.</p>\n<h2>Protect a PDF</h2>\n<ol>\n<li>Open <a href=\"protect-pdf.html\">Protect PDF</a> and add the file. Encryption runs in your browser.</li>\n<li>Enter an open password if the file should not open without it.</li>\n<li>Enter an owner password if you want to restrict printing, copying or editing even for someone who can open the file.</li>\n<li>Tick the restrictions you want, run the tool, and download the encrypted PDF.</li>\n</ol>\n<h2>Keep the passwords</h2>\n<p>PagiTools cannot recover a forgotten password. Store both passwords somewhere safe and keep an unprotected copy of the original. To remove a password later, use <a href=\"unlock-pdf.html\">Unlock PDF</a> with the current password.</p>\n<h2>Before you lock a file you will share</h2>\n<ul>\n<li>Redact sensitive text first with <a href=\"redact-pdf.html\">Redact PDF</a>. Encryption hides the file; it does not remove text from an unlocked copy.</li>\n<li>Strip author names with <a href=\"edit-pdf-metadata.html\">Edit PDF metadata</a> if those fields should not travel with the document.</li>\n</ul>\n"
+  },
+  "how-to-resize-images-for-forms": {
+   "title": "How to resize images for online forms",
+   "desc": "Application forms often reject photos that are too large in pixels or file size. Resize first, then compress to a target size, all in your browser.",
+   "summary": "Resize image can cap the longest edge or set exact pixels. Compress image can then aim for a file-size limit such as 200 KB.",
+   "tools": [
+    "img_resize",
+    "img_compress",
+    "img_crop",
+    "img_convert"
+   ],
+   "body": "\n<h2>Two different limits</h2>\n<p>Forms often mix two rules: a pixel size, such as 600 by 600, and a file size, such as 200 KB. Resizing changes the pixel dimensions. Compressing changes how tightly the pixels are stored. Doing both, in that order, is the reliable way to meet a form's rules.</p>\n<h2>Resize, then compress</h2>\n<ol>\n<li>Open <a href=\"resize-image.html\">Resize image</a> and add the photo. Nothing is uploaded.</li>\n<li>If the form names a longest edge, use longest-edge mode and enter that number. If it names exact pixels, use exact mode. Leave enlarge off so a small photo is not stretched.</li>\n<li>Download the resized image.</li>\n<li>If the form also has a kilobyte limit, open <a href=\"compress-image.html\">Compress image</a>, choose target size mode, and enter the limit.</li>\n</ol>\n<h2>When the form wants a square or a passport crop</h2>\n<p><a href=\"crop-image.html\">Crop image</a> takes pixel values and an optional ratio preset such as 1:1. Crop first if the form wants a specific shape, then resize to the required pixels.</p>\n<h2>Format</h2>\n<p>Most forms want JPEG. If the photo is HEIC, convert it first with <a href=\"heic-to-jpg.html\">HEIC to JPEG</a> or <a href=\"convert-image.html\">Convert image</a>.</p>\n"
+  },
+  "how-to-convert-pdf-to-word": {
+   "title": "How to convert a PDF to Word",
+   "desc": "Turn a PDF into an editable Word document. This conversion runs on PagiTools' server; the file is deleted after the job. 25 MB limit.",
+   "summary": "PDF to Word uploads the file to PagiTools' conversion API, returns a .docx, and deletes the temporary files afterward. Text PDFs convert more cleanly than scans.",
+   "tools": [
+    "pdf_to_word",
+    "ocr",
+    "pdf_to_text",
+    "office_to_pdf"
+   ],
+   "body": "\n<h2>When to convert, and when not to</h2>\n<p>Convert to Word when you need to edit the wording. If you only need to copy a paragraph, <a href=\"pdf-to-text.html\">PDF to text</a> is enough and stays on your device. If the PDF is a scan, run <a href=\"ocr-pdf.html\">OCR</a> first so there is real text to convert.</p>\n<h2>Convert with PagiTools</h2>\n<ol>\n<li>Open <a href=\"pdf-to-word.html\">PDF to Word</a>.</li>\n<li>Read the notice on that page: this one conversion uploads the file to api.pagitools.com because a browser cannot run the converter. The public API accepts files up to 25 MB.</li>\n<li>Add the PDF and run the tool. The server converts the file, returns a .docx, and deletes the temporary files afterward.</li>\n<li>Open the Word file and check headings, tables and page breaks. Complex layouts rarely survive unchanged.</li>\n</ol>\n<h2>Going the other way</h2>\n<p>To turn a Word file back into PDF, use <a href=\"office-to-pdf.html\">Office to PDF</a>. That conversion also runs on the server, with the same size limit and the same deletion afterward.</p>\n<h2>Privacy</h2>\n<p>Unlike the browser tools, PDF to Word sends the document off your device. Do not use it for a file you cannot upload. If the conversion API is unreachable, the tool stays disabled and nothing is sent.</p>\n"
+  },
+  "how-to-remove-blank-pages-from-a-pdf": {
+   "title": "How to remove blank pages from a PDF",
+   "desc": "Single-sided scans often include empty backs. Detect those pages and delete them in your browser, then compress the cleaned file.",
+   "summary": "Remove blank pages drops pages with almost no text and almost no dark pixels. Raise the sensitivity if faint scanner noise is keeping empty pages.",
+   "tools": [
+    "remove_blank",
+    "organize",
+    "compress",
+    "ocr"
+   ],
+   "body": "\n<h2>Why blank pages appear</h2>\n<p>A duplex scanner records both sides of every sheet. If you only printed on the front, every other page is empty, or nearly empty except for specks and shadows. Those pages inflate the file and make the document harder to read.</p>\n<h2>Remove them with PagiTools</h2>\n<ol>\n<li>Open <a href=\"remove-blank-pages-from-pdf.html\">Remove blank pages</a> and add the PDF. Detection runs in your browser.</li>\n<li>Start with medium sensitivity. Pages with real text are kept.</li>\n<li>If faint empty pages remain, raise the sensitivity one step and run it again on the result.</li>\n<li>Download the cleaned PDF and flick through it. If a page with a light pencil note disappeared, undo by starting from the original and using a lower sensitivity.</li>\n</ol>\n<h2>When automatic detection is the wrong tool</h2>\n<p>If you already know which pages to drop, <a href=\"organize-pdf-pages.html\">Organize PDF pages</a> lets you select them in a thumbnail grid and delete them. Use that for covers, instruction sheets or pages that are sparse but not blank.</p>\n<h2>After cleaning</h2>\n<ul>\n<li><a href=\"compress-pdf.html\">Compress PDF</a> to shrink the remaining scans.</li>\n<li><a href=\"ocr-pdf.html\">OCR PDF</a> if you still need searchable text.</li>\n</ul>\n"
   }
  },
  "copy": {
@@ -463,6 +599,56 @@
      "a": "Right-to-left languages, where the spine is on the right."
     }
    ]
+  },
+  "pdf_to_word": {
+   "slug": "pdf-to-word",
+   "h1": "Convert PDF to Word",
+   "desc": "Convert a PDF to a Word document. The file is sent to PagiTools' server, converted, and deleted afterward. 25 MB limit.",
+   "intro": "Turn a PDF into an editable .docx file. A browser cannot run this conversion, so the file is uploaded to PagiTools' conversion API, converted, and the temporary files are deleted afterward. The public API accepts files up to 25 MB.",
+   "faq": [
+    {
+     "q": "Is my PDF uploaded?",
+     "a": "Yes. PDF to Word cannot run in a browser, so the file is sent to api.pagitools.com. The server converts it, returns the Word document, and deletes the temporary files afterward. It does not keep a copy of your PDF."
+    },
+    {
+     "q": "What is the file size limit?",
+     "a": "The public conversion API accepts files up to 25 MB each, and 50 MB in total per request."
+    },
+    {
+     "q": "Will the Word file look exactly like the PDF?",
+     "a": "Not always. Complex layouts, unusual fonts and scanned pages convert less cleanly than a simple text PDF. Check the result before you rely on it."
+    },
+    {
+     "q": "What if the conversion API is unavailable?",
+     "a": "The tool stays disabled and nothing is uploaded. The other PagiTools still run in your browser."
+    }
+   ]
+  },
+  "office_to_pdf": {
+   "slug": "office-to-pdf",
+   "h1": "Convert Office files to PDF",
+   "desc": "Convert Word, Excel, PowerPoint and other Office files to PDF. The file is sent to the server and deleted afterward. 25 MB limit.",
+   "intro": "Turn DOC, DOCX, XLS, XLSX, PPT, PPTX, ODT, RTF or TXT files into PDF. A browser cannot run LibreOffice, so the file is uploaded to PagiTools' conversion API, converted, and the temporary files are deleted afterward. The public API accepts files up to 25 MB.",
+   "faq": [
+    {
+     "q": "Is my Office file uploaded?",
+     "a": "Yes. Office to PDF cannot run in a browser, so the file is sent to api.pagitools.com. The server converts it, returns the PDF, and deletes the temporary files afterward. It does not keep a copy of your document."
+    },
+    {
+     "q": "What is the file size limit?",
+     "a": "The public conversion API accepts files up to 25 MB each, and 50 MB in total per request."
+    },
+    {
+     "q": "Which formats can I convert?",
+     "a": "Word, Excel, PowerPoint, OpenDocument text, RTF and plain text: .doc, .docx, .xls, .xlsx, .ppt, .pptx, .odt, .rtf and .txt."
+    },
+    {
+     "q": "What if the conversion API is unavailable?",
+     "a": "The tool stays disabled and nothing is uploaded. The other PagiTools still run in your browser."
+    }
+   ]
   }
- }
+ },
+ "contact": "\n<p class=\"answer\">PagiTools does not publish an email address. The contact channel is GitHub issues on the public repository.</p>\n<h2>How to get in touch</h2>\n<p>Open an issue at <a href=\"https://github.com/ameeralimahar/Bindery/issues\">github.com/ameeralimahar/Bindery/issues</a>. That is the same channel named on the About and Privacy pages.</p>\n<p>Please include:</p>\n<ul>\n<li>The tool you were using</li>\n<li>What you expected and what happened</li>\n<li>Your browser and operating system, if the problem is on the website</li>\n</ul>\n<p>Do not attach confidential documents to a public issue. Describe the problem instead, or share a sample file that contains no private information.</p>\n<h2>What this channel is for</h2>\n<ul>\n<li>Bug reports</li>\n<li>Tool requests and suggestions</li>\n<li>Questions about how a setting works</li>\n<li>Privacy questions about what leaves your device</li>\n</ul>\n<h2>What it is not</h2>\n<p>There is no account system, no ticket queue and no live chat. Issues are public. For how files are handled, read the <a href=\"/privacy.html\">privacy page</a>. For the rules of use, read the <a href=\"/terms.html\">terms</a>.</p>\n",
+ "terms": "\n<p class=\"answer\">PagiTools is a free website of PDF and image tools. There are no accounts. By using the site you agree to these terms.</p>\n<p><i>Last updated: 27 December 2026.</i></p>\n<h2>The service</h2>\n<p>PagiTools lets you run PDF and image tools in your browser, and two conversions — PDF to Word and Office to PDF — on a conversion server when that server is available. The site is provided free of charge, with no sign-up and no paid tier.</p>\n<h2>No accounts</h2>\n<p>You do not create an account. There is no password for the website and no personal profile.</p>\n<h2>Your files</h2>\n<p>Browser tools process files on your device. PDF to Word and Office to PDF send the chosen file to the conversion server, which deletes the temporary files after the job. You are responsible for the files you process and for having the right to use them. Do not use the tools to break the law or to process files you are not allowed to handle.</p>\n<h2>Availability</h2>\n<p>The site and the conversion API are provided as they are. They may be unavailable, rate-limited or changed. Browser tools can keep working offline after a first visit; the two server conversions cannot. There is no uptime guarantee.</p>\n<h2>No warranty</h2>\n<p>The tools are provided without warranty of any kind. Check every result before you rely on it, especially redaction, OCR, compression and format conversion. A converted or compressed file may not match the original layout exactly.</p>\n<h2>Limitation of liability</h2>\n<p>To the extent the law allows, the people who publish PagiTools are not liable for lost files, lost data, or any other loss that comes from using the site. Keep your own copies of important documents.</p>\n<h2>Acceptable use</h2>\n<p>Do not attempt to overload the conversion API, bypass its size or rate limits, or use it to distribute malware. Automated bulk use of the server conversions is not supported.</p>\n<h2>Open source</h2>\n<p>The site source is published at <a href=\"https://github.com/ameeralimahar/Bindery\">github.com/ameeralimahar/Bindery</a> under the AGPL-3.0 licence. MuPDF, which the PDF tools use, is also AGPL-3.0. The corresponding source for the published site is that repository.</p>\n<h2>Changes</h2>\n<p>These terms may be updated. The date at the top of this page is the latest revision. Continued use of the site after a change means you accept the updated terms.</p>\n<h2>Contact</h2>\n<p>Questions about these terms go to <a href=\"https://github.com/ameeralimahar/Bindery/issues\">GitHub issues</a>.</p>\n"
 }

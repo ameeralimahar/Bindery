@@ -20,3 +20,7 @@ site/shots*/
 site/final*/
 site/v[0-9]*/
 site/pages/
+
+# Backend test leftovers
+tests/_usage_test.sqlite
+tests/_log_test/

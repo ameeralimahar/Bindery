@@ -19,10 +19,10 @@ export const GET: APIRoute = ({ site }) => {
     '',
     `> ${seoContent.entity}`,
     '',
-    'Key facts: free; no account; the 21 browser tools process files in the ' +
-      'browser with WebAssembly; PDF to Word and Office to PDF use PagiTools\' ' +
-      'conversion API when it is available; works offline after the first visit ' +
-      'for the browser tools. ' +
+    'Key facts: free; no account; the 21 browser tools process files on the ' +
+      'visitor\'s device; PDF to Word and Office to PDF upload the file to ' +
+      'PagiTools\' conversion API, which deletes the temporary files after ' +
+      'conversion; browser tools work offline after the first visit. ' +
       `Source code: ${seoContent.repo}`,
     '',
     '## PDF tools',
@@ -44,6 +44,8 @@ export const GET: APIRoute = ({ site }) => {
     `- [Reference](${link('guide')}): page-range syntax, what each option does, setup for OCR and Office conversion.`,
     `- [About](${link('about')}): what PagiTools is and why it exists.`,
     `- [Privacy](${link('privacy')}): exactly what does and does not leave your device.`,
+    `- [Contact](${link('contact')}): GitHub issues; no published email address.`,
+    `- [Terms](${link('terms')}): terms of use for the free site.`,
     '',
     '## Conversion API tools',
     ...pdfTools

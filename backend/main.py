@@ -20,6 +20,7 @@ import threading
 import time
 import zipfile
 from collections import defaultdict, deque
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 import fitz  # PyMuPDF
@@ -29,10 +30,30 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
+from pydantic import BaseModel, Field
+
+from backend.usage import record as record_usage
 
 log = logging.getLogger("bindery")
 if not log.handlers:
     logging.basicConfig(level=logging.INFO)
+
+# Optional rotating file logs. Document contents are never written; handlers
+# already log tool names, timeouts and exception types only.
+_LOG_DIR = (os.environ.get("LOG_DIR") or "").strip()
+if _LOG_DIR:
+    Path(_LOG_DIR).mkdir(parents=True, exist_ok=True)
+    _file_handler = RotatingFileHandler(
+        Path(_LOG_DIR) / "pagitools.log",
+        maxBytes=512 * 1024,
+        backupCount=4,
+        encoding="utf-8",
+    )
+    _file_handler.setFormatter(
+        logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+    )
+    log.addHandler(_file_handler)
+    log.setLevel(logging.INFO)
 
 # Per-file default stays backward compatible with the desktop edition (100 MB).
 # Public docker-compose deployments override this to 25.
@@ -43,6 +64,7 @@ MAX_TOTAL_BYTES = MAX_TOTAL_UPLOAD_MB * 1024 * 1024
 MAX_FILES_PER_REQUEST = int(os.environ.get("MAX_FILES_PER_REQUEST", "20"))
 MAX_CONCURRENT_JOBS = max(1, int(os.environ.get("MAX_CONCURRENT_JOBS", "3")))
 RATE_LIMIT_PER_MIN = int(os.environ.get("RATE_LIMIT_PER_MIN", "20"))
+USAGE_RATE_LIMIT_PER_MIN = int(os.environ.get("USAGE_RATE_LIMIT_PER_MIN", "60"))
 LIBREOFFICE_TIMEOUT = int(os.environ.get("LIBREOFFICE_TIMEOUT", "120"))
 OCR_TIMEOUT = int(os.environ.get("OCR_TIMEOUT", "300"))
 PDF2DOCX_TIMEOUT = int(os.environ.get("PDF2DOCX_TIMEOUT", "120"))
@@ -306,6 +328,7 @@ class SlidingWindowLimiter:
 
 
 LIMITER = SlidingWindowLimiter(RATE_LIMIT_PER_MIN)
+USAGE_LIMITER = SlidingWindowLimiter(USAGE_RATE_LIMIT_PER_MIN)
 
 
 # ------------------------------------------------------------------- tools
@@ -1255,6 +1278,7 @@ async def run(tool: str, files: list[UploadFile] = File(...), options: str = For
     except Exception:
         log.exception("tool %s failed", tool)
         raise HTTPException(500, "The job failed")
+    record_usage(tool)
     if len(results) == 1:
         name, data = results[0]
         return Response(data, media_type="application/octet-stream",
@@ -1297,6 +1321,26 @@ async def thumbs(file: UploadFile = File(...), password: str = Form(""), start: 
     except Exception:
         log.exception("thumbnail render failed")
         raise HTTPException(400, "This file could not be read as a PDF")
+
+
+class UsageEvent(BaseModel):
+    tool: str = Field(min_length=1, max_length=40)
+
+
+@app.post("/api/usage")
+def usage_event(event: UsageEvent):
+    """Anonymous count ping from the website. Stores tool name and day only."""
+    tool = event.tool.strip()
+    if tool not in TOOLS:
+        raise HTTPException(400, "Unknown tool")
+    record_usage(tool)
+    return {"ok": True}
+
+
+@app.get("/api/usage")
+def usage_not_public():
+    """Usage totals stay on the server. There is no public stats page."""
+    raise HTTPException(404, "Not found")
 
 
 @app.get("/api/health")
@@ -1354,6 +1398,13 @@ async def rate_limit_jobs(request: Request, call_next):
     path = request.url.path
     if request.method == "POST" and (path.startswith("/api/run/") or path == "/api/thumbs"):
         if not LIMITER.allow(client_ip(request)):
+            return JSONResponse(
+                {"detail": "Too many requests"},
+                status_code=429,
+                headers={"Retry-After": "60"},
+            )
+    if request.method == "POST" and path == "/api/usage":
+        if not USAGE_LIMITER.allow(client_ip(request)):
             return JSONResponse(
                 {"detail": "Too many requests"},
                 status_code=429,

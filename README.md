@@ -51,7 +51,13 @@ On a 1 OCPU / 1 GB Oracle Cloud VM:
 docker compose up -d --build
 ```
 
-`docker-compose.yml` binds the API to `127.0.0.1:8000` only. Put Caddy in front with the sample in `deploy/Caddyfile` so `api.pagitools.com` and `api.bindery.work.gd` terminate TLS and proxy to that port during the domain transition. CORS allows `https://pagitools.com`, `https://www.pagitools.com`, `https://bindery.work.gd` and `https://www.bindery.work.gd`. The compose file sets upload, concurrency and rate-limit caps sized for that VM.
+`docker-compose.yml` binds the API to `127.0.0.1:8000` only. Put Caddy in front with the sample in `deploy/Caddyfile` so `api.pagitools.com` and `api.bindery.work.gd` terminate TLS and proxy to that port. The same Caddyfile permanently redirects `bindery.work.gd` and `www.bindery.work.gd` to the same path on `https://pagitools.com`. Those DNS names must point at the VM for the redirect to work. CORS allows `https://pagitools.com`, `https://www.pagitools.com`, `https://bindery.work.gd` and `https://www.bindery.work.gd`. The compose file sets upload, concurrency and rate-limit caps sized for that VM.
+
+The API can keep anonymous daily usage counts (tool name and count only) in a SQLite file on the `bindery-data` volume, and rotating error logs under `/data/logs`. Counts are not published. On the server:
+
+```
+docker compose exec api python -m backend.usage_stats
+```
 
 ## Tests
 

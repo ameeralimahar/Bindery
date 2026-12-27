@@ -118,5 +118,18 @@
     }
     return runRemote(id, files, opts, onProgress);
   };
+  /* Fire-and-forget anonymous count. A failed ping must never affect a job. */
+  Engine.noteUse = id => {
+    try {
+      const url = apiUrl("/api/usage");
+      if (Engine.mode === "browser" && !Engine.apiBase) return;
+      fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tool: id }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch { /* counting is optional */ }
+  };
   window.Engine = Engine;
 })();

@@ -73,6 +73,8 @@ export const GET: APIRoute = ({ site }) => {
 
   out.push('---', '', '# About', '', stripTags(seoContent.about), '');
   out.push('---', '', '# Privacy', '', stripTags(seoContent.privacy), '');
+  out.push('---', '', '# Contact', '', stripTags(seoContent.contact), '');
+  out.push('---', '', '# Terms', '', stripTags(seoContent.terms), '');
 
   return new Response(out.join('\n'), {
     headers: { 'Content-Type': 'text/plain; charset=utf-8' },
