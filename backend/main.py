@@ -8,6 +8,7 @@ import asyncio
 import difflib
 import html
 import io
+import ipaddress
 import logging
 import os
 import re
@@ -18,6 +19,7 @@ import sys
 import tempfile
 import threading
 import time
+import uuid
 import zipfile
 from collections import defaultdict, deque
 from logging.handlers import RotatingFileHandler
@@ -33,6 +35,8 @@ from PIL import Image
 from pydantic import BaseModel, Field
 
 from backend.usage import record as record_usage
+from backend import plus
+from backend.jobqueue import JobConflict, PriorityQueue, QueueFull
 
 log = logging.getLogger("bindery")
 if not log.handlers:
@@ -87,6 +91,7 @@ ALLOWED_ORIGINS = [
 
 JOBS = asyncio.Semaphore(MAX_CONCURRENT_JOBS)
 HEAVY = asyncio.Semaphore(1)
+PLUS_QUEUE = PriorityQueue(plus.queue_max())
 app = FastAPI(title="PDF Toolkit")
 
 
@@ -287,15 +292,69 @@ async def read_upload_limited(upload: UploadFile, max_bytes: int) -> bytes:
     return b"".join(chunks)
 
 
+def _parse_trusted_proxies() -> list:
+    raw = (os.environ.get("TRUSTED_PROXIES") or "").strip()
+    # Loopback, TestClient, and private Docker/bridge ranges. Caddy on the
+    # same host reaches the container through a private address.
+    defaults = [
+        "127.0.0.1/32",
+        "::1/128",
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "testclient",
+    ]
+    items = [p.strip() for p in raw.split(",") if p.strip()] if raw else defaults
+    nets = []
+    for item in items:
+        if item == "testclient":
+            nets.append(item)
+            continue
+        try:
+            nets.append(ipaddress.ip_network(item, strict=False))
+        except ValueError:
+            try:
+                nets.append(ipaddress.ip_network(item + "/32", strict=False))
+            except ValueError:
+                continue
+    return nets
+
+
+TRUSTED_PROXIES = _parse_trusted_proxies()
+
+
+def _peer_is_trusted(host: str) -> bool:
+    if not host:
+        return False
+    if host == "testclient":
+        return any(n == "testclient" for n in TRUSTED_PROXIES)
+    try:
+        addr = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    for net in TRUSTED_PROXIES:
+        if net == "testclient":
+            continue
+        if addr in net:
+            return True
+    return False
+
+
 def client_ip(request: Request) -> str:
-    real = (request.headers.get("x-real-ip") or "").strip()
-    if real:
-        return real.split(",")[0].strip()
-    forwarded = (request.headers.get("x-forwarded-for") or "").strip()
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    if request.client and request.client.host:
-        return request.client.host
+    """Return the visitor IP. Forwarded headers are used only behind a trusted proxy."""
+    peer = request.client.host if request.client and request.client.host else ""
+    if _peer_is_trusted(peer):
+        real = (request.headers.get("x-real-ip") or "").strip()
+        if real:
+            return real.split(",")[0].strip()
+        forwarded = (request.headers.get("x-forwarded-for") or "").strip()
+        if forwarded:
+            # Caddy is configured to overwrite this with the real client.
+            # If a chain is present, the left-most value is the original client
+            # only when every hop is trusted; Caddy now sends a single address.
+            return forwarded.split(",")[0].strip()
+    if peer:
+        return peer
     return "unknown"
 
 
@@ -329,6 +388,7 @@ class SlidingWindowLimiter:
 
 LIMITER = SlidingWindowLimiter(RATE_LIMIT_PER_MIN)
 USAGE_LIMITER = SlidingWindowLimiter(USAGE_RATE_LIMIT_PER_MIN)
+LICENSE_LIMITER = SlidingWindowLimiter(int(os.environ.get("PLUS_LICENSE_RATE_PER_MIN", "12")))
 
 
 # ------------------------------------------------------------------- tools
@@ -1228,8 +1288,61 @@ def list_tools():
     return {k: {kk: vv for kk, vv in v.items() if kk != "fn"} | {"id": k} for k, v in TOOLS.items()}
 
 
+def _license_key(request: Request) -> str:
+    return (request.headers.get("x-license-key") or "").strip()
+
+
+def _activation_id(request: Request) -> str:
+    return (request.headers.get("x-license-activation") or "").strip()
+
+
+def _device_id(request: Request) -> str:
+    raw = (request.headers.get("x-device-id") or "").strip()
+    if raw and re.fullmatch(r"[A-Za-z0-9._-]{8,80}", raw):
+        return raw
+    return ""
+
+
+def _job_id(request: Request) -> str:
+    raw = (request.headers.get("x-job-id") or "").strip()
+    if raw and re.fullmatch(r"[A-Za-z0-9._-]{8,80}", raw):
+        return raw
+    return uuid.uuid4().hex
+
+
+def _plus_error(status: int, code: str, message: str) -> HTTPException:
+    return HTTPException(status, {"code": code, "message": message})
+
+
+def _plus_access(request: Request) -> dict:
+    """Return Plus state for this request. Desktop edition never calls this path
+    unless PLUS_ENABLED is on, which the desktop launcher does not set."""
+    key = _license_key(request)
+    license_state = (
+        plus.check_license(key, _activation_id(request), _device_id(request))
+        if key
+        else {"ok": False, "reason": "missing"}
+    )
+    paid = bool(license_state.get("ok"))
+    ip_bucket = "ip:" + plus.hash_value(client_ip(request))
+    if paid:
+        bucket = "key:" + plus.hash_value("license:" + key)
+        limit = plus.paid_daily()
+    else:
+        bucket = ip_bucket
+        limit = plus.free_daily()
+    return {
+        "paid": paid,
+        "license": license_state,
+        "bucket": bucket,
+        "limit": limit,
+        "remaining": plus.remaining(bucket, limit),
+        "key_present": bool(key),
+    }
+
+
 @app.post("/api/run/{tool}")
-async def run(tool: str, files: list[UploadFile] = File(...), options: str = Form("{}")):
+async def run(tool: str, request: Request, files: list[UploadFile] = File(...), options: str = Form("{}")):
     import json
     t = TOOLS.get(tool)
     if not t:
@@ -1246,17 +1359,82 @@ async def run(tool: str, files: list[UploadFile] = File(...), options: str = For
     loaded = await _load_uploads(files)
     multi, lo, hi = t.get("multi", False), t.get("min", 1), t.get("max", MAX_FILES_PER_REQUEST)
     hi = min(hi, MAX_FILES_PER_REQUEST)
-    if len(loaded) < lo or len(loaded) > hi:
+    plus_on = plus.enabled() and tool in plus.SERVER_TOOLS
+    access = None
+    if plus_on:
+        access = await asyncio.to_thread(_plus_access, request)
+        if access["key_present"] and access["license"].get("reason") == "unavailable" and not access["paid"]:
+            if access["remaining"] <= 0:
+                raise _plus_error(
+                    503,
+                    "license_unavailable",
+                    "License check is temporarily unavailable. Try again in a few minutes.",
+                )
+        if not access["paid"] and len(loaded) > 1:
+            raise _plus_error(
+                402,
+                "batch_plus",
+                "Batch conversion for this tool is part of PagiTools Plus. Convert one file, or unlock Plus.",
+            )
+        if access["paid"] and len(loaded) > hi:
+            raise HTTPException(400, f"This tool needs {lo}-{hi if hi < MAX_FILES_PER_REQUEST else 'many'} file(s)")
+        if not access["paid"] and len(loaded) < lo:
+            raise HTTPException(400, f"This tool needs {lo}-1 file(s)")
+        if access["paid"] and len(loaded) < lo:
+            raise HTTPException(400, f"This tool needs {lo}-{hi if hi < MAX_FILES_PER_REQUEST else 'many'} file(s)")
+        if access["remaining"] < len(loaded):
+            if access["paid"]:
+                raise _plus_error(
+                    402,
+                    "plus_limit",
+                    "Today's Plus conversion limit is reached. Try again tomorrow.",
+                )
+            raise _plus_error(
+                402,
+                "free_limit",
+                "Today's free conversions are used up. Unlock PagiTools Plus to continue.",
+            )
+    elif len(loaded) < lo or len(loaded) > hi:
         raise HTTPException(400, f"This tool needs {lo}-{hi if hi < MAX_FILES_PER_REQUEST else 'many'} file(s)")
     def work():
         if multi:
             return t["fn"](loaded, opts)
         # batch mode: run the tool on each file independently
         return [r for item in loaded for r in t["fn"]([item], opts)]
+
+    reserved = 0
+    job_id = _job_id(request)
+    waiter = None
     try:
         # run in a worker thread so one long job never freezes other visitors;
         # the semaphore caps how many jobs run at once, and HEAVY ensures only
         # one LibreOffice / OCR / pdf2docx conversion runs at a time.
+        if plus_on and access is not None:
+            reserved = len(loaded)
+            if not plus.reserve(access["bucket"], reserved, access["limit"]):
+                reserved = 0
+                if access["paid"]:
+                    raise _plus_error(
+                        402,
+                        "plus_limit",
+                        "Today's Plus conversion limit is reached. Try again tomorrow.",
+                    )
+                raise _plus_error(
+                    402,
+                    "free_limit",
+                    "Today's free conversions are used up. Unlock PagiTools Plus to continue.",
+                )
+            try:
+                waiter = await asyncio.wait_for(
+                    PLUS_QUEUE.acquire(job_id, access["paid"]),
+                    timeout=plus.queue_wait_seconds(),
+                )
+            except asyncio.TimeoutError:
+                raise _plus_error(
+                    503,
+                    "queue_timeout",
+                    "The conversion queue is taking too long. Please try again in a minute.",
+                )
         async with JOBS:
             if tool in HEAVY_TOOLS:
                 async with HEAVY:
@@ -1264,25 +1442,62 @@ async def run(tool: str, files: list[UploadFile] = File(...), options: str = For
             else:
                 results = await asyncio.to_thread(work)
     except HTTPException:
+        if reserved and access is not None:
+            plus.refund(access["bucket"], reserved)
+        raise
+    except JobConflict:
+        if reserved and access is not None:
+            plus.refund(access["bucket"], reserved)
+        raise _plus_error(409, "job_conflict", "That conversion is already queued.")
+    except QueueFull:
+        if reserved and access is not None:
+            plus.refund(access["bucket"], reserved)
+        raise _plus_error(
+            503,
+            "queue_full",
+            "The conversion queue is full. Please wait a minute and try again.",
+        )
+    except asyncio.CancelledError:
+        if reserved and access is not None:
+            plus.refund(access["bucket"], reserved)
         raise
     except ValueError as e:
+        if reserved and access is not None:
+            plus.refund(access["bucket"], reserved)
         raise HTTPException(400, str(e))
     except (pikepdf.PdfError, fitz.FileDataError, fitz.EmptyFileError):
+        if reserved and access is not None:
+            plus.refund(access["bucket"], reserved)
         raise HTTPException(400, "One of the files is not a valid PDF, or is damaged")
     except subprocess.TimeoutExpired:
+        if reserved and access is not None:
+            plus.refund(access["bucket"], reserved)
         log.exception("tool %s timed out", tool)
         raise HTTPException(504, "The conversion timed out")
     except subprocess.CalledProcessError:
+        if reserved and access is not None:
+            plus.refund(access["bucket"], reserved)
         log.exception("tool %s conversion failed", tool)
         raise HTTPException(500, "Conversion failed")
     except Exception:
+        if reserved and access is not None:
+            plus.refund(access["bucket"], reserved)
         log.exception("tool %s failed", tool)
         raise HTTPException(500, "The job failed")
+    finally:
+        if waiter is not None:
+            await PLUS_QUEUE.release(waiter)
     record_usage(tool)
+    extra = {}
+    if plus_on and access is not None:
+        extra["X-Plus-Remaining"] = str(plus.remaining(access["bucket"], access["limit"]))
+        extra["X-Plus-Paid"] = "1" if access["paid"] else "0"
     if len(results) == 1:
         name, data = results[0]
+        headers = _download_headers(name)
+        headers.update(extra)
         return Response(data, media_type="application/octet-stream",
-                        headers=_download_headers(name))
+                        headers=headers)
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         seen = {}
@@ -1290,8 +1505,10 @@ async def run(tool: str, files: list[UploadFile] = File(...), options: str = For
             safe = sanitize_filename(name)
             seen[safe] = seen.get(safe, 0) + 1
             z.writestr(safe if seen[safe] == 1 else f"{seen[safe]}_{safe}", data)
+    headers = _download_headers("result.zip")
+    headers.update(extra)
     return Response(buf.getvalue(), media_type="application/zip",
-                    headers=_download_headers("result.zip"))
+                    headers=headers)
 
 
 @app.post("/api/thumbs")
@@ -1346,6 +1563,39 @@ def usage_not_public():
 @app.get("/api/health")
 def health():
     return {"ok": True}
+
+
+@app.get("/api/plus")
+def plus_config():
+    """Public Plus configuration. enabled=false keeps the current free API."""
+    return plus.public_config()
+
+
+@app.get("/api/plus/status")
+async def plus_status(request: Request):
+    if not plus.enabled():
+        return {"enabled": False}
+    access = await asyncio.to_thread(_plus_access, request)
+    license_info = access["license"]
+    return {
+        "enabled": True,
+        "paid": access["paid"],
+        "remaining": access["remaining"],
+        "limit": access["limit"],
+        "freeDaily": plus.free_daily(),
+        "plusDaily": plus.paid_daily(),
+        "license": license_info.get("reason") if access["key_present"] else "missing",
+        "activationId": license_info.get("activation_id") or "",
+    }
+
+
+@app.get("/api/queue/{job_id}")
+def queue_status(job_id: str):
+    if not plus.enabled():
+        raise HTTPException(404, "Not found")
+    if not re.fullmatch(r"[A-Za-z0-9._-]{8,80}", job_id or ""):
+        raise HTTPException(400, "Bad job id")
+    return PLUS_QUEUE.snapshot(job_id)
 
 
 @app.get("/edition.json")
@@ -1403,6 +1653,19 @@ async def rate_limit_jobs(request: Request, call_next):
                 status_code=429,
                 headers={"Retry-After": "60"},
             )
+    if (
+        request.headers.get("x-license-key")
+        and (
+            (request.method == "GET" and path == "/api/plus/status")
+            or (request.method == "POST" and path.startswith("/api/run/"))
+        )
+    ):
+        if not LICENSE_LIMITER.allow(client_ip(request)):
+            return JSONResponse(
+                {"detail": "Too many license checks"},
+                status_code=429,
+                headers={"Retry-After": "60"},
+            )
     if request.method == "POST" and path == "/api/usage":
         if not USAGE_LIMITER.allow(client_ip(request)):
             return JSONResponse(
@@ -1421,7 +1684,7 @@ app.add_middleware(
     allow_credentials=False,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
-    expose_headers=["X-Filename", "Content-Disposition"],
+    expose_headers=["X-Filename", "Content-Disposition", "X-Plus-Remaining", "X-Plus-Paid"],
 )
 
 

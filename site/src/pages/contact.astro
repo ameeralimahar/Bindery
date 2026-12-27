@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { seoContent } from '../data/tools';
+import { SUPPORT_EMAIL } from '../config';
 import '../styles/content.css';
 
 const site = 'https://pagitools.com';
@@ -23,7 +24,7 @@ const schema = [
 
 <Base
   title="Contact - PagiTools"
-  description="How to contact PagiTools. There is no published email address; questions and bug reports go to GitHub issues."
+  description={`How to contact PagiTools. Email ${SUPPORT_EMAIL} for questions, bug reports and Plus billing.`}
   path="contact.html"
   schema={schema}
 >
@@ -38,7 +39,7 @@ const schema = [
   </div>
 
   <div class="wrap-narrow page-body">
-    <div class="content" set:html={seoContent.contact} />
+    <div class="content" set:html={seoContent.contact.replaceAll('support@pagitools.com', SUPPORT_EMAIL)} />
   </div>
 </Base>
 

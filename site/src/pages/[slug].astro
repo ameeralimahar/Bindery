@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import ToolWorkspace from '../components/ToolWorkspace.astro';
 import { seoContent, byId, relatedToolsFor, API_MAX_UPLOAD_MB, type Tool } from '../data/tools';
+import { PLUS_BUILD_ENABLED } from '../config';
 import '../styles/content.css';
 import '../styles/workspace.css';
 
@@ -56,6 +57,18 @@ let relatedGuides: { slug: string; title: string }[] = [];
 
 if (props.kind === 'tool') {
   tool = byId(props.toolId)!;
+  if (PLUS_BUILD_ENABLED && tool.desktopOnly) {
+    tool = {
+      ...tool,
+      faq: [
+        ...tool.faq,
+        {
+          q: 'Is there a daily limit?',
+          a: 'Yes, when PagiTools Plus is enabled. Each visitor gets 3 free conversions a day for this tool. Plus raises the fair-use cap to 100 a day, unlocks batch conversion, and gives paid jobs priority in the queue. The 28 browser tools stay unlimited.',
+        },
+      ],
+    };
+  }
   related = relatedToolsFor(tool.id);
 
   relatedGuides = (toolGuides[tool.id] ?? []).map((s) => ({

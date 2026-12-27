@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { pdfTools, imageTools, seoContent } from '../data/tools';
+import { PLUS_BUILD_ENABLED, SUPPORT_EMAIL } from '../config';
 
 /* llms.txt: a compact, link-first summary for assistants that look for one.
    Generated from the same catalogue as the pages, so it cannot list a tool
@@ -19,10 +20,9 @@ export const GET: APIRoute = ({ site }) => {
     '',
     `> ${seoContent.entity}`,
     '',
-    'Key facts: free; no account; the 21 browser tools process files on the ' +
-      'visitor\'s device; PDF to Word and Office to PDF upload the file to ' +
-      'PagiTools\' conversion API, which deletes the temporary files after ' +
-      'conversion; browser tools work offline after the first visit. ' +
+    (PLUS_BUILD_ENABLED
+      ? 'Key facts: the 28 browser tools are free, unlimited, and process files on the visitor\'s device; PDF to Word and Office to PDF upload the file to PagiTools\' conversion API, which deletes the temporary files after conversion; those two server tools have a free daily allowance and an optional PagiTools Plus plan; browser tools work offline after the first visit. '
+      : 'Key facts: free; no account; the 28 browser tools process files on the visitor\'s device; PDF to Word and Office to PDF upload the file to PagiTools\' conversion API, which deletes the temporary files after conversion; browser tools work offline after the first visit. ') +
       `Source code: ${seoContent.repo}`,
     '',
     '## PDF tools',
@@ -44,8 +44,11 @@ export const GET: APIRoute = ({ site }) => {
     `- [Reference](${link('guide')}): page-range syntax, what each option does, setup for OCR and Office conversion.`,
     `- [About](${link('about')}): what PagiTools is and why it exists.`,
     `- [Privacy](${link('privacy')}): exactly what does and does not leave your device.`,
-    `- [Contact](${link('contact')}): GitHub issues; no published email address.`,
-    `- [Terms](${link('terms')}): terms of use for the free site.`,
+    `- [Contact](${link('contact')}): ${SUPPORT_EMAIL}.`,
+    `- [Terms](${link('terms')}): terms of use for the site.`,
+    ...(PLUS_BUILD_ENABLED
+      ? [`- [Pricing](${link('pricing')}): PagiTools Plus plans and license-key unlock.`]
+      : []),
     '',
     '## Conversion API tools',
     ...pdfTools

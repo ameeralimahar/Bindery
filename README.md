@@ -21,7 +21,7 @@ npm run build
 
 **Hugging Face static Space** — double-click `deploy_space.bat`. It builds `site/` and uploads `site/dist`.
 
-**Cloudflare Pages / Netlify** — connect the repo, build command `cd site && npm ci && npm run build`, publish directory `site/dist`.
+**Cloudflare Pages / Netlify** — connect the repo, build command `cd site && npm ci && npm run build`, publish directory `site/dist`. Optional build variables: `PUBLIC_PLUS_ENABLED=true` to sell Plus, and `PUBLIC_SUPPORT_EMAIL` to override `support@pagitools.com`. Leave `PUBLIC_PLUS_ENABLED` unset to keep the current free site. See `docs/plus.md`.
 
 Canonical links and the sitemap use `https://pagitools.com`. All in-app paths stay relative, so the site also works at a domain root or in a sub-folder.
 
@@ -43,7 +43,7 @@ Docker (full image with Tesseract and LibreOffice): `docker build -t bindery . &
 
 ## Public API on a small VM
 
-The static site at `https://pagitools.com` keeps the 21 browser tools on-device. PDF to Word and Office to PDF call `https://api.pagitools.com` when `site/public/edition.json` sets `apiBase`.
+The static site at `https://pagitools.com` keeps the 28 browser tools on-device. PDF to Word and Office to PDF call `https://api.pagitools.com` when `site/public/edition.json` sets `apiBase`.
 
 On a 1 OCPU / 1 GB Oracle Cloud VM:
 
@@ -52,6 +52,8 @@ docker compose up -d --build
 ```
 
 `docker-compose.yml` binds the API to `127.0.0.1:8000` only. Put Caddy in front with the sample in `deploy/Caddyfile` so `api.pagitools.com` and `api.bindery.work.gd` terminate TLS and proxy to that port. The same Caddyfile permanently redirects `bindery.work.gd` and `www.bindery.work.gd` to the same path on `https://pagitools.com`. Those DNS names must point at the VM for the redirect to work. CORS allows `https://pagitools.com`, `https://www.pagitools.com`, `https://bindery.work.gd` and `https://www.bindery.work.gd`. The compose file sets upload, concurrency and rate-limit caps sized for that VM.
+
+PagiTools Plus is optional and off by default. Setup for Polar products, license keys, every config value, and how to turn the paid tier on is in [`docs/plus.md`](docs/plus.md). The support address is `support@pagitools.com` unless `PUBLIC_SUPPORT_EMAIL` is set at build time.
 
 The API can keep anonymous daily usage counts (tool name and count only) in a SQLite file on the `bindery-data` volume, and rotating error logs under `/data/logs`. Counts are not published. On the server:
 
@@ -64,6 +66,7 @@ docker compose exec api python -m backend.usage_stats
 ```
 node tests/run.mjs
 python tests/test_backend.py
+python tests/test_plus.py
 python tools/check_seo.py
 cd site && npm ci && npm run build && npm run test:pages && npm run test:images
 ```

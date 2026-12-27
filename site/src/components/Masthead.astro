@@ -1,5 +1,6 @@
 ---
 import Logo from './Logo.astro';
+import { PLUS_BUILD_ENABLED } from '../config';
 
 const path = Astro.url.pathname;
 const current = (match: string) =>
@@ -12,6 +13,7 @@ const links = [
   { href: '/image-tools.html', label: 'Image tools' },
   { href: '/guides.html', label: 'Guides' },
   { href: '/about.html', label: 'About' },
+  ...(PLUS_BUILD_ENABLED ? [{ href: '/pricing.html', label: 'Pricing' }] : []),
 ];
 ---
 

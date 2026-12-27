@@ -28,6 +28,10 @@ api.pagitools.com, api.bindery.work.gd {
 
 	# OCR can run up to 300s; leave a little headroom above that.
 	reverse_proxy 127.0.0.1:8000 {
+		# Overwrite client-supplied forwarding headers so a visitor cannot
+		# spoof another address. The API trusts these only from the local proxy.
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
 		transport http {
 			dial_timeout 10s
 			response_header_timeout 360s

@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { landingTools, seoContent } from '../data/tools';
+import { PLUS_BUILD_ENABLED } from '../config';
 
 /* Hand-generated rather than using @astrojs/sitemap.
 
@@ -145,6 +146,16 @@ export const GET: APIRoute = ({ site }) => {
       changefreq: 'yearly',
       sources: ['site/src/pages/terms.astro', 'site/src/data/seo.json', ...SHARED_SOURCES],
     },
+    ...(PLUS_BUILD_ENABLED
+      ? [
+          {
+            loc: `${base}/pricing.html`,
+            priority: 0.6,
+            changefreq: 'monthly',
+            sources: ['site/src/pages/pricing.astro', ...SHARED_SOURCES],
+          },
+        ]
+      : []),
     ...landingTools.map((t) => ({
       loc: `${base}/${t.slug}.html`,
       priority: 0.8,

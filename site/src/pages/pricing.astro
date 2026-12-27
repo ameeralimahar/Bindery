@@ -1,0 +1,409 @@
+---
+import Base from '../layouts/Base.astro';
+import { PLUS_BUILD_ENABLED, SUPPORT_EMAIL, SUPPORT_MAILTO } from '../config';
+import '../styles/content.css';
+
+const site = 'https://pagitools.com';
+
+const schema = PLUS_BUILD_ENABLED
+  ? [
+      {
+        '@type': 'Product',
+        name: 'PagiTools Plus',
+        description:
+          'Higher daily limits, batch conversion and queue priority for PDF to Word and Office to PDF.',
+        brand: { '@id': `${site}/#org` },
+        offers: [
+          {
+            '@type': 'Offer',
+            name: '7-day pass',
+            price: '5',
+            priceCurrency: 'USD',
+            url: `${site}/pricing.html`,
+          },
+          {
+            '@type': 'Offer',
+            name: 'Monthly',
+            price: '5',
+            priceCurrency: 'USD',
+            url: `${site}/pricing.html`,
+          },
+          {
+            '@type': 'Offer',
+            name: 'Yearly',
+            price: '36',
+            priceCurrency: 'USD',
+            url: `${site}/pricing.html`,
+          },
+        ],
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${site}/` },
+          { '@type': 'ListItem', position: 2, name: 'Pricing', item: `${site}/pricing.html` },
+        ],
+      },
+    ]
+  : [];
+---
+
+<Base
+  title="PagiTools Plus pricing"
+  description="PagiTools Plus: 7-day pass $5, monthly $5, or yearly $36. Browser tools stay free. Unlock with a license key, no account."
+  path="pricing.html"
+  schema={schema}
+  noindex={!PLUS_BUILD_ENABLED}
+>
+  <div class="wrap-narrow pricing-body">
+    <div class="page-head">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Home</a></li>
+        <li aria-current="page">Pricing</li>
+      </ol>
+    </nav>
+    <h1>PagiTools Plus</h1>
+    <p class="lede">
+      The 28 browser tools stay free and unlimited. Plus raises the daily
+      limit on PDF to Word and Office to PDF, unlocks batch conversion for
+      those two tools, and puts paid jobs ahead of free jobs in the server queue.
+    </p>
+    </div>
+    {
+      !PLUS_BUILD_ENABLED && (
+        <p class="banner-note">
+          PagiTools Plus is not on sale yet. Every tool on this site still works
+          as it does today.
+        </p>
+      )
+    }
+
+    <div class="price-grid">
+      <article class="price-card">
+        <p class="price-kicker">7-day pass</p>
+        <p class="price-amount">$5</p>
+        <p class="price-note">One-time. The license key expires after 7 days.</p>
+        <a class="btn blue checkout" data-plan="week" href="#enter-key">Buy 7-day pass</a>
+      </article>
+      <article class="price-card featured">
+        <p class="price-kicker">Monthly</p>
+        <p class="price-amount">$5<span>/month</span></p>
+        <p class="price-note">Renews each month until you cancel in Polar.</p>
+        <a class="btn blue checkout" data-plan="month" href="#enter-key">Buy monthly</a>
+      </article>
+      <article class="price-card">
+        <p class="price-kicker">Yearly</p>
+        <p class="price-amount">$36<span>/year</span></p>
+        <p class="price-note">$3 a month, billed once a year. Renews until cancelled.</p>
+        <a class="btn blue checkout" data-plan="year" href="#enter-key">Buy yearly</a>
+      </article>
+    </div>
+
+    <section class="content compare">
+      <h2>What stays free</h2>
+      <ul>
+        <li>All 28 browser tools, including batch processing, with no daily limit.</li>
+        <li>PDF to Word and Office to PDF: 3 free conversions per visitor per day, 25 MB per file.</li>
+        <li>No account. Browser tools still run on your device.</li>
+      </ul>
+      <h2>What Plus adds</h2>
+      <ul>
+        <li>Up to 100 server conversions per day.</li>
+        <li>Batch conversion for PDF to Word and Office to PDF, returned as a zip.</li>
+        <li>Priority over free jobs in the conversion queue.</li>
+      </ul>
+    </section>
+
+    <section class="key-panel" id="enter-key">
+      <h2>Enter your license key</h2>
+      <p>
+        After checkout, Polar shows the key in the customer portal. Paste it
+        once. It stays in this browser and is sent only with PDF to Word and
+        Office to PDF jobs.
+      </p>
+      <form id="plus-key-form">
+        <label for="plus-key">License key</label>
+        <input id="plus-key" name="key" type="text" autocomplete="off" spellcheck="false" />
+        <div class="key-actions">
+          <button class="btn blue" type="submit">Save key</button>
+          <button class="btn ghost" type="button" id="plus-key-clear" hidden>Remove key from this browser</button>
+        </div>
+      </form>
+      <p id="plus-key-status" class="key-status" role="status"></p>
+    </section>
+
+    <p class="small-note">
+      Polar handles payment, receipts, renewals and cancellations. Questions:
+      <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>.
+      Read the <a href="/terms.html">terms</a> and <a href="/privacy.html">privacy page</a>.
+    </p>
+  </div>
+</Base>
+
+<style>
+  .pricing-body {
+    padding-bottom: clamp(3rem, 7vw, 6rem);
+  }
+
+  .pricing-body .page-head {
+    padding-inline: 0;
+    padding-top: clamp(2rem, 4vw, 3.2rem);
+    padding-bottom: 1.2rem;
+  }
+
+  .pricing-body h2,
+  .key-panel h2,
+  .compare h2 {
+    font-size: var(--t-lg);
+    margin-top: 0;
+  }
+
+  .banner-note {
+    background: color-mix(in srgb, var(--hi) 30%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--hi) 55%, var(--border));
+    color: var(--fg);
+    padding: 0.9rem 1.1rem;
+    border-radius: var(--r-md);
+    margin-bottom: 1.4rem;
+  }
+
+  .price-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.9rem;
+    margin: 0.4rem 0 1.6rem;
+  }
+
+  .price-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 1.3rem 1.2rem 1.4rem;
+    box-shadow: var(--e-1);
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .price-card.featured {
+    border-color: var(--blue);
+    box-shadow: var(--e-2);
+  }
+
+  .price-kicker {
+    font-size: var(--t-sm);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fg-soft);
+  }
+
+  .price-amount {
+    font-family: var(--display);
+    font-size: var(--t-xl);
+    color: var(--fg);
+    line-height: 1;
+  }
+
+  .price-amount span {
+    font-size: var(--t-sm);
+    color: var(--fg-soft);
+    margin-left: 0.2rem;
+  }
+
+  .price-note {
+    color: var(--fg-soft);
+    font-size: var(--t-sm);
+    flex: 1;
+  }
+
+  .compare {
+    margin-bottom: 1.4rem;
+  }
+
+  .compare h2 + ul {
+    margin-top: 0.6rem;
+  }
+
+  .compare h2:nth-of-type(2) {
+    margin-top: 1.3rem;
+  }
+
+  .key-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 1.3rem 1.2rem 1.4rem;
+  }
+
+  .key-panel h2 {
+    margin-bottom: 0.5rem;
+  }
+
+  .key-panel p,
+  .small-note {
+    color: var(--fg-soft);
+  }
+
+  .key-panel label {
+    display: block;
+    font-weight: 650;
+    margin: 1rem 0 0.4rem;
+    color: var(--fg);
+  }
+
+  .key-panel input {
+    width: 100%;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--fg);
+    border-radius: var(--r-md);
+    padding: 0.75rem 0.9rem;
+    font: inherit;
+  }
+
+  .key-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    margin-top: 0.9rem;
+  }
+
+  .key-status {
+    margin-top: 0.8rem;
+    color: var(--fg);
+    min-height: 1.4em;
+  }
+
+  .small-note {
+    margin-top: 1.4rem;
+    font-size: var(--t-sm);
+  }
+
+  .small-note a,
+  .key-panel a {
+    color: var(--blue);
+  }
+
+  @media (max-width: 800px) {
+    .price-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<script>
+  const KEY = 'pagitools-plus-key';
+  const form = document.getElementById('plus-key-form') as HTMLFormElement | null;
+  const input = document.getElementById('plus-key') as HTMLInputElement | null;
+  const status = document.getElementById('plus-key-status');
+  const clearBtn = document.getElementById('plus-key-clear') as HTMLButtonElement | null;
+  const showClear = (on: boolean) => {
+    if (clearBtn) clearBtn.hidden = !on;
+  };
+
+  const setStatus = (text: string) => {
+    if (status) status.textContent = text;
+  };
+
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved && input) input.value = saved;
+    showClear(Boolean(saved));
+    if (saved) setStatus('A license key is saved in this browser.');
+  } catch {}
+
+  const apiBase = async () => {
+    try {
+      const edition = await fetch('/edition.json', { cache: 'no-store' }).then((r) => r.json());
+      return String(edition.apiBase || '').replace(/\/$/, '');
+    } catch {
+      return '';
+    }
+  };
+
+  const refreshCheckout = async () => {
+    const base = await apiBase();
+    if (!base) return;
+    try {
+      const cfg = await fetch(base + '/api/plus').then((r) => r.json());
+      if (!cfg?.enabled) return;
+      document.querySelectorAll<HTMLAnchorElement>('a.checkout').forEach((a) => {
+        const plan = a.dataset.plan as 'week' | 'month' | 'year';
+        const href = cfg.checkout?.[plan];
+        if (href) {
+          a.href = href;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+        }
+      });
+    } catch {}
+  };
+
+  refreshCheckout();
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const key = (input?.value || '').trim();
+    if (!key) {
+      setStatus('Paste the license key from Polar.');
+      return;
+    }
+    try {
+      localStorage.setItem(KEY, key);
+      showClear(true);
+    } catch {
+      setStatus('This browser blocked local storage, so the key could not be saved.');
+      return;
+    }
+    const base = await apiBase();
+    if (!base) {
+      setStatus('Key saved in this browser.');
+      return;
+    }
+    try {
+      let device = '';
+      try {
+        device = localStorage.getItem('pagitools-plus-device') || '';
+        if (!device) {
+          device = crypto.randomUUID();
+          localStorage.setItem('pagitools-plus-device', device);
+        }
+      } catch {}
+      const headers: Record<string, string> = { 'X-License-Key': key };
+      if (device) headers['X-Device-Id'] = device;
+      const savedAct = (() => { try { return localStorage.getItem('pagitools-plus-activation') || ''; } catch { return ''; } })();
+      if (savedAct) headers['X-License-Activation'] = savedAct;
+      const r = await fetch(base + '/api/plus/status', { headers });
+      const j = await r.json();
+      if (j.activationId) {
+        try { localStorage.setItem('pagitools-plus-activation', j.activationId); } catch {}
+      }
+      if (!j.enabled) {
+        setStatus('Key saved. Plus is not enabled on the conversion API yet.');
+        return;
+      }
+      if (j.paid) setStatus('Plus is unlocked on this browser.');
+      else if (j.license === 'expired') setStatus('This key has expired.');
+      else if (j.license === 'revoked') setStatus('This key has been revoked.');
+      else if (j.license === 'unavailable')
+        setStatus('The license check is temporarily unavailable. The key is saved; try again shortly.');
+      else if (j.license === 'activation_limit')
+        setStatus('This key is already active on the maximum number of browsers.');
+      else setStatus('This key is not valid.');
+    } catch {
+      setStatus('Key saved. The conversion API could not be reached to check it.');
+    }
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    try {
+      localStorage.removeItem(KEY);
+      localStorage.removeItem('pagitools-plus-activation');
+    } catch {}
+    if (input) input.value = '';
+    showClear(false);
+    setStatus('The key was removed from this browser.');
+  });
+</script>

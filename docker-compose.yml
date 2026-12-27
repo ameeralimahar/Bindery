@@ -6,6 +6,10 @@ services:
     mem_limit: 768m
     pids_limit: 128
     restart: unless-stopped
+    # Optional uncommitted file on the VM. Missing file is fine; Plus stays off.
+    env_file:
+      - path: plus.env
+        required: false
     environment:
       MAX_CONCURRENT_JOBS: "1"
       MAX_UPLOAD_MB: "25"
@@ -17,6 +21,7 @@ services:
       OCR_TIMEOUT: "300"
       PDF2DOCX_TIMEOUT: "120"
       USAGE_DB: "/data/usage.sqlite"
+      PLUS_DB: "/data/plus.sqlite"
       LOG_DIR: "/data/logs"
     volumes:
       - bindery-data:/data

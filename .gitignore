@@ -4,6 +4,7 @@ __pycache__/
 *.pyc
 .env
 .env.*
+plus.env
 *.log
 .DS_Store
 Thumbs.db
@@ -24,3 +25,6 @@ site/pages/
 # Backend test leftovers
 tests/_usage_test.sqlite
 tests/_log_test/
+tests/_usage_plus_test.sqlite
+tests/_plus_test.sqlite
+tests/_log_plus_test/

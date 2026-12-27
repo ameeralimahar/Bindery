@@ -252,6 +252,24 @@
   border: 0;
 }
 
+.plus-upgrade {
+  scroll-margin-top: 6rem;
+}
+
+.plus-upgrade p {
+  margin: 0.45rem 0 0;
+  color: var(--fg);
+}
+
+.plus-upgrade .btn {
+  margin-top: 0.35rem;
+}
+
+#plus-allowance a {
+  color: var(--blue);
+  font-weight: 650;
+}
+
 /* ---- drop zone ------------------------------------------------------ */
 
 .dz {

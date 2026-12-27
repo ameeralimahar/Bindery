@@ -1,5 +1,6 @@
 ---
 import Logo from './Logo.astro';
+import { PLUS_BUILD_ENABLED } from '../config';
 
 const year = new Date().getFullYear();
 
@@ -33,6 +34,7 @@ const columns = [
       { href: '/guide.html', label: 'Reference' },
       { href: '/guide.html#ranges', label: 'Page ranges' },
       { href: '/about.html', label: 'About' },
+      ...(PLUS_BUILD_ENABLED ? [{ href: '/pricing.html', label: 'Pricing' }] : []),
       { href: '/privacy.html', label: 'Privacy' },
       { href: '/contact.html', label: 'Contact' },
       { href: '/terms.html', label: 'Terms' },

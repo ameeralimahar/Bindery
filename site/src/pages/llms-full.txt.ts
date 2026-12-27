@@ -1,5 +1,7 @@
 import type { APIRoute } from 'astro';
 import { landingTools, seoContent } from '../data/tools';
+import { privacyHtml, termsHtml, withSupportEmail } from '../data/plusLegal';
+import { PLUS_BUILD_ENABLED, SUPPORT_EMAIL } from '../config';
 
 /* llms-full.txt: the same catalogue as llms.txt but with the full written
    copy inline, for assistants that would rather read one document than
@@ -71,10 +73,13 @@ export const GET: APIRoute = ({ site }) => {
     out.push('');
   }
 
-  out.push('---', '', '# About', '', stripTags(seoContent.about), '');
-  out.push('---', '', '# Privacy', '', stripTags(seoContent.privacy), '');
-  out.push('---', '', '# Contact', '', stripTags(seoContent.contact), '');
-  out.push('---', '', '# Terms', '', stripTags(seoContent.terms), '');
+  out.push('---', '', '# About', '', stripTags(withSupportEmail(seoContent.about)), '');
+  out.push('---', '', '# Privacy', '', stripTags(privacyHtml(seoContent.privacy)), '');
+  out.push('---', '', '# Contact', '', stripTags(withSupportEmail(seoContent.contact)), '');
+  out.push('---', '', '# Terms', '', stripTags(termsHtml(seoContent.terms)), '');
+  if (PLUS_BUILD_ENABLED) {
+    out.push('---', '', '# Pricing', '', `PagiTools Plus: 7-day pass $5, monthly $5, yearly $36. Support: ${SUPPORT_EMAIL}.`, '');
+  }
 
   return new Response(out.join('\n'), {
     headers: { 'Content-Type': 'text/plain; charset=utf-8' },

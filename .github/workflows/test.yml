@@ -44,6 +44,7 @@ jobs:
         run: |
           pip install uvicorn python-multipart httpx
           python tests/test_backend.py
+          python tests/test_plus.py
 
   # Build the Astro site and drive it in a real browser. The image engine is
   # built entirely on OffscreenCanvas and the browser's own codecs, so there
