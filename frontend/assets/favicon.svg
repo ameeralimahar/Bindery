@@ -1,8 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="9.50 62.00 589.00 589.00" fill="none" aria-hidden="true">
   <style>
-    .n{fill:#01193c}
-    .t{fill:#01b1b8}
-    @media (prefers-color-scheme: dark){.n{fill:#f4f7fb}}
+    .n{fill:#0a1033}
+    .t{fill:#4733f0}
+    @media (prefers-color-scheme: dark){
+      .n{fill:#ffffff}
+      .t{fill:#8d98ff}
+    }
   </style>
   <g transform="translate(0 724) scale(0.1 -0.1)">
     <path class="n" d="M2208 5600 c-148 -26 -268 -89 -379 -200 -80 -79 -91 -95 -153 -222

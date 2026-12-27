@@ -639,6 +639,64 @@ async function withPage(viewport, fn) {
 }
 
 {
+  async function headerLayout(p) {
+    return p.evaluate(() => {
+      const box = (sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right, width: r.width, height: r.height };
+      };
+      return {
+        vw: window.innerWidth,
+        logo: box('.masthead .logo'),
+        wordmark: box('.masthead .logo-full svg'),
+        theme: box('.masthead .theme-toggle'),
+        menu: box('.masthead .menu-toggle'),
+        overflowX: document.documentElement.scrollWidth > window.innerWidth + 1,
+      };
+    });
+  }
+
+  for (const viewport of [
+    { width: 390, height: 844, label: '390' },
+    { width: 320, height: 720, label: '320' },
+  ]) {
+    const errs = await withPage(viewport, async (p) => {
+      for (const path of ['index.html', 'tool.html?id=merge']) {
+        await p.goto(`http://127.0.0.1:4399/${path}`, { waitUntil: 'networkidle' });
+        const layout = await headerLayout(p);
+        const { logo, wordmark, theme, menu, vw } = layout;
+        if (!logo || !wordmark || !theme || !menu) {
+          uxErrs.push(`${viewport.label} ${path}: mobile header controls are missing`);
+          continue;
+        }
+        if (wordmark.width < 80)
+          uxErrs.push(`${viewport.label} ${path}: full PAGITOOLS wordmark is not visible`);
+        if (logo.left > 40)
+          uxErrs.push(`${viewport.label} ${path}: logo is not on the left`);
+        if (theme.left < logo.right + 8)
+          uxErrs.push(`${viewport.label} ${path}: theme toggle is not clear of the logo`);
+        const gap = menu.left - theme.right;
+        if (gap < 0 || gap > 24)
+          uxErrs.push(
+            `${viewport.label} ${path}: theme toggle is not beside the menu button (gap ${Math.round(gap)}px)`
+          );
+        if (theme.left < vw * 0.5)
+          uxErrs.push(`${viewport.label} ${path}: theme toggle is not on the right side of the header`);
+        if (vw - menu.right > 40)
+          uxErrs.push(`${viewport.label} ${path}: menu button is not on the right edge`);
+        if (theme.right > menu.left)
+          uxErrs.push(`${viewport.label} ${path}: theme toggle overlaps the menu button`);
+        if (layout.overflowX)
+          uxErrs.push(`${viewport.label} ${path}: header layout causes horizontal overflow`);
+      }
+    });
+    uxErrs.push(...errs.map((e) => `mobile header ${viewport.label}: ${e}`));
+  }
+}
+
+{
   const errs = await withPage({ width: 1280, height: 900 }, async (p) => {
     await p.goto('http://127.0.0.1:4399/tool.html?id=merge', { waitUntil: 'networkidle' });
     await p.waitForSelector('#inp');
